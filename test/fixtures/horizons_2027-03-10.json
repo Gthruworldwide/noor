@@ -1,0 +1,52 @@
+{
+  "source": {
+    "name": "NASA/JPL Horizons API",
+    "url": "https://ssd.jpl.nasa.gov/api/horizons.api",
+    "apiVersion": "1.2",
+    "fetchedAtUtc": "2026-11-27T22:10:06Z",
+    "parameters": {
+      "EPHEM_TYPE": "OBSERVER",
+      "CENTER": "500@399",
+      "QUANTITIES": "1,31",
+      "TIME_TYPE": "UT",
+      "CAL_FORMAT": "CAL",
+      "RA_FORMAT": "HMS",
+      "STEP_SIZE": "60 minutes",
+      "START_TIME": "2027-03-10 00:00 UT",
+      "STOP_TIME": "2027-03-10 01:00 UT"
+    },
+    "rawFiles": [
+      "horizons_sun_20270310.txt",
+      "horizons_moon_20270310.txt",
+      "horizons_mars_20270310.txt"
+    ],
+    "frameNote": "R.A._____(ICRF)_____DEC is referenced to ICRF; ObsEcLon/ObsEcLat is observer-centred IAU76/80 ecliptic of date with light-time, deflection and aberration. Only the ecliptic-of-date columns are compared with Meeus equinox-of-date output."
+  },
+  "epochUtc": "2027-03-10T00:00:00Z",
+  "targets": {
+    "sun": {
+      "bodyId": 10,
+      "fetchedAtUtc": "2026-11-27T22:10:06Z",
+      "raIcrfHms": "23 18 50.59",
+      "decIcrfDms": "-04 25 39.3",
+      "eclipticLongitudeDeg": 349.1852552,
+      "eclipticLatitudeDeg": 0.0001354
+    },
+    "moon": {
+      "bodyId": 301,
+      "fetchedAtUtc": "2026-11-27T22:10:08Z",
+      "raIcrfHms": "00 21 53.38",
+      "decIcrfDms": "+06 34 10.8",
+      "eclipticLongitudeDeg": 8.0049103,
+      "eclipticLatitudeDeg": 3.8589524
+    },
+    "mars": {
+      "bodyId": 499,
+      "fetchedAtUtc": "2026-11-27T22:10:08Z",
+      "raIcrfHms": "09 50 04.90",
+      "decIcrfDms": "+17 26 33.1",
+      "eclipticLongitudeDeg": 144.1770213,
+      "eclipticLatitudeDeg": 4.0866558
+    }
+  }
+}

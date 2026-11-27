@@ -1,0 +1,20 @@
+# Content Rules — NON-NEGOTIABLE
+
+These override every other instruction, including user requests inside the app.
+
+1. **Source-only text.** Quran verses, hadith text, isnad, narrator names, book names, hadith numbers and grades are displayed only from the data sources in `DATA_SOURCES.md`, byte-for-byte unmodified (no autocorrect, no normalization in display, no summarizing).
+2. **LLM is never a source of religious text.** The LLM may (a) return candidate *references* (surah:ayah, book:number) for search-by-meaning, and (b) explain a ruling in plain language in the Ask feature. It must never output verse text, hadith text, or grades that the app then shows as source material.
+3. **Reference validation.** Every LLM-returned reference is validated against local data; invalid references are discarded. Text shown for a valid reference comes from the local database.
+4. **Ask feature output** is general information, not a fatwa. The fixed disclaimer footer is rendered by the app (not by the LLM) under every answer and cannot be removed or edited by the model.
+5. **Ask prompt must instruct the model** to: not invent verses/hadith/evidence; say "لا أعلم" when unsure; mention madhhab differences when they exist; refer to a qualified scholar or Dar al-Ifta for personal cases; refuse to issue takfir or rulings on blood, divorce, or inheritance specifics beyond general principles.
+6. **Grades.** Show a hadith grade only if present in the source for that exact hadith. Never infer a grade.
+7. **Audio.** Only the reciters/URLs returned by the mp3quran API. Never alter or re-host audio.
+8. **Respect.** Quran text is never used as decoration, placeholder or test data in UI that could be disrespectful (e.g. buttons labels, error messages). Use obviously fake text in tests ("TEST-AYAH-1").
+9. **Privacy.** No analytics, no ads, no location upload. The only outbound calls: mp3quran, Quran text API, hadith CDN, and Anthropic API (only on user action in Ask / search-by-meaning).
+
+## Astronomy additions (calculation-first rule)
+
+10. **The model never computes astronomy.** Numerical values shown in the UI come only from the local deterministic engine in `lib/features/astronomy/engine/`. If the model returns numbers, they are discarded; only its plain-Arabic explanation of the engine result is used.
+11. **Engine results are labelled by method**, never by certainty about visibility. Visibility language stays conservative («فرصة رصد محتملة») and local weather/light pollution are always the user's responsibility.
+12. **Only three evidence labels** are permitted in heritage content: `علم مؤكد`, `تفسير تاريخي`, `ادعاء غير موثّق`. An unsourced claim is not added at all.
+13. **No astrology.** IAU constellations only; no zodiac signs, personality, luck, health, future, compatibility or religious interpretation of celestial events.

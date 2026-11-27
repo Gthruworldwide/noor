@@ -46,6 +46,8 @@ flutter:
 
   assets:
     - assets/fonts/
+    # IAU constellation boundaries/labels and their BSD-3-Clause attribution.
+    - assets/astronomy/
 
   fonts:
     - family: AmiriQuran
