@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../astronomy/presentation/astronomy_hub_screen.dart';
 import '../../core/constants.dart';
+import '../../discovery/presentation/daily_discovery_screen.dart';
+import '../../identity/presentation/identity_card_screen.dart';
 import '../../core/di.dart';
 import '../../core/prefs.dart';
 import '../../widgets/common.dart';
@@ -117,6 +119,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   builder: (_) => AstronomyHubScreen(
                     repository: astronomyRepository,
                     scheduler: astronomyNotificationScheduler,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.badge_outlined),
+              title: const Text('بطاقة هوية نور'),
+              subtitle: const Text(
+                'مسارات ومستوى تعلّم تختارها أنت — بلا درجة أو استنتاج شخصي',
+              ),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      IdentityCardScreen(repository: identityRepository),
+                ),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: const Text('اكتشاف اليوم'),
+              subtitle: const Text(
+                'مواقيت، اهتماماتك، أحداث فلكية موثّقة، ومادة تعليمية',
+              ),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => DailyDiscoveryScreen(
+                    service: dailyDiscoveryService,
+                    identityRepository: identityRepository,
+                    scheduler: identityNotificationScheduler,
                   ),
                 ),
               ),

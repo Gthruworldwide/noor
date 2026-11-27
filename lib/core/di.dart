@@ -8,6 +8,12 @@ import '../astronomy/data/astronomy_repository.dart';
 import '../astronomy/data/horizons_client.dart';
 import '../astronomy/domain/sky_calculator.dart';
 import '../astronomy/services/astronomy_notification_scheduler.dart';
+import '../discovery/services/daily_discovery_engine.dart';
+import '../discovery/services/daily_discovery_service.dart';
+import '../discovery/services/discovery_event_source.dart';
+import '../discovery/services/prayer_summary.dart';
+import '../identity/repositories/identity_repository.dart';
+import '../identity/services/discovery_notification_scheduler.dart';
 import '../services/ai_service.dart';
 import '../services/audio_handler.dart';
 import '../services/download_service.dart';
@@ -42,6 +48,21 @@ final AstronomyRepository astronomyRepository = AstronomyRepository(
 final AstronomyNotificationScheduler astronomyNotificationScheduler =
     AstronomyNotificationScheduler();
 
+/// الهوية والاكتشاف اليومي: مستقلان عن التبويبات الخمسة، وكل بياناتهما محلية.
+final IdentityRepository identityRepository = IdentityRepository();
+final PrayerSummaryProvider prayerSummaryProvider = PrayerSummaryProvider(
+  prayerService: prayerService,
+);
+final DailyDiscoveryService dailyDiscoveryService = DailyDiscoveryService(
+  repository: astronomyRepository,
+  identityRepository: identityRepository,
+  eventSource: DiscoveryEventSource(),
+  engine: const DailyDiscoveryEngine(),
+  prayerProvider: prayerSummaryProvider,
+);
+final DiscoveryNotificationScheduler identityNotificationScheduler =
+    DiscoveryNotificationScheduler();
+
 /// يُزاد عند تغيير إعدادات المواقيت كي تعيد شاشة الصلاة التحميل فورًا.
 final ValueNotifier<int> prayerSettingsRevision = ValueNotifier<int>(0);
 final DownloadService downloadService = DownloadService(api: api, db: database);
@@ -52,5 +73,7 @@ late final NoorAudioHandler audioHandler;
 Future<void> initServices() async {
   audioHandler = await initAudioHandler();
   await prayerService.loadSettings();
+  // لا تُطبَّق إعدادات الهوية عند التشغيل: شاشا الصلاة والفلك هما مصدر
+  // إعدادات الإشعارات القائمة، ولا يجوز إعادة كتابتها بصمت.
   await downloadService.init();
 }

@@ -28,6 +28,9 @@ class EducationContent {
       'https://www.who.int/news-room/questions-and-answers/item/radiation-ultraviolet-(uv)';
   static const String tidesUrl =
       'https://oceanservice.noaa.gov/facts/tides.html';
+  static const String eclipseScienceUrl = 'https://science.nasa.gov/eclipses/';
+  static const String meteorScienceUrl =
+      'https://science.nasa.gov/solar-system/meteors-meteorites/meteor-showers/';
 
   static const int decanCount = 36;
   static const String decanNoteAr =
@@ -209,6 +212,51 @@ class EducationContent {
           kind: EducationClaimKind.unverifiedClaim,
           titleAr: 'ادعاءات التأثير الشخصي',
           bodyAr: 'ادعاء غير موثّق: أن مواقع الكواكب عند الولادة تسبب أمراضًا أو اضطراب مزاج أو حوادث. لا تستخدم هذه الميزة لإصدار تحذيرات طبية أو تنبؤات شخصية.',
+        ),
+      ],
+    ),
+    const EducationTopic(
+      id: 'eclipses',
+      titleAr: 'الكسوف والخسوف',
+      summaryAr: 'محاذاة فلكية قابلة للقياس، مع قواعد سلامة صريحة.',
+      claims: [
+        EducationClaim(
+          kind: EducationClaimKind.verifiedScience,
+          titleAr: 'لماذا يحدث الكسوف؟',
+          bodyAr: 'يحدث الكسوف الشمسي عندما يمر القمر بين الشمس والأرض؛ أما الخسوف القمري فيحدث عندما تدخل الأرض في ظل القمر. هذه محاذاة هندسية يمكن حسابها، وليست دلالة شخصية.',
+          sourceName: 'NASA Science – Eclipses',
+          sourceUrl: eclipseScienceUrl,
+        ),
+        EducationClaim(
+          kind: EducationClaimKind.verifiedScience,
+          titleAr: 'السلامة أولًا',
+          bodyAr: 'تنشر ناسا تعليمات سلامة خاصة لمشاهدة الكسوف الشمسي؛ لا تُستخدم المشاهدة غير الآمنة للعين، ويُعرض وصف المصدر بدل أي تقدير شخصي.',
+          sourceName: 'NASA Science – Eclipse Safety',
+          sourceUrl: 'https://science.nasa.gov/eclipses/safety/',
+        ),
+        EducationClaim(
+          kind: EducationClaimKind.unverifiedClaim,
+          titleAr: 'الكسوف والغيب',
+          bodyAr: 'ادعاء غير موثّق: أن الكسوف ينذر بحادث أو يحمل معنى شخصيًا. الكسوف ظاهرة هندسية قابلة للحساب.',
+        ),
+      ],
+    ),
+    const EducationTopic(
+      id: 'meteors',
+      titleAr: 'زخات الشهب',
+      summaryAr: 'مدارات جسيمات صغيرة ومساراتها السنوية، بلا مواعيد مُخترعة.',
+      claims: [
+        EducationClaim(
+          kind: EducationClaimKind.verifiedScience,
+          titleAr: 'ما الزخّة؟',
+          bodyAr: 'تظهر زخة الشهب عندما يعبر الأرض عبر مسار جسيمات صغيرة تركها جرم سماوي؛ تُذكر تواريخ الذروة في التقويمات الفلكية دون ادّعاء ساعة إذا لم يذكرها المصدر.',
+          sourceName: 'NASA Science – Meteor Showers',
+          sourceUrl: meteorScienceUrl,
+        ),
+        EducationClaim(
+          kind: EducationClaimKind.unverifiedClaim,
+          titleAr: 'الشهب والحظ',
+          bodyAr: 'ادعاء غير موثّق: أن رؤية شهاب تغير حظ الإنسان أو تحدد مستقبله. الرصد الفلكي يصف الظاهرة ولا يثبت مثل هذا الادعاء.',
         ),
       ],
     ),
