@@ -7,6 +7,7 @@ import 'package:noor/astronomy/data/horizons_client.dart';
 import 'package:noor/astronomy/data/nasa_event_catalog.dart';
 import 'package:noor/astronomy/domain/sky_calculator.dart';
 import 'package:noor/astronomy/models/sky_models.dart';
+import 'package:noor/features/astronomy/engine/engine.dart' as engine;
 
 Matcher inRange(double min, double max) =>
     allOf(greaterThanOrEqualTo(min), lessThanOrEqualTo(max));
@@ -215,6 +216,31 @@ void main() {
       for (final e in result.eventsOnDate) {
         expect(e.hasVerifiedSource, isTrue);
       }
+    });
+
+    test('سماء الميلاد تُظهر الأوضاع الهندسية المحسوبة في يومها فقط', () async {
+      final newMoon = engine
+          .moonPhaseEventsInYear(2027)
+          .firstWhere((e) => e.kind == engine.MoonPhaseEventKind.newMoon);
+      final local = newMoon.utc.toLocal();
+      final result = await repository.birthSky(
+        BirthSkyInput(localDate: DateTime(local.year, local.month, local.day)),
+      );
+      expect(
+        result.aspects.any(
+          (a) =>
+              a.firstId == 'sun' &&
+              a.secondId == 'moon' &&
+              a.kindWireId == 'conjunction',
+        ),
+        isTrue,
+      );
+      for (final aspect in result.aspects) {
+        expect(aspect.firstAr, isNotEmpty);
+        expect(aspect.kindAr, isNotEmpty);
+        expect(aspect.orbDeg, greaterThan(0));
+      }
+      expect(result.toJson()['aspects'], isA<List>());
     });
 
     test('التحقق عن بُعد يعيد null عندما لا يكون العميل مضبوطًا', () async {

@@ -9,8 +9,18 @@ import '../../core/failures.dart';
 import '../../widgets/common.dart';
 import '../data/astronomy_repository.dart';
 import '../models/sky_models.dart';
+import 'astronomy_ask_screen.dart';
 import 'sky_event_card.dart';
 import 'sky_map.dart';
+
+/// سؤال عام عن المعنى الفيزيائي فقط؛ لا يتضمن تاريخ الميلاد أو الإحداثيات.
+String _aspectQuestion(String kind) => switch (kind) {
+  'conjunction' => 'ما المعنى الفيزيائي للاقتران في خط الطول بين جرمين؟',
+  'quadrature' => 'ما المعنى الفيزيائي للتربيع في خط الطول بين جرمين؟',
+  'opposition' => 'ما المعنى الفيزيائي للاستقبال في خط الطول بين جرمين؟',
+  'greatestElongation' => 'ما المعنى الفيزيائي لأقصى استطالة لكوكب؟',
+  _ => 'اشرح المعنى الفيزيائي للأوضاع الهندسية بين الأجرام.',
+};
 
 class BirthSkyScreen extends StatefulWidget {
   const BirthSkyScreen({super.key, required this.repository});
@@ -299,6 +309,71 @@ class _BirthSkyScreenState extends State<BirthSkyScreen> {
                           '${position.altitudeDeg == null ? '' : ' · الارتفاع ${position.altitudeDeg!.toStringAsFixed(1)}°'}',
                         ),
                       ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'الأوضاع الهندسية المحسوبة في هذا اليوم',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'تُعرض الأوضاع التي بلغت زاويتها المطلوبة فعلًا في هذا '
+                      'التاريخ ضمن نطاق العرض التعليمي الموثّق، بلا أي تفسير شخصي.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    if (_result!.aspects.isEmpty)
+                      const Text(
+                        'لا توجد أوضاع هندسية ضمن نطاق العرض في هذا اليوم.',
+                      )
+                    else
+                      for (final aspect in _result!.aspects)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${aspect.kindAr}: ${aspect.firstAr} و${aspect.secondAr}',
+                              ),
+                              Text(
+                                'الزاوية المحسوبة ${aspect.measuredDeg.toStringAsFixed(2)}°'
+                                '${aspect.targetDeg >= 0 ? ' — الهدف ${aspect.targetDeg}°' : ''}'
+                                ' — نطاق العرض ${aspect.orbDeg.toStringAsFixed(0)}°',
+                              ),
+                              Text(
+                                'اللحظة (حسب توقيت الجهاز): '
+                                '${aspect.utc.toLocal()}',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => AstronomyAskScreen(
+                                        initialQuestion: _aspectQuestion(
+                                          aspect.kindWireId,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.menu_book_outlined),
+                                  label: const Text('اشرح المعنى الفلكي'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                   ],
                 ),
               ),

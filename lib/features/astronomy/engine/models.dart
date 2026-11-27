@@ -245,3 +245,51 @@ class MoonPhaseEvent {
     'utc': utc.toIso8601String(),
   };
 }
+
+/// Geometrical configuration found on a requested local date.
+///
+/// `measuredDeg` is the ecliptic-longitude difference for conjunction,
+/// quadrature and opposition, or the angular elongation for greatest
+/// elongation. `orbDeg` is the documented educational display window, not an
+/// observational tolerance. No interpretive field exists by design.
+enum SkyAspectKind {
+  conjunction('conjunction', 'اقتران في خط الطول', 0),
+  quadrature('quadrature', 'تربيع في خط الطول', 90),
+  opposition('opposition', 'استقبال في خط الطول', 180),
+  greatestElongation('greatestElongation', 'أقصى استطالة', -1);
+
+  const SkyAspectKind(this.wireId, this.arabicName, this.targetDeg);
+
+  final String wireId;
+  final String arabicName;
+
+  /// -1 means the aspect is a searched maximum, not a fixed longitude target.
+  final int targetDeg;
+}
+
+class SkyAspect {
+  const SkyAspect({
+    required this.first,
+    required this.second,
+    required this.kind,
+    required this.utc,
+    required this.measuredDeg,
+    required this.orbDeg,
+  });
+
+  final SkyBodyId first;
+  final SkyBodyId second;
+  final SkyAspectKind kind;
+  final DateTime utc;
+  final double measuredDeg;
+  final double orbDeg;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'first': first.wireId,
+    'second': second.wireId,
+    'kind': kind.wireId,
+    'utc': utc.toIso8601String(),
+    'measuredDeg': measuredDeg,
+    'orbDeg': orbDeg,
+  };
+}

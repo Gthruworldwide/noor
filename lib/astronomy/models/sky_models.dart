@@ -367,12 +367,69 @@ class BirthSkyInput {
   );
 }
 
-/// نتيجة سماء الميلاد: مواضع ومراحل وأحداث فقط، بلا أي تفسير شخصي.
+/// وضع هندسي محسوب في يوم الميلاد: اقتران/تربيع/استقبال/أقصى استطالة.
+/// لا يحمل أي حقل تفسيري؛ الشرح الفيزيائي يأتي من Worker بعد lookup_reference.
+class BirthSkyAspect {
+  const BirthSkyAspect({
+    required this.firstId,
+    required this.secondId,
+    required this.firstAr,
+    required this.secondAr,
+    required this.kindWireId,
+    required this.kindAr,
+    required this.targetDeg,
+    required this.measuredDeg,
+    required this.orbDeg,
+    required this.utc,
+  });
+
+  final String firstId;
+  final String secondId;
+  final String firstAr;
+  final String secondAr;
+  final String kindWireId;
+  final String kindAr;
+  final int targetDeg;
+  final double measuredDeg;
+  final double orbDeg;
+  final DateTime utc;
+
+  Map<String, Object?> toJson() => {
+    'first_id': firstId,
+    'second_id': secondId,
+    'first_ar': firstAr,
+    'second_ar': secondAr,
+    'kind': kindWireId,
+    'kind_ar': kindAr,
+    'target_deg': targetDeg,
+    'measured_deg': measuredDeg,
+    'orb_deg': orbDeg,
+    'utc': utc.toIso8601String(),
+  };
+
+  factory BirthSkyAspect.fromJson(Map<String, Object?> json) => BirthSkyAspect(
+    firstId: json['first_id'] as String? ?? '',
+    secondId: json['second_id'] as String? ?? '',
+    firstAr: json['first_ar'] as String? ?? '',
+    secondAr: json['second_ar'] as String? ?? '',
+    kindWireId: json['kind'] as String? ?? '',
+    kindAr: json['kind_ar'] as String? ?? '',
+    targetDeg: (json['target_deg'] as num?)?.toInt() ?? -1,
+    measuredDeg: (json['measured_deg'] as num?)?.toDouble() ?? 0,
+    orbDeg: (json['orb_deg'] as num?)?.toDouble() ?? 0,
+    utc:
+        DateTime.tryParse(json['utc'] as String? ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+  );
+}
+
+/// نتيجة سماء الميلاد: مواضع وأوضاع هندسية ومراحل وأحداث فقط، بلا أي تفسير شخصي.
 class BirthSkyResult {
   final BirthSkyInput input;
   final List<SkyPosition> positions;
   final MoonPhaseInfo moon;
   final List<SkyEvent> eventsOnDate;
+  final List<BirthSkyAspect> aspects;
   final DateTime calculatedAtUtc;
 
   const BirthSkyResult({
@@ -380,6 +437,7 @@ class BirthSkyResult {
     required this.positions,
     required this.moon,
     required this.eventsOnDate,
+    this.aspects = const <BirthSkyAspect>[],
     required this.calculatedAtUtc,
   });
 
@@ -391,6 +449,7 @@ class BirthSkyResult {
     'positions': positions.map((p) => p.toJson()).toList(),
     'moon': moon.toJson(),
     'events_on_date': eventsOnDate.map((e) => e.toJson()).toList(),
+    'aspects': aspects.map((a) => a.toJson()).toList(),
     'calculated_at_utc': calculatedAtUtc.toIso8601String(),
   };
 }

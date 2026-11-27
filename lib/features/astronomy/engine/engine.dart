@@ -7,6 +7,7 @@
 /// limits are collected in `docs/ASTRONOMY.md`.
 library;
 
+export 'aspects.dart';
 export 'constellations.dart';
 export 'coordinates.dart';
 export 'coptic.dart';

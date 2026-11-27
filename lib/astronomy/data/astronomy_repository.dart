@@ -5,6 +5,7 @@ library;
 
 import 'dart:convert';
 
+import '../../features/astronomy/engine/engine.dart' as engine;
 import '../domain/sky_calculator.dart';
 import '../models/sky_models.dart';
 import 'astro_store.dart';
@@ -142,11 +143,29 @@ class AstronomyRepository {
       from: dayStart,
       to: DateTime(dayStart.year, dayStart.month, dayStart.day, 23, 59),
     );
+    final aspects = engine
+        .aspectsOnLocalDate(input.localDate)
+        .map((aspect) {
+          return BirthSkyAspect(
+            firstId: aspect.first.wireId,
+            secondId: aspect.second.wireId,
+            firstAr: aspect.first.arabicName,
+            secondAr: aspect.second.arabicName,
+            kindWireId: aspect.kind.wireId,
+            kindAr: aspect.kind.arabicName,
+            targetDeg: aspect.kind.targetDeg,
+            measuredDeg: aspect.measuredDeg,
+            orbDeg: aspect.orbDeg,
+            utc: aspect.utc.toLocal(),
+          );
+        })
+        .toList(growable: false);
     return BirthSkyResult(
       input: input,
       positions: positions,
       moon: moon,
       eventsOnDate: events,
+      aspects: aspects,
       calculatedAtUtc: DateTime.now().toUtc(),
     );
   }
