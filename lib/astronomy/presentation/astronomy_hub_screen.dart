@@ -7,6 +7,7 @@ import '../data/astronomy_repository.dart';
 import '../models/sky_models.dart';
 import '../services/astronomy_location.dart';
 import '../services/astronomy_notification_scheduler.dart';
+import 'astronomy_ask_screen.dart';
 import 'birth_sky_screen.dart';
 import 'dashboard_screen.dart';
 import 'education_screen.dart';
@@ -115,6 +116,17 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen> {
               ),
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => _push(BirthSkyScreen(repository: widget.repository)),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.help_outline),
+              title: const Text('اسأل الفلك بالأدوات'),
+              subtitle: const Text(
+                'جدول نتائج الحساب أولًا، ثم شرح فيزيائي بلا أرقام من النموذج',
+              ),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => _push(const AstronomyAskScreen()),
             ),
           ),
           Card(

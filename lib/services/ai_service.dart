@@ -1,3 +1,4 @@
+import '../astronomy/data/astronomy_ai_result.dart';
 import '../core/api.dart';
 import '../core/constants.dart';
 import '../core/failures.dart';
@@ -28,6 +29,16 @@ class AiService {
     final answer = data['answer'];
     if (answer is! String || answer.trim().isEmpty) throw const ParseFailure();
     return answer.trim();
+  }
+
+  /// سؤال فلكي: الخادم ينفّذ الأدوات، والتطبيق يتحقق من جدول النتائج قبل العرض.
+  Future<AstronomyAiResult> askAstronomy(String question) async {
+    final data = await _api.aiRequest(
+      endpoint: await _endpoint(),
+      question: question.trim(),
+      mode: 'astronomy',
+    );
+    return AstronomyAiResult.fromJson(data);
   }
 
   /// يُرجع مراجع فقط؛ على SearchService التحقق من وجودها في البيانات المحلية.

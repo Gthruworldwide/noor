@@ -93,7 +93,7 @@ class ApiClient {
 
     final body = jsonEncode(<String, dynamic>{
       'question': question.trim(),
-      if (mode == 'refs') 'mode': 'refs',
+      if (mode == 'refs' || mode == 'astronomy') 'mode': mode,
     });
 
     late final http.Response res;

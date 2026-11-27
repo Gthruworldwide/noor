@@ -35,6 +35,9 @@ class AppConstants {
   static const askDisclaimer =
       'هذه معلومات عامة وليست فتوى، وللحالات الخاصة راجع دار الإفتاء المصرية أو عالمًا مؤهلًا.';
 
+  /// تُعرض من التطبيق تحت كل نتيجة فلكية، ولا يكتبها النموذج.
+  static const astronomyDisclaimer = 'معلومات فلكية تعليمية، وليست تنبؤًا';
+
   static const int totalSurahs = 114;
   static const int searchPageSize = 20;
   static const int maxDownloadRetries = 3;

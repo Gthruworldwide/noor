@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:noor/astronomy/data/astro_store.dart';
+import 'package:noor/astronomy/data/astronomy_ai_result.dart';
 import 'package:noor/astronomy/data/astronomy_repository.dart';
 import 'package:noor/astronomy/domain/sky_calculator.dart';
+import 'package:noor/astronomy/presentation/astronomy_ask_screen.dart';
 import 'package:noor/astronomy/presentation/astronomy_hub_screen.dart';
 import 'package:noor/astronomy/presentation/birth_sky_screen.dart';
 import 'package:noor/astronomy/presentation/dashboard_screen.dart';
@@ -12,7 +14,9 @@ import 'package:noor/astronomy/presentation/notification_screen.dart';
 import 'package:noor/astronomy/presentation/sky_map.dart';
 import 'package:noor/astronomy/services/astronomy_location.dart';
 import 'package:noor/astronomy/services/astronomy_notification_scheduler.dart';
+import 'package:noor/core/prefs.dart';
 import 'package:noor/core/theme.dart';
+import 'package:noor/services/ai_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 AstronomyRepository _repository() => AstronomyRepository(
@@ -33,6 +37,15 @@ Widget _app(Widget child) => MaterialApp(
   ),
   home: child,
 );
+
+class _FakeAstronomyAiService extends AiService {
+  _FakeAstronomyAiService(this._result);
+
+  final AstronomyAiResult _result;
+
+  @override
+  Future<AstronomyAiResult> askAstronomy(String question) async => _result;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,8 +68,10 @@ void main() {
       expect(find.text('سماء الميلاد'), findsOneWidget);
       expect(find.text('التعليم الفلكي المصري'), findsOneWidget);
       expect(find.text('الفلك المصري القديم'), findsOneWidget);
-      expect(find.text('إشعارات الفلك'), findsOneWidget);
+      expect(find.text('اسأل الفلك بالأدوات'), findsOneWidget);
       expect(find.textContaining('لا تُستخدم للاستدلال'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('إشعارات الفلك'), 160);
+      expect(find.text('إشعارات الفلك'), findsOneWidget);
       expect(tester.element(find.text('الفلك وأسرار السماء')), isA<Element>());
       final direction = Directionality.of(
         tester.element(find.text('الفلك وأسرار السماء')),
@@ -211,6 +226,65 @@ void main() {
       expect(find.textContaining('المطلع المستقيم:'), findsOneWidget);
       expect(find.textContaining('الارتفاع:'), findsOneWidget);
       expect(find.textContaining('التقييم فلكي تقريبي'), findsOneWidget);
+    });
+  });
+
+  group('السؤال الفلكي بالأدوات', () {
+    testWidgets('يعرض جدول الحساب ويحذف الأرقام غير المطابقة', (tester) async {
+      await AppPrefs.setAiEndpoint('https://example.test/ask');
+      final response = AstronomyAiResult.fromJson(<String, dynamic>{
+        'mode': 'astronomy',
+        'results': [
+          <String, dynamic>{
+            'callId': 'a',
+            'tool': 'angular_separation',
+            'params': <String, dynamic>{
+              'first': 'Mars',
+              'second': 'Sun',
+              'date': '2027-03-10',
+            },
+            'raw': <String, dynamic>{'separationDeg': 90.0},
+            'reference': <String, dynamic>{
+              'topic': 'angular-separation',
+              'title': 'البعد الزاوي',
+              'source': 'Astronomy Engine',
+              'url': 'https://github.com/cosinekitty/astronomy#readme',
+            },
+          },
+        ],
+        'explanation': 'البعد 90 درجة. الرقم 77 ليس من الحساب.',
+        'toolCallCount': 1,
+        'disclaimer': 'لا تُقرأ من الخادم',
+      });
+      final service = _FakeAstronomyAiService(response);
+      await tester.pumpWidget(_app(AstronomyAskScreen(service: service)));
+      await tester.pumpAndSettle();
+      expect(find.text('معلومات فلكية تعليمية، وليست تنبؤًا'), findsOneWidget);
+
+      await tester.enterText(
+        find.byType(TextField),
+        'ما المعنى الفيزيائي للتربيع؟',
+      );
+      await tester.tap(find.byType(FilledButton));
+      // مؤشر التحميل دوار، لذلك لا نستخدم pumpAndSettle هنا.
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(find.text('نتائج الحساب'), findsOneWidget);
+      expect(find.textContaining('separationDeg'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('الشرح الفلكي'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('البعد 90 درجة.'), findsOneWidget);
+      expect(find.textContaining('77'), findsNothing);
+      expect(
+        find.text('تم حذف أرقام أو تواريخ لم تأتِ من جدول الحساب.'),
+        findsOneWidget,
+      );
+      expect(find.text('معلومات فلكية تعليمية، وليست تنبؤًا'), findsOneWidget);
     });
   });
 
