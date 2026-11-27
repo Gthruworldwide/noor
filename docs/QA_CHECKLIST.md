@@ -51,3 +51,14 @@
 - [ ] AI response shows the general-information disclaimer.
 - [ ] AI cannot generate canonical Qur'an/Hadith text; verified local source is used for quotations.
 - [ ] Worker rate limiting and budget alerts are active before any public release.
+
+## Astronomy (education-only guardrails)
+- [ ] Five bottom tabs remain unchanged; astronomy is opened from Settings.
+- [ ] Dashboard times are displayed in the device's local zone with source and calculation timestamp.
+- [ ] When no saved location exists, the Cairo fallback is explicitly labeled; no location permission is requested by this feature.
+- [ ] A date-only or night-only NASA event is never shown with an invented hour.
+- [ ] Birth-sky result contains positions, moon phase, sourced events and disclaimer only; no personality/health/luck/future interpretation appears.
+- [ ] Education cards keep verified science, historical interpretation and unverified claims visibly separated.
+- [ ] Notification categories default to off; preview shows event name, local time/precision, visibility conditions, geographic visibility and source.
+- [ ] Astronomy notification scheduling does not cancel prayer adhan alerts.
+- [ ] On-device test: notification delivery, timezone/DST change, compass-free sky map interaction and cached-event refresh. Not yet performed.

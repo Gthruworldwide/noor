@@ -17,6 +17,7 @@ Noor is a native Flutter application for Android and iOS. The app is Arabic-firs
 | Hadith | fawazahmed0/hadith-api editions | Only user-downloaded verified editions can be searched offline |
 | AI ask | Cloudflare Worker proxy | Requires internet and a configured backend |
 | Global search | Local indexed data | Searches only data actually stored on device |
+| Astronomy | `astronomia 1.1.1` (Meeus), reviewed NASA event catalog, optional JPL Horizons | Local calculations and cached NASA events work offline; Horizons verification needs network |
 
 ## Suggested folders
 
@@ -25,6 +26,7 @@ Noor is a native Flutter application for Android and iOS. The app is Arabic-firs
 - `lib/features/<feature>/data`: source adapters and persistence repositories.
 - `lib/features/<feature>/domain`: models and business rules.
 - `lib/features/<feature>/presentation`: screens and widgets.
+- `lib/astronomy`: independent feature (models, domain, data, services, presentation) reached from Settings; it does not add a sixth bottom tab. `domain/sky_calculator.dart` performs offline Meeus calculations, `data/astronomy_repository.dart` combines cached snapshots with the reviewed NASA catalog, and `services/` holds location, notification planning and local scheduling. See `ASTRONOMY.md`.
 - `server/cloudflare-worker`: optional server-side proxy for AI questions.
 - `docs`: design decisions, source caveats, deployment and QA.
 

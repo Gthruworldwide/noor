@@ -36,6 +36,13 @@ The repository documents `.json` and `.min.json` versions and exposes edition me
 
 For a release that markets the app as a trusted hadith reference, add an independently reviewed source/edition policy, record the exact edition and numbering, and have qualified reviewers validate sample records. Do not imply that an aggregator API is itself scholarly verification.
 
+## Astronomy data
+
+- Calculations: the pinned `astronomia 1.1.1` package implements Meeus algorithms locally. No astronomical event is invented; missing rise/set times mean "does not occur on this date", not zero or an estimate. Longitude is passed west-positive as required by the package and azimuth is converted to compass bearing.
+- Events: a reviewed snapshot of NASA SkyCal pages is bundled as an HTTPS-sourced catalog. Each event records its source kind, source name, URL and time precision (`exactLocal`, `sourceNight`, `sourceDateOnly`). A date-only or night-only event never receives an invented hour.
+- Optional verification: NASA/JPL Horizons is queried over HTTPS only when configured; a failed or malformed response returns `null` instead of a made-up position.
+- Education: sources are attached per claim (Wikipedia for Egyptian astronomy topics, NIGMS for circadian rhythms, WHO for UV, NOAA for tides). Verified science, historical interpretation and unverified claims are separate enum values; unverified claims are prefixed with «ادعاء غير موثّق:».
+
 ## AI question endpoint
 
 The mobile app calls a Cloudflare Worker under our control. The Worker sends a bounded prompt to the chosen model using a server-side secret. The AI response is informational only. It must not create hadith/ayah text or references; all quoted religious texts must be fetched from the source data by the application after verifying exact references. The Worker must not log question text.

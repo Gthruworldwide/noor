@@ -12,3 +12,6 @@
 10. Avoid broad external storage permission. Store recitations in app-private storage by default. An export/share feature can be a separate user-triggered permission flow.
 11. Use dependencies with maintained platform support. Review new package versions and changelogs before updates.
 12. Religious answers must clearly state that they are general information, not fatwas; direct personal or complex cases to Dar Al-Ifta Egypt or a qualified scholar.
+13. Astronomy birth data (date, optional time and coordinates) is used only for local calculation. It is never sent to the AI Worker or any other server, and it is never used to infer personality, health, luck or future.
+14. Astronomy notification preferences are local-only and default to off. Scheduled notifications contain event name, local time/precision, visibility conditions, geographic visibility and verified source, and never carry the user's birth data or coordinates to a remote service.
+15. The astronomy feature reuses the saved prayer location or an explicitly labeled Cairo fallback; it requests no new location permission.
