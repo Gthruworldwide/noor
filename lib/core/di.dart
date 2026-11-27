@@ -3,6 +3,10 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../astronomy/data/astro_store.dart';
+import '../astronomy/data/astronomy_repository.dart';
+import '../astronomy/data/horizons_client.dart';
+import '../astronomy/domain/sky_calculator.dart';
 import '../services/ai_service.dart';
 import '../services/audio_handler.dart';
 import '../services/download_service.dart';
@@ -27,6 +31,13 @@ final SearchService searchService = SearchService(
 );
 final PrayerService prayerService = PrayerService();
 final NotificationService notificationService = NotificationService();
+
+/// ميزة الفلك مستقلة عن التبويبات الخمسة؛ تُفتح من الإعدادات.
+final AstronomyRepository astronomyRepository = AstronomyRepository(
+  calculator: const SkyCalculator(),
+  store: DbAstroStore(db: database),
+  horizons: HorizonsClient(),
+);
 
 /// يُزاد عند تغيير إعدادات المواقيت كي تعيد شاشة الصلاة التحميل فورًا.
 final ValueNotifier<int> prayerSettingsRevision = ValueNotifier<int>(0);

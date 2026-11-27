@@ -251,6 +251,9 @@ enum SkyEventCategory {
 /// مصدر الحدث: كتالوج وكالة موثّق، أو حساب محلي موثّق الخوارزمية.
 enum SkyEventSourceKind { nasaCatalog, jplHorizons, localCalculation }
 
+/// دقة التوقيت: لا نخترع ساعة لحدث يذكره المصدر بالتاريخ فقط.
+enum SkyEventTimePrecision { exactLocal, sourceNight, sourceDateOnly }
+
 /// حدث فلكي موثّق. يمتنع النموذج عن قبول حدث بلا مصدر أو توقيت محلي.
 class SkyEvent {
   final String id;
@@ -258,6 +261,7 @@ class SkyEvent {
   final String nameAr;
   final DateTime startsAtLocal;
   final DateTime? endsAtLocal;
+  final SkyEventTimePrecision timePrecision;
   final String visibilityConditionsAr;
   final String geographicVisibilityAr;
   final SkyEventSourceKind sourceKind;
@@ -271,6 +275,7 @@ class SkyEvent {
     required this.nameAr,
     required this.startsAtLocal,
     this.endsAtLocal,
+    this.timePrecision = SkyEventTimePrecision.exactLocal,
     required this.visibilityConditionsAr,
     required this.geographicVisibilityAr,
     required this.sourceKind,
@@ -293,6 +298,7 @@ class SkyEvent {
     'name_ar': nameAr,
     'starts_at_local': startsAtLocal.toIso8601String(),
     'ends_at_local': endsAtLocal?.toIso8601String(),
+    'time_precision': timePrecision.name,
     'visibility_conditions_ar': visibilityConditionsAr,
     'geographic_visibility_ar': geographicVisibilityAr,
     'source_kind': sourceKind.name,
@@ -312,6 +318,10 @@ class SkyEvent {
         DateTime.tryParse(json['starts_at_local'] as String? ?? '') ??
         DateTime.fromMillisecondsSinceEpoch(0),
     endsAtLocal: DateTime.tryParse(json['ends_at_local'] as String? ?? ''),
+    timePrecision: SkyEventTimePrecision.values.firstWhere(
+      (p) => p.name == json['time_precision'],
+      orElse: () => SkyEventTimePrecision.exactLocal,
+    ),
     visibilityConditionsAr: json['visibility_conditions_ar'] as String? ?? '',
     geographicVisibilityAr: json['geographic_visibility_ar'] as String? ?? '',
     sourceKind: SkyEventSourceKind.values.firstWhere(
