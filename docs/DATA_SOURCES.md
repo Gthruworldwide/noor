@@ -1,0 +1,41 @@
+# Data sources and reliability notes
+
+## Qur'an text
+
+Endpoint used by the starter:
+
+`https://api.alquran.cloud/v1/quran/quran-uthmani`
+
+The application must verify the response status and the presence of 114 surahs before storing the data. Keep the raw payload and display the Arabic text exactly as provided. Before publishing, verify the edition, orthography, and reuse/license conditions of the selected source. The source is a data transport; it is not a replacement for editorial review of the chosen Mushaf edition.
+
+## Reciter audio catalogue
+
+Endpoint:
+
+`https://mp3quran.net/api/v3/reciters?language=ar`
+
+The API response includes a reciter list and each reciter's `moshaf` list. A moshaf row may include `id`, `name`, `server`, `surah_total`, `moshaf_type` and `surah_list`. Use the returned server and only the available surah numbers. Do not hard-code reciter IDs or assume all reciters have every surah. API schemas can evolve, so validate every field and keep a user-visible retry state.
+
+A typical audio URL currently follows the pattern:
+
+`{server}/{surahNumber padded to 3 digits}.mp3`
+
+Do not construct it for a surah not listed in `surah_list`. Test HTTPS, redirects, byte-range support and Content-Length per server before relying on resumable downloads or size estimates.
+
+## Prayer calculation
+
+The app uses the offline `adhan_dart` package and its Egyptian preset `CalculationMethodParameters.egyptian()`, described by the package as Egyptian General Authority of Survey, with Fajr 19.5° and Isha 17.5°. The user can select the Asr madhab (Shafi/Hanafi) and per-prayer minute offsets in Settings; both affect displayed times and notification schedules. The package returns UTC DateTimes, so the app converts them to the device's local zone before display. Results can differ by minutes from local mosque timetables due to local adjustments and rounding. Compare against authoritative local schedules before release.
+
+## Hadith data
+
+Index endpoint:
+
+`https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions.json`
+
+The repository documents `.json` and `.min.json` versions and exposes edition metadata. This does **not** guarantee that each Arabic edition contains a complete isnad, source references, or grading for every narration. Some metadata rows list an unknown author and blank source. The app must inspect each edition's actual data and its `info.json` before showing fields. A blank grade remains blank; do not infer authenticity from a book label or an AI summary.
+
+For a release that markets the app as a trusted hadith reference, add an independently reviewed source/edition policy, record the exact edition and numbering, and have qualified reviewers validate sample records. Do not imply that an aggregator API is itself scholarly verification.
+
+## AI question endpoint
+
+The mobile app calls a Cloudflare Worker under our control. The Worker sends a bounded prompt to the chosen model using a server-side secret. The AI response is informational only. It must not create hadith/ayah text or references; all quoted religious texts must be fetched from the source data by the application after verifying exact references. The Worker must not log question text.

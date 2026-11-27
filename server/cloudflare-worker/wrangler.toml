@@ -1,0 +1,10 @@
+name = "noor-ai-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-11-27"
+
+[vars]
+# Verify this model ID against Anthropic's current docs before public release.
+ANTHROPIC_MODEL = "claude-sonnet-5-5"
+# Add production origins separated by commas if your client needs CORS.
+# Native app requests may not include Origin.
+ALLOWED_ORIGINS = ""

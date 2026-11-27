@@ -1,0 +1,14 @@
+# Security and privacy baseline
+
+1. **Never embed provider secrets in a mobile app.** Obfuscation does not make an API key secret. The optional AI feature uses a server-side Worker secret.
+2. The app should ask for location only when the user opens prayer/Qibla features or chooses automatic location. Explain the purpose before requesting permission. Offer manual location selection.
+3. Do not upload precise location to the AI Worker. The question endpoint receives only the text question, not coordinates, device IDs, prayer data or downloaded file paths.
+4. Do not retain the user's question on the server. Avoid request-body logging and error dumps that include user text. Set an explicit retention policy if server-side logs are later introduced.
+5. Restrict CORS to production app origins where applicable. Native app requests may have no browser Origin header; do not treat CORS as authentication. Add server-side rate limiting, maximum input size, abuse protections and budget controls.
+6. Do not expose user questions in analytics or crash reports.
+7. Download only HTTPS URLs from the chosen audio catalogue. Validate filenames and never use API values as arbitrary filesystem paths.
+8. Treat remote JSON as untrusted input: validate types, lengths and identifiers before storing or constructing URLs.
+9. Never mark a partial file as a completed offline recording. Reconcile download tasks after restarts and verify the target file exists.
+10. Avoid broad external storage permission. Store recitations in app-private storage by default. An export/share feature can be a separate user-triggered permission flow.
+11. Use dependencies with maintained platform support. Review new package versions and changelogs before updates.
+12. Religious answers must clearly state that they are general information, not fatwas; direct personal or complex cases to Dar Al-Ifta Egypt or a qualified scholar.

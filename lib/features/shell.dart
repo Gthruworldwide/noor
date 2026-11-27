@@ -1,0 +1,142 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/theme.dart';
+import 'ask/ask_screen.dart';
+import 'audio/audio_screen.dart';
+import 'hadith/hadith_screen.dart';
+import 'prayer/prayer_screen.dart';
+import 'quran/quran_screen.dart';
+import 'search/search_view.dart';
+import 'settings/settings_screen.dart';
+
+class AppShell extends StatefulWidget {
+  const AppShell({
+    super.key,
+    required this.onToggleTheme,
+    required this.isDark,
+  });
+
+  final Future<void> Function() onToggleTheme;
+  final bool isDark;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  int _tab = 0;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(
+          isDark: widget.isDark,
+          onToggleTheme: widget.onToggleTheme,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.mosque_outlined, color: AppTheme.seed),
+            const SizedBox(width: 8),
+            Text(_query.trim().isEmpty ? 'نور' : 'البحث'),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'تغيير المظهر',
+            icon: Icon(widget.isDark ? Icons.light_mode : Icons.dark_mode),
+            onPressed: widget.onToggleTheme,
+          ),
+          IconButton(
+            tooltip: 'الإعدادات',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: _openSettings,
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: TextField(
+                controller: _searchController,
+                textAlign: TextAlign.right,
+                onChanged: (v) => setState(() => _query = v),
+                decoration: InputDecoration(
+                  hintText: 'ابحث بكلمة، جزء آية، أو حديث…',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _query = '');
+                          },
+                        ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: _query.trim().isEmpty
+                  ? IndexedStack(
+                      index: _tab,
+                      children: const [
+                        PrayerScreen(),
+                        QuranScreen(),
+                        AudioScreen(),
+                        HadithScreen(),
+                        AskScreen(),
+                      ],
+                    )
+                  : SearchView(query: _query.trim()),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.access_time_outlined),
+            label: 'المواقيت',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.menu_book_outlined),
+            label: 'المصحف',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.headphones_outlined),
+            label: 'الاستماع',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.library_books_outlined),
+            label: 'الأحاديث',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.question_answer_outlined),
+            label: 'اسأل',
+          ),
+        ],
+      ),
+    );
+  }
+}

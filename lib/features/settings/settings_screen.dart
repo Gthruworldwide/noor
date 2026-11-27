@@ -1,0 +1,233 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/constants.dart';
+import '../../core/di.dart';
+import '../../core/prefs.dart';
+import '../../widgets/common.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({
+    super.key,
+    required this.isDark,
+    required this.onToggleTheme,
+  });
+
+  final bool isDark;
+  final Future<void> Function() onToggleTheme;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final TextEditingController _endpoint = TextEditingController();
+  final Map<String, TextEditingController> _offsets = {
+    for (final key in kPrayerOrder) key: TextEditingController(text: '0'),
+  };
+  String _asrSchool = 'shafi';
+  bool _hasEndpoint = false;
+  bool _wifiOnly = true;
+  int _usedBytes = 0;
+  int _downloadCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _endpoint.dispose();
+    for (final controller in _offsets.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final saved = await AppPrefs.aiEndpoint();
+    final endpoint = (saved ?? AppConstants.aiEndpoint).trim();
+    final wifi = await AppPrefs.wifiOnly();
+    final school = await AppPrefs.asrSchool();
+    final offsets = await AppPrefs.prayerOffsets();
+    final used = await downloadService.usedBytes();
+    final items = await downloadService.database.downloads();
+    if (!mounted) return;
+    setState(() {
+      _endpoint.text = endpoint;
+      _hasEndpoint = endpoint.isNotEmpty;
+      _asrSchool = school;
+      for (final key in kPrayerOrder) {
+        _offsets[key]!.text = (offsets[key] ?? 0).toString();
+      }
+      _wifiOnly = wifi;
+      _usedBytes = used;
+      _downloadCount = items.length;
+    });
+  }
+
+  Future<void> _saveEndpoint() async {
+    final value = _endpoint.text.trim();
+    await AppPrefs.setAiEndpoint(value);
+    await _load();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(value.isEmpty ? 'تم حذف العنوان' : 'تم حفظ عنوان الخدمة'),
+      ),
+    );
+  }
+
+  Future<void> _savePrayerSettings() async {
+    final offsets = <String, int>{};
+    for (final key in kPrayerOrder) {
+      var value = int.tryParse(_offsets[key]!.text.trim()) ?? 0;
+      if (value > 60) value = 60;
+      if (value < -60) value = -60;
+      offsets[key] = value;
+    }
+    await AppPrefs.setAsrSchool(_asrSchool);
+    await AppPrefs.setPrayerOffsets(offsets);
+    await prayerService.loadSettings();
+    prayerSettingsRevision.value++;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('تم حفظ إعدادات المواقيت')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('الإعدادات')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const SectionTitle('خدمة السؤال (اختيارية)'),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _endpoint,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(
+              labelText: 'https://YOUR-WORKER.workers.dev/ask',
+              hintText: 'رابط Cloudflare Worker',
+            ),
+          ),
+          const SizedBox(height: 10),
+          FilledButton(
+            onPressed: _saveEndpoint,
+            child: Text(_hasEndpoint ? 'تحديث العنوان' : 'حفظ العنوان'),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'لا تكتب مفتاح API هنا. المفتاح واسم الطراز محفوظان على الخادم الوسيط. '
+            'يمكنك أيضًا ضبط العنوان عند البناء بـ --dart-define=NOOR_AI_ENDPOINT.',
+            style: TextStyle(fontSize: 12),
+          ),
+          const Divider(height: 32),
+          const SectionTitle('ضبط المواقيت'),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            key: ValueKey<String>(_asrSchool),
+            initialValue: _asrSchool,
+            itemHeight: 48,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'مذهب العصر'),
+            items: const [
+              DropdownMenuItem(
+                value: 'shafi',
+                child: Text('الشافعي — العصر الأسبق'),
+              ),
+              DropdownMenuItem(
+                value: 'hanafi',
+                child: Text('الحنفي — العصر الآخر'),
+              ),
+            ],
+            onChanged: (value) => setState(() => _asrSchool = value ?? 'shafi'),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'تعديل الدقائق (من -60 إلى +60). اتركها صفرًا للقيمة الافتراضية.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 8),
+                  ...kPrayerOrder.map(
+                    (key) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: TextField(
+                        controller: _offsets[key],
+                        keyboardType: const TextInputType.numberWithOptions(
+                          signed: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: 'تعديل ${kPrayerNamesAr[key]} بالدقائق',
+                          suffixText: 'دقيقة',
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  FilledButton(
+                    onPressed: _savePrayerSettings,
+                    child: const Text('حفظ إعدادات المواقيت'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 32),
+          SwitchListTile(
+            title: const Text('الوضع الليلي'),
+            value: widget.isDark,
+            onChanged: (_) => widget.onToggleTheme(),
+          ),
+          SwitchListTile(
+            title: const Text('التحميل على الواي فاي فقط'),
+            value: _wifiOnly,
+            onChanged: (v) async {
+              await downloadService.setWifiOnly(v);
+              if (!mounted) return;
+              setState(() => _wifiOnly = v);
+            },
+          ),
+          const Divider(height: 32),
+          const SectionTitle('التخزين والتحميلات'),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('ملفات صوتية: $_downloadCount سورة'),
+                  Text(
+                    'الحجم المستخدم: ${(_usedBytes / 1048576).round()} ميجابايت',
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'على iPhone: ثبّت التطبيق من زر المشاركة ← إضافة إلى الشاشة الرئيسية، '
+                    'وأبقِ التطبيق مفتوحًا أثناء التحميل. على Android يعمل التحميل في الخلفية.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const Center(
+            child: Text(
+              'نور 1.0.0 — بياناتك كلها على جهازك',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

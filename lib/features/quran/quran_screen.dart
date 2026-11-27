@@ -1,0 +1,274 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/arabic.dart';
+import '../../core/di.dart';
+import '../../core/failures.dart';
+import '../../core/models.dart';
+import '../../core/prefs.dart';
+import '../../core/theme.dart';
+import '../../widgets/common.dart';
+
+class QuranScreen extends StatefulWidget {
+  const QuranScreen({super.key});
+
+  @override
+  State<QuranScreen> createState() => _QuranScreenState();
+}
+
+class _QuranScreenState extends State<QuranScreen> {
+  List<Surah> _surahs = [];
+  AppFailure? _error;
+  double _progress = 0;
+  bool _loading = true;
+  ({int surah, int ayah})? _last;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _progress = 0;
+    });
+    try {
+      await quranService.ensureCached(
+        onProgress: (p) {
+          if (mounted) setState(() => _progress = p);
+        },
+      );
+      final surahs = await quranService.surahs();
+      final last = await AppPrefs.lastPosition();
+      if (!mounted) return;
+      setState(() {
+        _surahs = surahs;
+        _last = last;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e is AppFailure ? e : const ServerFailure();
+      });
+    }
+  }
+
+  void _open(int surah, {int? ayah}) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SurahReaderPage(surahNumber: surah, jumpToAyah: ayah),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return LoadingView('جارٍ تجهيز المصحف… ${(_progress * 100).toInt()}%');
+    }
+    if (_error != null) {
+      return ErrorView(failure: _error!, onRetry: _load);
+    }
+
+    return Column(
+      children: [
+        if (_last != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => _open(_last!.surah, ayah: _last!.ayah),
+                icon: const Icon(Icons.bookmark_outlined),
+                label: Text(
+                  'متابعة القراءة — سورة ${_last!.surah}, الآية ${_last!.ayah}',
+                ),
+              ),
+            ),
+          ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            itemCount: _surahs.length,
+            itemBuilder: (context, i) {
+              final s = _surahs[i];
+              return Card(
+                child: ListTile(
+                  minTileHeight: 66,
+                  leading: CircleAvatar(child: Text('${s.number}')),
+                  title: Text(s.name, style: const TextStyle(fontSize: 18)),
+                  subtitle: Text('${s.ayahCount} آية · ${s.revelationType}'),
+                  onTap: () => _open(s.number),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class SurahReaderPage extends StatefulWidget {
+  const SurahReaderPage({
+    super.key,
+    required this.surahNumber,
+    this.jumpToAyah,
+  });
+
+  final int surahNumber;
+  final int? jumpToAyah;
+
+  @override
+  State<SurahReaderPage> createState() => _SurahReaderPageState();
+}
+
+class _SurahReaderPageState extends State<SurahReaderPage> {
+  List<Ayah> _ayahs = [];
+  String _surahName = '';
+  double _fontSize = 26;
+  bool _loading = true;
+  final ScrollController _scroll = ScrollController();
+  final GlobalKey _targetKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final size = await AppPrefs.quranFontSize();
+    final all = await quranService.surahs();
+    final name =
+        all
+            .where((s) => s.number == widget.surahNumber)
+            .map((s) => s.name)
+            .firstOrNull ??
+        'سورة ${widget.surahNumber}';
+    final ayahs = await quranService.ayahs(widget.surahNumber);
+    if (!mounted) return;
+    setState(() {
+      _ayahs = ayahs;
+      _surahName = name;
+      _fontSize = size;
+      _loading = false;
+    });
+    final target = widget.jumpToAyah;
+    if (target == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _targetKey.currentContext;
+      if (context != null) {
+        Scrollable.ensureVisible(
+          context,
+          duration: const Duration(milliseconds: 300),
+          alignment: 0.25,
+        );
+      }
+    });
+  }
+
+  Future<void> _changeFont(double delta) async {
+    final next = (_fontSize + delta).clamp(18.0, 48.0);
+    setState(() => _fontSize = next);
+    await AppPrefs.setQuranFontSize(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_surahName),
+        actions: [
+          IconButton(
+            tooltip: 'تصغير الخط',
+            onPressed: () => _changeFont(-2),
+            icon: const Icon(Icons.text_decrease),
+          ),
+          IconButton(
+            tooltip: 'تكبير الخط',
+            onPressed: () => _changeFont(2),
+            icon: const Icon(Icons.text_increase),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const LoadingView('جارٍ فتح السورة…')
+          : ListView.builder(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+              itemCount: _ayahs.length,
+              itemBuilder: (context, i) {
+                final a = _ayahs[i];
+                final isTarget = a.numberInSurah == widget.jumpToAyah;
+                return Container(
+                  key: isTarget ? _targetKey : null,
+                  margin: const EdgeInsets.only(bottom: 18),
+                  padding: isTarget ? const EdgeInsets.all(8) : EdgeInsets.zero,
+                  decoration: isTarget
+                      ? BoxDecoration(
+                          color: Theme.of(context).colorScheme.primaryContainer
+                              .withValues(alpha: .6),
+                          borderRadius: BorderRadius.circular(12),
+                        )
+                      : null,
+                  child: GestureDetector(
+                    onTap: () async {
+                      await quranService.saveLastPosition(
+                        widget.surahNumber,
+                        a.numberInSurah,
+                      );
+                    },
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          ...ArabicText.highlightSpans(
+                            a.text,
+                            '',
+                            AppTheme.quranTextStyle(
+                              context: context,
+                              fontSize: _fontSize,
+                            ),
+                            AppTheme.quranTextStyle(
+                              context: context,
+                              fontSize: _fontSize,
+                            ),
+                          ),
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .primaryContainer,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text('${a.numberInSurah}'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      textAlign: TextAlign.right,
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}

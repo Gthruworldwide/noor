@@ -1,0 +1,51 @@
+name: noor
+description: "نور — مواقيت الصلاة، المصحف، استماع القراء، الأحاديث، البحث، والسؤال الشرعي."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # مواقيت وأدوات أساسية — الإصدارات موثّقة من pub.dev في 2026-11-27
+  adhan_dart: ^2.0.2
+  audio_service: 0.18.19
+  background_downloader: 9.6.6
+  # 7.3.2 يطلب nm ^0.6 (dbus ^0.8) ويتعارض مع wakelock_plus 1.8.0.
+  connectivity_plus: 7.3.1
+  flutter_compass: 0.8.1
+  flutter_local_notifications: 23.0.4
+  geolocator: 14.1.2
+  http: 1.6.0
+  intl: 0.20.3
+  just_audio: 0.10.6
+  # Flutter 3.50 فصل Material UI إلى حزمة مستقلة رسمية.
+  material_ui: ^1.11.1
+  path_provider: 2.1.6
+  permission_handler: 13.0.2
+  share_plus: 13.3.1
+  shared_preferences: 2.5.6
+  sqflite: 2.4.6
+  timezone: 0.11.2
+  # 1.8.1+ يطلب dbus ^0.8 ويتعارض مع geolocator_linux؛ ثبّتنا 1.8.0.
+  wakelock_plus: 1.8.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/fonts/
+
+  fonts:
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran-Regular.ttf

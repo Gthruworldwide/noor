@@ -1,0 +1,128 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// إعدادات خفيفة غير حسّاسة. لا تُخزَّن هنا أي أسرار أو مفاتيح API.
+class AppPrefs {
+  AppPrefs._();
+  static SharedPreferences? _instance;
+
+  static Future<SharedPreferences> get instance async =>
+      _instance ??= await SharedPreferences.getInstance();
+
+  static const _dark = 'dark_mode';
+  static const _wifiOnly = 'wifi_only';
+  static const _fontSize = 'quran_font_size';
+  static const _lastSurah = 'last_surah';
+  static const _lastAyah = 'last_ayah';
+  static const _lastReciter = 'last_reciter_key';
+  static const _lastMoshaf = 'last_moshaf_id';
+  static const _notifPrefix = 'notif_';
+  static const _lastLat = 'last_lat';
+  static const _lastLng = 'last_lng';
+  static const _aiEndpoint = 'ai_endpoint';
+  static const _asrSchool = 'asr_school';
+  static const _prayerOffsets = 'prayer_offsets';
+
+  static Future<bool> darkMode() async =>
+      (await instance).getBool(_dark) ?? false;
+  static Future<void> setDarkMode(bool v) async =>
+      (await instance).setBool(_dark, v);
+
+  static Future<bool> wifiOnly() async =>
+      (await instance).getBool(_wifiOnly) ?? true;
+  static Future<void> setWifiOnly(bool v) async =>
+      (await instance).setBool(_wifiOnly, v);
+
+  static Future<double> quranFontSize() async =>
+      (await instance).getDouble(_fontSize) ?? 26;
+  static Future<void> setQuranFontSize(double v) async =>
+      (await instance).setDouble(_fontSize, v);
+
+  static Future<void> saveLastPosition(int surah, int ayah) async {
+    final p = await instance;
+    await p.setInt(_lastSurah, surah);
+    await p.setInt(_lastAyah, ayah);
+  }
+
+  static Future<({int surah, int ayah})?> lastPosition() async {
+    final p = await instance;
+    final s = p.getInt(_lastSurah);
+    final a = p.getInt(_lastAyah);
+    if (s == null || a == null) return null;
+    return (surah: s, ayah: a);
+  }
+
+  static Future<({double lat, double lng})?> lastLocation() async {
+    final p = await instance;
+    final lat = p.getDouble(_lastLat);
+    final lng = p.getDouble(_lastLng);
+    if (lat == null || lng == null) return null;
+    return (lat: lat, lng: lng);
+  }
+
+  static Future<void> saveLocation(double lat, double lng) async {
+    final p = await instance;
+    await p.setDouble(_lastLat, lat);
+    await p.setDouble(_lastLng, lng);
+  }
+
+  static Future<String?> lastReciter() async =>
+      (await instance).getString(_lastReciter);
+  static Future<void> setLastReciter(String key) async =>
+      (await instance).setString(_lastReciter, key);
+
+  static Future<int?> lastMoshaf() async =>
+      (await instance).getInt(_lastMoshaf);
+  static Future<void> setLastMoshaf(int id) async =>
+      (await instance).setInt(_lastMoshaf, id);
+
+  /// عنوان عام غير حسّاس للخادم الوسيط. لا تُخزَّن هنا أي أسرار.
+  static Future<String?> aiEndpoint() async =>
+      (await instance).getString(_aiEndpoint);
+  static Future<void> setAiEndpoint(String value) async {
+    final p = await instance;
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      await p.remove(_aiEndpoint);
+    } else {
+      await p.setString(_aiEndpoint, trimmed);
+    }
+  }
+
+  static Future<bool> notificationEnabled(String prayerKey) async =>
+      (await instance).getBool('$_notifPrefix$prayerKey') ?? true;
+  static Future<void> setNotificationEnabled(
+    String prayerKey,
+    bool value,
+  ) async => (await instance).setBool('$_notifPrefix$prayerKey', value);
+
+  /// مذهب العصر: 'shafi' (الافتراضي) أو 'hanafi'.
+  static Future<String> asrSchool() async =>
+      (await instance).getString(_asrSchool) ?? 'shafi';
+  static Future<void> setAsrSchool(String school) async => (await instance)
+      .setString(_asrSchool, school == 'hanafi' ? 'hanafi' : 'shafi');
+
+  /// تعديلات بالدقائق لكل صلاة/شروق. تُستخدم للعرض والإشعارات معًا.
+  static Future<Map<String, int>> prayerOffsets() async {
+    final raw = (await instance).getString(_prayerOffsets);
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return {
+        for (final entry in decoded.entries)
+          entry.key: (entry.value as num).round(),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static Future<void> setPrayerOffsets(Map<String, int> offsets) async {
+    final clean = <String, int>{
+      for (final entry in offsets.entries)
+        if (entry.value.abs() <= 60) entry.key: entry.value,
+    };
+    await (await instance).setString(_prayerOffsets, jsonEncode(clean));
+  }
+}
