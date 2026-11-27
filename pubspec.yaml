@@ -13,6 +13,8 @@ dependencies:
 
   # مواقيت وأدوات أساسية — الإصدارات موثّقة من pub.dev في 2026-11-27
   adhan_dart: ^2.0.2
+  # خوارزميات فلكية (Meeus) لحساب القمر والكواكب والاقترانات محليًا.
+  astronomia: 1.1.1
   audio_service: 0.18.19
   background_downloader: 9.6.6
   # 7.3.2 يطلب nm ^0.6 (dbus ^0.8) ويتعارض مع wakelock_plus 1.8.0.
