@@ -19,6 +19,11 @@ class IdentityClassifier {
     'birth_place',
     'score',
     'rank',
+    'zodiac',
+    'horoscope',
+    'compatibility',
+    'medical',
+    'fortune',
   ];
 
   static bool isForbiddenField(String key) =>

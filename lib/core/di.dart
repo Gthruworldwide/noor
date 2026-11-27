@@ -11,8 +11,10 @@ import '../astronomy/services/astronomy_notification_scheduler.dart';
 import '../discovery/services/daily_discovery_engine.dart';
 import '../discovery/services/daily_discovery_service.dart';
 import '../discovery/services/discovery_event_source.dart';
+import '../discovery/services/discovery_section_service.dart';
 import '../discovery/services/prayer_summary.dart';
 import '../identity/repositories/identity_repository.dart';
+import '../identity/services/birth_sky_service.dart';
 import '../identity/services/discovery_notification_scheduler.dart';
 import '../services/ai_service.dart';
 import '../services/audio_handler.dart';
@@ -62,6 +64,10 @@ final DailyDiscoveryService dailyDiscoveryService = DailyDiscoveryService(
 );
 final DiscoveryNotificationScheduler identityNotificationScheduler =
     DiscoveryNotificationScheduler();
+final BirthSkyService birthSkyService = BirthSkyService(astronomyRepository);
+final DiscoverySectionService discoverySectionService = DiscoverySectionService(
+  db: database,
+);
 
 /// يُزاد عند تغيير إعدادات المواقيت كي تعيد شاشة الصلاة التحميل فورًا.
 final ValueNotifier<int> prayerSettingsRevision = ValueNotifier<int>(0);

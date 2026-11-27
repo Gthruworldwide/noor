@@ -3,6 +3,9 @@
 /// تُستخدم هذه الحقول لتخصيص المحتوى التعليمي فقط، لا لإصدار أحكام أو تقييمات.
 library;
 
+import 'adaptive_models.dart';
+import 'birth_profile.dart';
+
 enum KnowledgeInterest {
   quran,
   tafsir,
@@ -126,11 +129,17 @@ class NotificationSettings {
     this.hadith = false,
     this.astronomy = false,
     this.observation = false,
+    this.religious = false,
+    this.historical = false,
+    this.scientific = false,
     this.quietHoursEnabled = false,
     this.quietStartHour = 22,
     this.quietEndHour = 7,
     this.quranReminderHour = 8,
     this.hadithReminderHour = 20,
+    this.religiousReminderHour = 9,
+    this.historicalReminderHour = 17,
+    this.scientificReminderHour = 19,
   });
 
   final bool prayer;
@@ -138,11 +147,17 @@ class NotificationSettings {
   final bool hadith;
   final bool astronomy;
   final bool observation;
+  final bool religious;
+  final bool historical;
+  final bool scientific;
   final bool quietHoursEnabled;
   final int quietStartHour;
   final int quietEndHour;
   final int quranReminderHour;
   final int hadithReminderHour;
+  final int religiousReminderHour;
+  final int historicalReminderHour;
+  final int scientificReminderHour;
 
   bool isEnabled(String channel) => switch (channel) {
     'prayer' => prayer,
@@ -150,6 +165,9 @@ class NotificationSettings {
     'hadith' => hadith,
     'astronomy' => astronomy,
     'observation' => observation,
+    'religious' => religious,
+    'historical' => historical,
+    'scientific' => scientific,
     _ => false,
   };
 
@@ -172,22 +190,36 @@ class NotificationSettings {
     bool? hadith,
     bool? astronomy,
     bool? observation,
+    bool? religious,
+    bool? historical,
+    bool? scientific,
     bool? quietHoursEnabled,
     int? quietStartHour,
     int? quietEndHour,
     int? quranReminderHour,
     int? hadithReminderHour,
+    int? religiousReminderHour,
+    int? historicalReminderHour,
+    int? scientificReminderHour,
   }) => NotificationSettings(
     prayer: prayer ?? this.prayer,
     quran: quran ?? this.quran,
     hadith: hadith ?? this.hadith,
     astronomy: astronomy ?? this.astronomy,
     observation: observation ?? this.observation,
+    religious: religious ?? this.religious,
+    historical: historical ?? this.historical,
+    scientific: scientific ?? this.scientific,
     quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
     quietStartHour: quietStartHour ?? this.quietStartHour,
     quietEndHour: quietEndHour ?? this.quietEndHour,
     quranReminderHour: quranReminderHour ?? this.quranReminderHour,
     hadithReminderHour: hadithReminderHour ?? this.hadithReminderHour,
+    religiousReminderHour: religiousReminderHour ?? this.religiousReminderHour,
+    historicalReminderHour:
+        historicalReminderHour ?? this.historicalReminderHour,
+    scientificReminderHour:
+        scientificReminderHour ?? this.scientificReminderHour,
   );
 
   Map<String, Object?> toJson() => {
@@ -196,11 +228,17 @@ class NotificationSettings {
     'hadith': hadith,
     'astronomy': astronomy,
     'observation': observation,
+    'religious': religious,
+    'historical': historical,
+    'scientific': scientific,
     'quiet_hours_enabled': quietHoursEnabled,
     'quiet_start_hour': quietStartHour,
     'quiet_end_hour': quietEndHour,
     'quran_reminder_hour': quranReminderHour,
     'hadith_reminder_hour': hadithReminderHour,
+    'religious_reminder_hour': religiousReminderHour,
+    'historical_reminder_hour': historicalReminderHour,
+    'scientific_reminder_hour': scientificReminderHour,
   };
 
   factory NotificationSettings.fromJson(Map<String, dynamic> json) {
@@ -218,11 +256,17 @@ class NotificationSettings {
       hadith: flag(json['hadith'], false),
       astronomy: flag(json['astronomy'], false),
       observation: flag(json['observation'], false),
+      religious: flag(json['religious'], false),
+      historical: flag(json['historical'], false),
+      scientific: flag(json['scientific'], false),
       quietHoursEnabled: flag(json['quiet_hours_enabled'], false),
       quietStartHour: hour(json['quiet_start_hour'], 22),
       quietEndHour: hour(json['quiet_end_hour'], 7),
       quranReminderHour: hour(json['quran_reminder_hour'], 8),
       hadithReminderHour: hour(json['hadith_reminder_hour'], 20),
+      religiousReminderHour: hour(json['religious_reminder_hour'], 9),
+      historicalReminderHour: hour(json['historical_reminder_hour'], 17),
+      scientificReminderHour: hour(json['scientific_reminder_hour'], 19),
     );
   }
 }
@@ -235,6 +279,9 @@ class NoorIdentity {
     this.favoriteSubjectIds = const {},
     this.observationRegion = ObservationRegion.unspecified,
     this.notification = const NotificationSettings(),
+    this.birthProfile,
+    this.adaptive = const AdaptiveSettings(),
+    this.preferredContentCategories = const {},
   });
 
   final Set<KnowledgeInterest> knowledgeInterests;
@@ -244,11 +291,19 @@ class NoorIdentity {
   final ObservationRegion observationRegion;
   final NotificationSettings notification;
 
+  /// بيانات الميلاد معزولة تمامًا عن التخصيص، ولا تُجمع إلا بعد تفعيل صريح.
+  final BirthProfile? birthProfile;
+  final AdaptiveSettings adaptive;
+  final Set<String> preferredContentCategories;
+
   bool get isEmpty =>
       knowledgeInterests.isEmpty &&
       astronomyInterests.isEmpty &&
       favoriteSubjectIds.isEmpty &&
-      observationRegion == ObservationRegion.unspecified;
+      preferredContentCategories.isEmpty &&
+      observationRegion == ObservationRegion.unspecified &&
+      birthProfile == null &&
+      adaptive.signals.isEmpty;
 
   static const Set<String> forbiddenKeys = {
     'birth_date',
@@ -262,6 +317,11 @@ class NoorIdentity {
     'destiny',
     'score',
     'rank',
+    'zodiac',
+    'horoscope',
+    'compatibility',
+    'medical',
+    'fortune',
   };
 
   NoorIdentity copyWith({
@@ -272,6 +332,10 @@ class NoorIdentity {
     Set<String>? favoriteSubjectIds,
     ObservationRegion? observationRegion,
     NotificationSettings? notification,
+    BirthProfile? birthProfile,
+    bool clearBirthProfile = false,
+    AdaptiveSettings? adaptive,
+    Set<String>? preferredContentCategories,
   }) => NoorIdentity(
     knowledgeInterests: knowledgeInterests ?? this.knowledgeInterests,
     astronomyInterests: astronomyInterests ?? this.astronomyInterests,
@@ -281,6 +345,12 @@ class NoorIdentity {
     favoriteSubjectIds: favoriteSubjectIds ?? this.favoriteSubjectIds,
     observationRegion: observationRegion ?? this.observationRegion,
     notification: notification ?? this.notification,
+    birthProfile: clearBirthProfile
+        ? null
+        : (birthProfile ?? this.birthProfile),
+    adaptive: adaptive ?? this.adaptive,
+    preferredContentCategories:
+        preferredContentCategories ?? this.preferredContentCategories,
   );
 
   Map<String, Object?> toJson() => {
@@ -290,6 +360,9 @@ class NoorIdentity {
     'favorite_subjects': favoriteSubjectIds.toList()..sort(),
     'observation_region': observationRegion.id,
     'notification': notification.toJson(),
+    'birth_profile': birthProfile?.toJson(),
+    'adaptive': adaptive.toJson(),
+    'content_categories': preferredContentCategories.toList()..sort(),
   };
 
   factory NoorIdentity.fromJson(Map<String, dynamic> json) {
@@ -308,6 +381,8 @@ class NoorIdentity {
       ...AstronomyInterest.values.map((e) => e.id),
     };
     final notificationJson = json['notification'];
+    final birthJson = json['birth_profile'];
+    final adaptiveJson = json['adaptive'];
     return NoorIdentity(
       knowledgeInterests: knowledge,
       astronomyInterests: astronomy,
@@ -323,8 +398,34 @@ class NoorIdentity {
       notification: notificationJson is Map<String, dynamic>
           ? NotificationSettings.fromJson(notificationJson)
           : const NotificationSettings(),
+      birthProfile: birthJson is Map<String, dynamic>
+          ? BirthProfile.fromJson(birthJson)
+          : null,
+      adaptive: adaptiveJson is Map<String, dynamic>
+          ? AdaptiveSettings.fromJson(adaptiveJson)
+          : const AdaptiveSettings(),
+      preferredContentCategories: _stringList(json['content_categories'])
+          .where(_allowedContentCategories.contains)
+          .toSet(),
     );
   }
+
+  static final Set<String> _allowedContentCategories = <String>{
+    'religious',
+    'astronomy',
+    'historical',
+    'scientific',
+    'decans',
+    'sirius',
+    'calendar',
+    'dendera',
+    'sundials',
+    'daily-life',
+    'eclipses',
+    'meteors',
+    ...KnowledgeInterest.values.map((e) => e.id),
+    ...AstronomyInterest.values.map((e) => e.id),
+  };
 
   static List<String> _stringList(Object? value) {
     if (value is! List) return const [];

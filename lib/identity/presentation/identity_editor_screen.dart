@@ -1,9 +1,11 @@
-/// محرّر بطاقة الهوية. جميع الحقول اختيارية، ولا يوجد أي سؤال عن الميلاد
-/// أو التدين أو الصحة أو الشخصية. الحفظ محلي بالكامل.
+/// محرّر بطاقة الهوية. جميع الحقول اختيارية؛ بيانات الميلاد لا تُجمع هنا بل
+/// من شاشة منفصلة يتفعّلها المستخدم صراحةً. لا تُسأل أسئلة عن التدين
+/// أو الصحة أو الشخصية. الحفظ محلي بالكامل.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../models/adaptive_models.dart';
 import '../models/identity_models.dart';
 import '../repositories/identity_repository.dart';
 import '../services/identity_classifier.dart';
@@ -56,6 +58,18 @@ class _IdentityEditorScreenState extends State<IdentityEditorScreen> {
     setState(() => _identity = _identity.copyWith(astronomyInterests: next));
   }
 
+  void _toggleCategory(String id, bool? checked) {
+    final next = {..._identity.preferredContentCategories};
+    if (checked == true) {
+      next.add(id);
+    } else {
+      next.remove(id);
+    }
+    setState(
+      () => _identity = _identity.copyWith(preferredContentCategories: next),
+    );
+  }
+
   void _toggleFavorite(String id, bool? checked) {
     final next = {..._identity.favoriteSubjectIds};
     if (checked == true) {
@@ -87,7 +101,7 @@ class _IdentityEditorScreenState extends State<IdentityEditorScreen> {
       builder: (context) => AlertDialog(
         title: const Text('إعادة ضبط الهوية؟'),
         content: const Text(
-          'سيُحذف ما اخترته من اهتمامات ومفضلة، وتعود إشعارات الفلك والقرآن والحديث إلى قيمها الافتراضية.',
+          'سيُحذف ما اخترته من اهتمامات ومفضلة وسجل تكيّف وبيانات ميلاد، وتعود إشعارات الفلك والقرآن والحديث إلى قيمها الافتراضية.',
         ),
         actions: [
           TextButton(
@@ -124,6 +138,31 @@ class _IdentityEditorScreenState extends State<IdentityEditorScreen> {
                   style: TextStyle(fontSize: 13),
                 ),
                 const SizedBox(height: 12),
+                SwitchListTile(
+                  key: const ValueKey('adaptive-toggle'),
+                  title: const Text('تخصيص تكيّفي بموافقتي'),
+                  subtitle: const Text(
+                    'متوقف افتراضيًا؛ يسجّل فقط ما تضغط «اعتماد» عليه، ويمكن إيقافه ومسح سجله.',
+                  ),
+                  value: _identity.adaptive.enabled,
+                  onChanged: (value) => setState(
+                    () => _identity = _identity.copyWith(
+                      adaptive: value
+                          ? _identity.adaptive.copyWith(enabled: true)
+                          : const AdaptiveSettings(),
+                    ),
+                  ),
+                ),
+                if (_identity.adaptive.enabled)
+                  TextButton(
+                    onPressed: () => setState(
+                      () => _identity = _identity.copyWith(
+                        adaptive: _identity.adaptive.cleared(),
+                      ),
+                    ),
+                    child: const Text('مسح سجل التفاعل فقط'),
+                  ),
+                const Divider(),
                 const Text(
                   'المعارف الإسلامية',
                   style: TextStyle(fontWeight: FontWeight.bold),
@@ -211,6 +250,23 @@ class _IdentityEditorScreenState extends State<IdentityEditorScreen> {
                 ),
                 const Divider(),
                 const Text(
+                  'فئات المحتوى المفضّلة (اختيارك)',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                for (final id in const [
+                  'religious',
+                  'astronomy',
+                  'historical',
+                  'scientific',
+                ])
+                  CheckboxListTile(
+                    key: ValueKey('c-$id'),
+                    value: _identity.preferredContentCategories.contains(id),
+                    onChanged: (checked) => _toggleCategory(id, checked),
+                    title: Text(_categoryLabel(id)),
+                  ),
+                const Divider(),
+                const Text(
                   'موضوعات مفضلة',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
@@ -258,6 +314,26 @@ class _IdentityEditorScreenState extends State<IdentityEditorScreen> {
                     _notification.copyWith(observation: v),
                   ),
                 ),
+                SwitchListTile(
+                  title: const Text('تنبيه الاكتشاف الديني'),
+                  value: _notification.religious,
+                  onChanged: (v) =>
+                      _updateNotification(_notification.copyWith(religious: v)),
+                ),
+                SwitchListTile(
+                  title: const Text('تنبيه الاكتشاف التاريخي'),
+                  value: _notification.historical,
+                  onChanged: (v) => _updateNotification(
+                    _notification.copyWith(historical: v),
+                  ),
+                ),
+                SwitchListTile(
+                  title: const Text('تنبيه الاكتشاف العلمي'),
+                  value: _notification.scientific,
+                  onChanged: (v) => _updateNotification(
+                    _notification.copyWith(scientific: v),
+                  ),
+                ),
                 const Divider(),
                 SwitchListTile(
                   title: const Text('وقت الراحة (لا إشعارات داخله)'),
@@ -294,6 +370,27 @@ class _IdentityEditorScreenState extends State<IdentityEditorScreen> {
                     _notification.copyWith(hadithReminderHour: v),
                   ),
                 ),
+                _hourField(
+                  label: 'ساعة الاكتشاف الديني',
+                  value: _notification.religiousReminderHour,
+                  onChanged: (v) => _updateNotification(
+                    _notification.copyWith(religiousReminderHour: v),
+                  ),
+                ),
+                _hourField(
+                  label: 'ساعة الاكتشاف التاريخي',
+                  value: _notification.historicalReminderHour,
+                  onChanged: (v) => _updateNotification(
+                    _notification.copyWith(historicalReminderHour: v),
+                  ),
+                ),
+                _hourField(
+                  label: 'ساعة الاكتشاف العلمي',
+                  value: _notification.scientificReminderHour,
+                  onChanged: (v) => _updateNotification(
+                    _notification.copyWith(scientificReminderHour: v),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 FilledButton(
                   style: FilledButton.styleFrom(
@@ -314,6 +411,14 @@ class _IdentityEditorScreenState extends State<IdentityEditorScreen> {
             ),
     );
   }
+
+  String _categoryLabel(String id) => switch (id) {
+    'religious' => 'الاكتشاف الديني',
+    'astronomy' => 'الاكتشاف الفلكي',
+    'historical' => 'الاكتشاف التاريخي',
+    'scientific' => 'الاكتشاف العلمي',
+    _ => id,
+  };
 
   Widget _hourField({
     required String label,

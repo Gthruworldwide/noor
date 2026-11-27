@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../astronomy/presentation/astronomy_hub_screen.dart';
 import '../../core/constants.dart';
 import '../../discovery/presentation/daily_discovery_screen.dart';
+import '../../discovery/presentation/sectioned_discovery_screen.dart';
 import '../../identity/presentation/identity_card_screen.dart';
 import '../../core/di.dart';
 import '../../core/prefs.dart';
@@ -134,8 +135,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) =>
-                      IdentityCardScreen(repository: identityRepository),
+                  builder: (_) => IdentityCardScreen(
+                    repository: identityRepository,
+                    birthSkyService: birthSkyService,
+                  ),
                 ),
               ),
             ),
@@ -154,6 +157,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     service: dailyDiscoveryService,
                     identityRepository: identityRepository,
                     scheduler: identityNotificationScheduler,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.account_tree_outlined),
+              title: const Text('اكتشاف اليوم — الأقسام الأربعة'),
+              subtitle: const Text(
+                'ديني، فلكي، تاريخي، علمي — تنقّل وفلاتر وإشعارات مستقلة',
+              ),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SectionedDiscoveryScreen(
+                    discoveryService: dailyDiscoveryService,
+                    identityRepository: identityRepository,
+                    sectionService: discoverySectionService,
                   ),
                 ),
               ),

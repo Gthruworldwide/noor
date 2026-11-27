@@ -81,6 +81,51 @@ class DiscoveryNotificationPlanner {
       );
     }
 
+    if (settings.religious) {
+      reminders.add(
+        PlannedReminder(
+          channel: 'religious',
+          titleAr: 'تذكير الاكتشاف الديني',
+          bodyAr: 'راجع موادك الدينية المختارة من مصادرها المحلية.',
+          scheduledLocal: _nextAtHour(
+            now,
+            settings.religiousReminderHour,
+            settings,
+          ),
+        ),
+      );
+    }
+
+    if (settings.historical) {
+      reminders.add(
+        PlannedReminder(
+          channel: 'historical',
+          titleAr: 'تذكير الاكتشاف التاريخي',
+          bodyAr: 'اقرأ مادة تاريخية موثّقة من قسم الاكتشاف التاريخي.',
+          scheduledLocal: _nextAtHour(
+            now,
+            settings.historicalReminderHour,
+            settings,
+          ),
+        ),
+      );
+    }
+
+    if (settings.scientific) {
+      reminders.add(
+        PlannedReminder(
+          channel: 'scientific',
+          titleAr: 'تذكير الاكتشاف العلمي',
+          bodyAr: 'اقرأ مادة علمية موثّقة من قسم الاكتشاف العلمي.',
+          scheduledLocal: _nextAtHour(
+            now,
+            settings.scientificReminderHour,
+            settings,
+          ),
+        ),
+      );
+    }
+
     if (settings.astronomy) {
       for (final view in feed.events) {
         if (view.locallyVisible) continue;

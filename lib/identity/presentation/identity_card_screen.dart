@@ -3,10 +3,13 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../models/birth_profile.dart';
 import '../models/identity_models.dart';
 import '../repositories/identity_repository.dart';
+import '../services/birth_sky_service.dart';
 import '../services/identity_classifier.dart';
 import '../services/reading_progress.dart';
+import 'birth_sky_profile_screen.dart';
 import 'identity_editor_screen.dart';
 
 class IdentityCardScreen extends StatefulWidget {
@@ -14,10 +17,12 @@ class IdentityCardScreen extends StatefulWidget {
     super.key,
     required this.repository,
     this.progressService = const ReadingProgressService(),
+    this.birthSkyService,
   });
 
   final IdentityRepository repository;
   final ReadingProgressService progressService;
+  final BirthSkyService? birthSkyService;
 
   @override
   State<IdentityCardScreen> createState() => _IdentityCardScreenState();
@@ -45,6 +50,20 @@ class _IdentityCardScreenState extends State<IdentityCardScreen> {
     if (changed == true && mounted) {
       setState(_reload);
     }
+  }
+
+  Future<void> _openBirthSky() async {
+    final service = widget.birthSkyService;
+    if (service == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => BirthSkyProfileScreen(
+          repository: widget.repository,
+          service: service,
+        ),
+      ),
+    );
+    if (mounted) setState(_reload);
   }
 
   @override
@@ -146,6 +165,33 @@ class _IdentityCardScreenState extends State<IdentityCardScreen> {
                 ),
               ),
               Card(
+                child: ListTile(
+                  title: const Text('التخصيص التكيّفي'),
+                  subtitle: Text(
+                    identity.adaptive.enabled
+                        ? 'مفعّل — ${identity.adaptive.signals.length} إشارة اعتمادها المستخدم'
+                        : 'متوقف؛ لا تُسجَّل تفاعلات',
+                  ),
+                ),
+              ),
+              Card(
+                child: ListTile(
+                  title: const Text('بيانات الميلاد'),
+                  subtitle: Text(
+                    identity.birthProfile == null
+                        ? 'غير مُفعّلة ولا مُجمَعة'
+                        : 'محفوظة محليًا فقط — '
+                              '${birthTimeCertaintyAr(identity.birthProfile!.certainty)}',
+                  ),
+                  trailing: const Icon(Icons.arrow_back_ios_new),
+                  onTap: widget.birthSkyService == null ? null : _openBirthSky,
+                ),
+              ),
+              _group(
+                'فئات المحتوى المفضّلة',
+                identity.preferredContentCategories.toList()..sort(),
+              ),
+              Card(
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(
@@ -162,6 +208,15 @@ class _IdentityCardScreenState extends State<IdentityCardScreen> {
                       Text('الفلك: ${_flag(identity.notification.astronomy)}'),
                       Text(
                         'فرص الرصد: ${_flag(identity.notification.observation)}',
+                      ),
+                      Text(
+                        'الاكتشاف الديني: ${_flag(identity.notification.religious)}',
+                      ),
+                      Text(
+                        'الاكتشاف التاريخي: ${_flag(identity.notification.historical)}',
+                      ),
+                      Text(
+                        'الاكتشاف العلمي: ${_flag(identity.notification.scientific)}',
                       ),
                       Text(
                         'وقت الراحة: ${_flag(identity.notification.quietHoursEnabled)}',
