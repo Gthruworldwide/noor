@@ -8,6 +8,20 @@ enum EducationClaimKind {
   unverifiedClaim,
 }
 
+/// الوسوم الثلاثة الوحيدة المسموح بها في كل مادة تعليمية فلكية.
+String educationKindAr(EducationClaimKind kind) => switch (kind) {
+  EducationClaimKind.verifiedScience => 'علم مؤكد',
+  EducationClaimKind.historicalInterpretation => 'تفسير تاريخي',
+  EducationClaimKind.unverifiedClaim => 'ادعاء غير موثّق',
+};
+
+EducationClaimKind? educationKindFromAr(String label) => switch (label) {
+  'علم مؤكد' => EducationClaimKind.verifiedScience,
+  'تفسير تاريخي' => EducationClaimKind.historicalInterpretation,
+  'ادعاء غير موثّق' => EducationClaimKind.unverifiedClaim,
+  _ => null,
+};
+
 class EducationClaim {
   final EducationClaimKind kind;
   final String titleAr;

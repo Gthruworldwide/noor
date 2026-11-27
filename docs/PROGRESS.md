@@ -10,18 +10,25 @@
 
 Append here after each reviewed milestone. Format: **done / risky / next**.
 
-### Engine (done, not yet committed)
+### Engine (done, committed as `8b64761`)
 
 - done: pinned `astronomia 1.1.1` facade in `lib/features/astronomy/engine/`; local Espenak–Meeus ΔT, Coptic calendar, IAU constellation lookup and documented JDE overloads; bundled IAU assets with BSD-3-Clause notice and `pubspec.yaml` declarations.
 - done: one-time JPL Horizons snapshots in `test/fixtures/` with URL, parameters and fetch timestamps; 26 golden/fixture tests in `test/astronomy/engine_*_test.dart` covering Meeus examples 7.a, 12.a, 15.a, 22.a, 25.a, 47.a, 48.a, 49.a/b, Horizons ecliptic-of-date positions, Coptic round-trips and 88 IAU constellations.
 - done: `docs/ASTRONOMY.md` now records equations, references, per-type tolerances, frame caveats and limits; failing a tolerance fails the test rather than weakening it.
 - verified: `dart format lib test`, `flutter analyze` (No issues found!), `flutter test test/astronomy/engine_*_test.dart` (26/26 passed) on Flutter 3.50.1 / Dart 3.14.0.
 - risky: Horizons RA/Dec uses ICRF while the engine returns true equinox of date; tests therefore compare only ecliptic-of-date columns with a justified ±0.002° tolerance.
-- next: commit this engine phase separately, then start the Egyptian heritage catalog/screen.
+
+### Egyptian heritage (done, committed separately after gates)
+
+- done: `assets/astronomy/egyptian_heritage.json` with 7 HTTPS sources fetched 2026-11-28 and 8 entries covering Sirius/Sopdet `arcus visionis`, Nile relation, Sothic cycle, decans, temple ceilings, pyramid orientation, researcher hypotheses and one explicitly corrected unverified claim.
+- done: `EgyptianHeritageCatalog.fromJson/load` validates the exact three Arabic labels, HTTPS sources, source references, the unverified prefix and forbidden personal/astrological phrases; invalid catalogs throw instead of silently falling back.
+- done: Settings-only `EgyptianHeritageScreen` reads the bundled catalog, shows source links, and computes the Coptic conversion and Sothic position from `engine/coptic.dart`; no sixth tab and no `shell.dart` change.
+- done: `test/astronomy/egyptian_heritage_catalog_test.dart` (5 tests) plus hub/screen widget assertions; targeted run passed 14/14.
+- risky: the app deliberately does not predict a yearly Sirius heliacal rising date; historical proper motion and ancient ΔT uncertainty are outside the committed engine scope, so only documented `arcus visionis` criteria are displayed.
+- verified: `dart format .`, `flutter analyze` (No issues found!), full `flutter test` (128/128 passed), `flutter build apk --debug` succeeded on Flutter 3.50.1 / Dart 3.14.0.
 
 ### Remaining milestones (not started)
 
-- [ ] Egyptian heritage catalog, Coptic calendar and Sothic-cycle screen
 - [ ] Year events: monthly browser, type filter, local "ذكّرني"
 - [ ] Educational birth sky screen with fixed disclaimer
 - [ ] Ask Astronomy strict JSON whitelist through the existing Worker

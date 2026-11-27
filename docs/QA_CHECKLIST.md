@@ -59,6 +59,7 @@
 - [ ] A date-only or night-only NASA event is never shown with an invented hour.
 - [ ] Birth-sky result contains positions, moon phase, sourced events and disclaimer only; no personality/health/luck/future interpretation appears.
 - [ ] Education cards keep verified science, historical interpretation and unverified claims visibly separated.
+- [ ] Egyptian heritage catalog loads offline, shows HTTPS sources and the exact three labels; Gregorian↔Coptic values come from the engine, not typed text; no yearly Sirius prediction is claimed.
 - [ ] Notification categories default to off; preview shows event name, local time/precision, visibility conditions, geographic visibility and source.
 - [ ] Astronomy notification scheduling does not cancel prayer adhan alerts.
 - [ ] On-device test: notification delivery, timezone/DST change, compass-free sky map interaction and cached-event refresh. Not yet performed.

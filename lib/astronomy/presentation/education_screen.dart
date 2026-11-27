@@ -8,12 +8,6 @@ import '../data/education_content.dart';
 import '../models/education_models.dart';
 import '../models/sky_models.dart';
 
-String educationKindAr(EducationClaimKind kind) => switch (kind) {
-  EducationClaimKind.verifiedScience => 'علم مؤكد',
-  EducationClaimKind.historicalInterpretation => 'تفسير تاريخي',
-  EducationClaimKind.unverifiedClaim => 'ادعاء غير موثّق',
-};
-
 class EducationScreen extends StatelessWidget {
   const EducationScreen({super.key});
 

@@ -7,6 +7,7 @@ import 'package:noor/astronomy/presentation/astronomy_hub_screen.dart';
 import 'package:noor/astronomy/presentation/birth_sky_screen.dart';
 import 'package:noor/astronomy/presentation/dashboard_screen.dart';
 import 'package:noor/astronomy/presentation/education_screen.dart';
+import 'package:noor/astronomy/presentation/egyptian_heritage_screen.dart';
 import 'package:noor/astronomy/presentation/notification_screen.dart';
 import 'package:noor/astronomy/presentation/sky_map.dart';
 import 'package:noor/astronomy/services/astronomy_location.dart';
@@ -53,6 +54,7 @@ void main() {
       expect(find.text('سماء اليوم'), findsOneWidget);
       expect(find.text('سماء الميلاد'), findsOneWidget);
       expect(find.text('التعليم الفلكي المصري'), findsOneWidget);
+      expect(find.text('الفلك المصري القديم'), findsOneWidget);
       expect(find.text('إشعارات الفلك'), findsOneWidget);
       expect(find.textContaining('لا تُستخدم للاستدلال'), findsOneWidget);
       expect(tester.element(find.text('الفلك وأسرار السماء')), isA<Element>());
@@ -131,6 +133,32 @@ void main() {
       expect(find.text('ادعاء غير موثّق'), findsWidgets);
       expect(find.textContaining('ادعاء غير موثّق:'), findsWidgets);
       expect(find.textContaining('https://'), findsWidgets);
+    });
+  });
+
+  group('الفلك المصري القديم', () {
+    testWidgets('يعرض الوسوم والمصادر والتحويل القبطي بلا تنبؤ', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const EgyptianHeritageScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('الفلك المصري القديم'), findsOneWidget);
+      expect(find.text('التقويم القبطي — حساب محلي'), findsOneWidget);
+      expect(find.textContaining('→ القبطي'), findsOneWidget);
+      expect(find.textContaining('1460'), findsOneWidget);
+      expect(
+        find.text('الشعرى اليمانية (سوبدت) والطلوع الفجري'),
+        findsOneWidget,
+      );
+      expect(find.text('علم مؤكد'), findsWidgets);
+      expect(find.text('تفسير تاريخي'), findsWidgets);
+      expect(find.text('ادعاء غير موثّق'), findsWidgets);
+      expect(find.textContaining('https://'), findsWidgets);
+      expect(find.textContaining('لا تُستخدم للاستدلال'), findsOneWidget);
+      expect(find.textContaining('شخصيتك'), findsNothing);
+      expect(find.textContaining('حظك'), findsNothing);
+      expect(find.textContaining('تشخيص'), findsNothing);
     });
   });
 

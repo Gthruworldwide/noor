@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "retrieved": "2026-11-28",
+  "scope": "مادة تعليمية: كل رقم معروض إمّا محسوب محليًا أو منشور في المصدر المذكور. لا تُستخدم للتنبؤ الشخصي أو المناخي.",
+  "labels": [
+    "علم مؤكد",
+    "تفسير تاريخي",
+    "ادعاء غير موثّق"
+  ],
+  "sources": [
+    {
+      "id": "gautschy-sirius",
+      "publisher": "Rita Gautschy, University of Basel / Swiss National Science Foundation",
+      "title": "The star Sirius in ancient Egypt and Babylonia",
+      "kind": "academic",
+      "url": "https://www.gautschy.ch/~rita/archast/sirius/siriuseng.htm",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "imcce-sirius",
+      "publisher": "IMCCE, Observatoire de Paris",
+      "title": "Heliacal rising of Sirius (Sôthis)",
+      "kind": "institutional",
+      "url": "https://promenade.imcce.fr/en/pages6/724.html",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "ads-nile-sirius",
+      "publisher": "NASA Astrophysics Data System / Bulgarian Astronomical Journal",
+      "title": "Heliacal rising of Sirius and flooding of the Nile",
+      "kind": "academic",
+      "url": "https://ui.adsabs.harvard.edu/abs/2012BlgAJ..18c..53N/abstract",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "neugebauer-decans",
+      "publisher": "Springer, Astronomy and History: Selected Essays",
+      "title": "The Egyptian Decans",
+      "kind": "academic",
+      "url": "https://link.springer.com/chapter/10.1007/978-1-4612-5559-8_11",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "ucl-zodiac",
+      "publisher": "UCL Petrie Museum of Egyptian Archaeology, Digital Egypt",
+      "title": "The Zodiac in Egypt",
+      "kind": "institutional",
+      "url": "https://www.ucl.ac.uk/museums-static/digitalegypt/astro/zodiac.html",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "britannica-pyramid-orientation",
+      "publisher": "Encyclopaedia Britannica",
+      "title": "How accurately was the Great Pyramid of Giza aligned with the cardinal directions?",
+      "kind": "reference",
+      "url": "https://www.britannica.com/art/How-accurately-was-the-Great-Pyramid-of-Giza-aligned-with-the-cardinal-directions",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "iac-pyramid-orientation",
+      "publisher": "Instituto de Astrofísica de Canarias (IAC)",
+      "title": "New study on the Astronomical Orientation of the Pyramids of Egypt",
+      "kind": "institutional",
+      "url": "https://www.iac.es/en/outreach/news/new-study-astronomical-orientation-pyramids-egypt",
+      "retrieved": "2026-11-28"
+    }
+  ],
+  "entries": [
+    {
+      "id": "sirius-heliacal-rising",
+      "title": "الشعرى اليمانية (سوبدت) والطلوع الفجري",
+      "label": "علم مؤكد",
+      "body": "الطلوع الفجري هو أول ظهور للنجم في الفجر بعد فترة من الاختفاء. يُوصَف بمقدار الرؤية (arcus visionis): فرق الارتفاع بين النجم والشمس حين يُرى النجم عند الأفق. يذكر IMCCE أن القيم الشائعة تضع الشمس نحو 7° تحت الأفق والشعرى نحو 2°–3° فوقه، مع اختلاف بسبب اللمعان والشفافية واختلاف زاويتي الطلوع.",
+      "highlights": [
+        "في مصر السفلى: متوسط مقدار الرؤية نحو 10°، ويتفق مع رصد القاهرة/هليوبوليس سنة 1926 الذي أعطى 9°–10° في الجو الجيد و10°–11° مع الضباب.",
+        "التعريف الكلاسيكي يفترض النجم عند 0° والشمس بين 8° و11°؛ والتعريف الرصدي الحديث يفترض النجم عند 2°–3° والشمس بين 6° و9°. لا نخلط بينهما.",
+        "المراجع: Gautschy وIMCCE. هذه قيم منهجية موثّقة، لا وعدًا بالرؤية في ليلة بعينها."
+      ],
+      "sourceIds": [
+        "gautschy-sirius",
+        "imcce-sirius"
+      ]
+    },
+    {
+      "id": "sirius-nile-relation",
+      "title": "الشعرى وفيضان النيل",
+      "label": "تفسير تاريخي",
+      "body": "تربط المصادر بين الطلوع الفجري للشعرى وبداية فيضان النيل في مصر القديمة بصورة تقريبية. وتذكر دراسة Hirata وFujiwara أن التنبؤ بالفيضان من طلوع الشعرى ورد في نصوص يونانية ولاحقة مصرية، ويُرجّح إمكانه في مطلع الألفية الأولى الميلادية. هذا تلازم تاريخي مُوثّق، وليس علاقة سببية ولا تنبؤًا بالمناخ اليوم.",
+      "highlights": [
+        "IMCCE يصف الحدث بأنه «يتزامن تقريبًا» مع فيضان النيل، لا أنه يسببه.",
+        "لا تُستخدم هذه المادة لتوقع فيضان أو حالة زراعة أو طقس."
+      ],
+      "sourceIds": [
+        "imcce-sirius",
+        "ads-nile-sirius"
+      ]
+    },
+    {
+      "id": "sothic-cycle",
+      "title": "دورة سوتيس والتقويم المدني",
+      "label": "تفسير تاريخي",
+      "body": "بما أن السنة المدنية المصرية كانت 365 يومًا بلا يوم كبيس، فإن الطلوع الفجري للشعرى يتأخر يومًا كل أربع سنوات تقريبًا مقابل السنة الشمسية. لذلك عُرفت دورة سوتيس بنحو 1460 سنة شمسية أو 1461 سنة مدنية. توضّح Gautschy أن طول الدورة ليس ثابتًا تمامًا، وأن انحرافها عن 1460 لا يتجاوز نحو 8 سنوات.",
+      "highlights": [
+        "التحويل بين التاريخ الميلادي والقبطي في التطبيق حساب محلي حتمي منفصل عن هذا التصنيف التاريخي.",
+        "الرقم 1460 وصف تاريخي للتقويم القديم، لا تنبؤ ولا حساب رصد شخصي."
+      ],
+      "sourceIds": [
+        "gautschy-sirius"
+      ]
+    },
+    {
+      "id": "decans",
+      "title": "الديكان وتقسيم الليل",
+      "label": "تفسير تاريخي",
+      "body": "يبيّن Neugebauer أن الأقسام العشرة الدرجة التي سماها اليونانيون ديكان كانت في الأصل كوكبات تطلع فجريًا بفاصل نحو عشرة أيام وتغيب نحو سبعين يومًا، ومنها الشعرى والجبار. استُخدمت لقياس ساعات الظلام، فقُسّم الظلام التام إلى اثني عشر قسمًا، واشتُقّ من ذلك تقسيم اليوم والليل إلى أربع وعشرين ساعة.",
+      "highlights": [
+        "هذه مادة تاريخية عن تقسيم الزمن، وليست أبراجًا ولا تصنيفًا للناس.",
+        "لا تُستخدم أسماء الديكان بوصفها كوكبات معتمدة للعرض الفلكي؛ عرّف المحرك بالكوكبات الـ88 المعتمدة لدى IAU فقط."
+      ],
+      "sourceIds": [
+        "neugebauer-decans"
+      ]
+    },
+    {
+      "id": "temple-sky-ceilings",
+      "title": "سقوف المعابد ورسوم السماء القديمة",
+      "label": "تفسير تاريخي",
+      "body": "تذكر UCL أن الرسوم الفلكية ذات الأصل الهلنستي دخلت مصر في العصر البطلمي أو الروماني، وظهرت في المعابد والتوابيت وسقوف المقابر؛ وتشير إلى قرص من مروي وسقف مقبرة في أثريبس وإلى دراسات عن سقف معبد دندرة. نعرض هذه الأثر كشاهد مادي على تاريخ رصد السماء، لا بوصفها دليلًا على أي تفسير شخصي.",
+      "highlights": [
+        "المصدر تميّز بين الأثر المادي والاستخدامات القديمة المرتبطة به؛ نحن نكتفي بالأثر والتاريخ.",
+        "لا يُضاف أي تفسير للشخصية أو الحظ أو المستقبل."
+      ],
+      "sourceIds": [
+        "ucl-zodiac"
+      ]
+    },
+    {
+      "id": "pyramid-cardinal-orientation",
+      "title": "محاذاة الهرم الأكبر مع الجهات الأصلية",
+      "label": "علم مؤكد",
+      "body": "تذكر Britannica أن أضلاع الهرم الأكبر موجّهة بدقة إلى الجهات الأصلية الأربع، بوصفها جزءًا من دقة هندسية معروفة للأسرة الرابعة. ويؤكد IAC أن أهرام الجيزة، خاصة أهرام خوفو وخفرع ومنكاورع، موجّهة بدقة كبيرة إلى الجهات الأربع.",
+      "highlights": [
+        "المحاذاة نفسها ظاهرة مبنية ومقيسة؛ طريقة تحقيقها التاريخية تُعرض في بطاقة منفصلة بوصفها فرضًا.",
+        "لا تُستخدم المحاذاة للادعاء بمعرفة غيبية أو تقنية غير موثّقة."
+      ],
+      "sourceIds": [
+        "britannica-pyramid-orientation",
+        "iac-pyramid-orientation"
+      ]
+    },
+    {
+      "id": "pyramid-orientation-methods",
+      "title": "كيف رُصدت المحاذاة؟ فروض الباحثين",
+      "label": "تفسير تاريخي",
+      "body": "يعرض IAC فرضية Spence التي تعتمد عبور نجمين قطبيين على خط الزوال المحلي، ثم يناقش فرضية Belmonte التي تعتمد نجمين آخرين يشيران إلى نجم القطب في ذلك العصر. المصدر يصف هذه المقترحات بأنها فروض خاضعة للنقد والمقارنة، ولا يقدّم إجماعًا نهائيًا.",
+      "highlights": [
+        "الفرضيتان مختلفتان في التاريخ المقترح؛ لا نختار واحدة منهما كحقيقة.",
+        "الوسم «تفسير تاريخي» يعني أن الأصل رصد تاريخي وفروض باحثين، لا قياسًا فلكيًا مباشرًا للبناء."
+      ],
+      "sourceIds": [
+        "iac-pyramid-orientation"
+      ]
+    },
+    {
+      "id": "sirius-flood-causation-claim",
+      "title": "ادعاء غير موثّق: الشعرى تسبب الفيضان",
+      "label": "ادعاء غير موثّق",
+      "body": "ادعاء غير موثّق: أن طلوع الشعرى يُسبّب فيضان النيل. ما في المصادر هو تلازم زمني وتنبؤ تاريخي، وليس علاقة سببية. لذلك لا يُستخدم هذا الادعاء للتنبؤ بالمناخ أو الزراعة، ولا يُعرض بوصفه علمًا مؤكدًا.",
+      "highlights": [
+        "التصحيح موثّق في IMCCE ودراسة NASA ADS.",
+        "الفرق بين الارتباط والسببية هو الفرق بين «تزامن تاريخي» و«ادعاء غير موثّق»."
+      ],
+      "sourceIds": [
+        "imcce-sirius",
+        "ads-nile-sirius"
+      ]
+    }
+  ]
+}

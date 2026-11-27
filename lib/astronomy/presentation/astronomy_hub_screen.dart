@@ -10,6 +10,7 @@ import '../services/astronomy_notification_scheduler.dart';
 import 'birth_sky_screen.dart';
 import 'dashboard_screen.dart';
 import 'education_screen.dart';
+import 'egyptian_heritage_screen.dart';
 import 'notification_screen.dart';
 
 class AstronomyHubScreen extends StatefulWidget {
@@ -125,6 +126,17 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen> {
               ),
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => _push(const EducationScreen()),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.account_balance_outlined),
+              title: const Text('الفلك المصري القديم'),
+              subtitle: const Text(
+                'الشعرى وسوبدت، التقويم القبطي، دورة سوتيس، والمصادر',
+              ),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => _push(const EgyptianHeritageScreen()),
             ),
           ),
           Card(
