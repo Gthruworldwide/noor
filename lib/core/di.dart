@@ -7,6 +7,7 @@ import '../astronomy/data/astro_store.dart';
 import '../astronomy/data/astronomy_repository.dart';
 import '../astronomy/data/horizons_client.dart';
 import '../astronomy/domain/sky_calculator.dart';
+import '../astronomy/services/astronomy_notification_scheduler.dart';
 import '../services/ai_service.dart';
 import '../services/audio_handler.dart';
 import '../services/download_service.dart';
@@ -38,6 +39,8 @@ final AstronomyRepository astronomyRepository = AstronomyRepository(
   store: DbAstroStore(db: database),
   horizons: HorizonsClient(),
 );
+final AstronomyNotificationScheduler astronomyNotificationScheduler =
+    AstronomyNotificationScheduler();
 
 /// يُزاد عند تغيير إعدادات المواقيت كي تعيد شاشة الصلاة التحميل فورًا.
 final ValueNotifier<int> prayerSettingsRevision = ValueNotifier<int>(0);

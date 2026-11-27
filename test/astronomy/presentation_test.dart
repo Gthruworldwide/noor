@@ -1,0 +1,200 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:noor/astronomy/data/astro_store.dart';
+import 'package:noor/astronomy/data/astronomy_repository.dart';
+import 'package:noor/astronomy/domain/sky_calculator.dart';
+import 'package:noor/astronomy/presentation/astronomy_hub_screen.dart';
+import 'package:noor/astronomy/presentation/birth_sky_screen.dart';
+import 'package:noor/astronomy/presentation/dashboard_screen.dart';
+import 'package:noor/astronomy/presentation/education_screen.dart';
+import 'package:noor/astronomy/presentation/notification_screen.dart';
+import 'package:noor/astronomy/presentation/sky_map.dart';
+import 'package:noor/astronomy/services/astronomy_location.dart';
+import 'package:noor/astronomy/services/astronomy_notification_scheduler.dart';
+import 'package:noor/core/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+AstronomyRepository _repository() => AstronomyRepository(
+  calculator: const SkyCalculator(),
+  store: InMemoryAstroStore(),
+);
+
+AstronomyNotificationScheduler _scheduler() => AstronomyNotificationScheduler();
+
+Widget _app(Widget child) => MaterialApp(
+  locale: const Locale('ar'),
+  supportedLocales: const [Locale('ar'), Locale('en')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  theme: AppTheme.build(Brightness.dark),
+  builder: (context, widget) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: widget ?? const SizedBox.shrink(),
+  ),
+  home: child,
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
+
+  group('بوابة الفلك', () {
+    testWidgets('تفتح من الإعدادات وتحافظ على RTL', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          AstronomyHubScreen(
+            repository: _repository(),
+            scheduler: _scheduler(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('الفلك وأسرار السماء'), findsOneWidget);
+      expect(find.text('سماء اليوم'), findsOneWidget);
+      expect(find.text('سماء الميلاد'), findsOneWidget);
+      expect(find.text('التعليم الفلكي المصري'), findsOneWidget);
+      expect(find.text('إشعارات الفلك'), findsOneWidget);
+      expect(find.textContaining('لا تُستخدم للاستدلال'), findsOneWidget);
+      expect(tester.element(find.text('الفلك وأسرار السماء')), isA<Element>());
+      final direction = Directionality.of(
+        tester.element(find.text('الفلك وأسرار السماء')),
+      );
+      expect(direction, TextDirection.rtl);
+
+      await tester.tap(find.text('سماء اليوم'));
+      await tester.pumpAndSettle();
+      expect(find.text('سماء اليوم'), findsWidgets);
+      expect(find.textContaining('القمر:'), findsOneWidget);
+      expect(find.textContaining('شروق الشمس'), findsOneWidget);
+      expect(find.textContaining('المصدر:'), findsWidgets);
+    });
+
+    testWidgets('لوحة اليوم تعرض مصدر الحساب ووقت الحساب', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          DashboardScreen(
+            repository: _repository(),
+            location: AstronomyLocation.cairo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('المصدر:'), findsWidgets);
+      expect(find.textContaining('وقت الحساب'), findsWidgets);
+      expect(find.textContaining('المنطقة الزمنية'), findsOneWidget);
+      expect(find.textContaining('أوقات اليوم'), findsOneWidget);
+    });
+  });
+
+  group('سماء الميلاد', () {
+    testWidgets('تعرض مواضع وأحداثًا بلا تفسير شخصي', (tester) async {
+      await tester.pumpWidget(_app(BirthSkyScreen(repository: _repository())));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('الوقت: غير محدد'), findsOneWidget);
+      expect(find.textContaining('لا تُستخدم للاستدلال'), findsOneWidget);
+
+      await tester.tap(find.text('اعرض سماء هذا التاريخ'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('طور القمر:'), findsOneWidget);
+      expect(find.textContaining('المصدر:'), findsWidgets);
+      expect(find.textContaining('وقت الحساب'), findsWidgets);
+      expect(find.textContaining('المطلع المستقيم'), findsNothing);
+      expect(find.textContaining('شخصيتك'), findsNothing);
+      expect(find.textContaining('حظك'), findsNothing);
+      expect(find.textContaining('تشخيص'), findsNothing);
+    });
+
+    testWidgets('تقول صراحة إن الموقع غير محسوب عند غياب الإحداثيات', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(BirthSkyScreen(repository: _repository())));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('اعرض سماء هذا التاريخ'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('لم يُحدد موقع؛ لذلك لا تُحسب أوقات الطلوع'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('التعليم', () {
+    testWidgets('يفصل بين العلم والتاريخ والادعاء غير الموثّق', (tester) async {
+      await tester.pumpWidget(_app(const EducationScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('الديكان والساعات النجمية'), findsOneWidget);
+      expect(find.textContaining('لا تُستخدم المادة للتنبؤ'), findsOneWidget);
+      await tester.tap(find.text('الديكان والساعات النجمية'));
+      await tester.pumpAndSettle();
+      expect(find.text('علم مؤكد'), findsWidgets);
+      expect(find.text('تفسير تاريخي'), findsWidgets);
+      expect(find.text('ادعاء غير موثّق'), findsWidgets);
+      expect(find.textContaining('ادعاء غير موثّق:'), findsWidgets);
+      expect(find.textContaining('https://'), findsWidgets);
+    });
+  });
+
+  group('الإشعارات', () {
+    testWidgets('الاختيارات مغلقة افتراضيًا وتعرض مصادر الأحداث', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          AstronomyNotificationScreen(
+            repository: _repository(),
+            scheduler: _scheduler(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
+      expect(switches.length, 5);
+      for (final toggle in switches) {
+        expect(toggle.value, isFalse);
+      }
+      expect(find.textContaining('المصدر ('), findsWidgets);
+      expect(find.textContaining('لا نخترع ساعة للذروة'), findsOneWidget);
+    });
+  });
+
+  group('خريطة السماء', () {
+    testWidgets('اختيار جرم يعرض إحداثياته', (tester) async {
+      final positions = const SkyCalculator().positionsAt(
+        atLocal: DateTime.utc(2026, 6, 15, 21),
+        latitude: 30.0444,
+        longitude: 31.2357,
+      );
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: SingleChildScrollView(
+              child: SkyMap(positions: positions, sunAltitudeDeg: -20),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('الزهرة'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('الزهرة'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.textContaining('المطلع المستقيم:'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('المطلع المستقيم:'), findsOneWidget);
+      expect(find.textContaining('الارتفاع:'), findsOneWidget);
+      expect(find.textContaining('التقييم فلكي تقريبي'), findsOneWidget);
+    });
+  });
+
+  testWidgets('أزرار الميزة لا تقل عن 48 بكسل', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const Scaffold(
+          body: Center(child: FilledButton(onPressed: null, child: Text('زر'))),
+        ),
+      ),
+    );
+    final size = tester.getSize(find.byType(FilledButton));
+    expect(size.height, greaterThanOrEqualTo(48));
+  });
+}

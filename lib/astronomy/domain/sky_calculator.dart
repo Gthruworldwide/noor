@@ -367,7 +367,7 @@ class SkyCalculator {
                 ? 'اقتران مع الشمس؛ القمر لا يُرى عادةً قرب هذا التوقيت.'
                 : 'القمر فوق الأفق في العديد من المواقع وقت الطور، بحسب المكان والطقس.',
             geographicVisibilityAr:
-                'هور القمر عمومًا من أي مكان يكون فيه فوق الأفق.',
+                'يُرى القمر عمومًا من أي مكان يكون فيه فوق الأفق.',
             sourceKind: SkyEventSourceKind.localCalculation,
             sourceName: kLocalCalculationSource,
             noteAr: 'الوقت تقريبي؛ خوارزمية ΔT بعد 2010 غير مؤكدة تمامًا.',

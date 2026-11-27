@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../astronomy/presentation/astronomy_hub_screen.dart';
 import '../../core/constants.dart';
 import '../../core/di.dart';
 import '../../core/prefs.dart';
@@ -103,6 +104,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.nightlight_outlined),
+              title: const Text('الفلك وأسرار السماء'),
+              subtitle: const Text(
+                'سماء اليوم، سماء الميلاد، تعليم، وإشعارات — معلومات تعليمية لا تنبؤ',
+              ),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AstronomyHubScreen(
+                    repository: astronomyRepository,
+                    scheduler: astronomyNotificationScheduler,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const Divider(height: 32),
           const SectionTitle('خدمة السؤال (اختيارية)'),
           const SizedBox(height: 8),
           TextField(

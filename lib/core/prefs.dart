@@ -23,6 +23,23 @@ class AppPrefs {
   static const _aiEndpoint = 'ai_endpoint';
   static const _asrSchool = 'asr_school';
   static const _prayerOffsets = 'prayer_offsets';
+  static const _astroNotifyPrefix = 'astro_notify_';
+
+  /// إشعارات الفلك اختيارية وافتراضها مغلق؛ لا تُطلب أذونات إشعارات جديدة هنا.
+  static const List<String> astroNotificationCategories = [
+    'visible',
+    'meteor',
+    'eclipse',
+    'conjunction',
+    'opportunity',
+  ];
+
+  static Future<bool> astroNotificationEnabled(String key) async =>
+      (await instance).getBool('$_astroNotifyPrefix$key') ?? false;
+  static Future<void> setAstroNotificationEnabled(
+    String key,
+    bool value,
+  ) async => (await instance).setBool('$_astroNotifyPrefix$key', value);
 
   static Future<bool> darkMode() async =>
       (await instance).getBool(_dark) ?? false;
