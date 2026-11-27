@@ -118,9 +118,20 @@
 
 - الأرقام الآمنة: التاريخ مطلوب في سماء الميلاد؛ الوقت والمكان اختياريان. بدون إحداثيات لا يُحسب ارتفاع أو سمت، ولا يُختلق بديل.
 - الجملة الثابتة في شاشة الميلاد: `معلومات فلكية تعليمية، وليست تنبؤًا`.
-- Ask Astronomy: استدعاء JSON مُقيّد بقائمة بيضاء، التطبيق يتحقق ويُنفّذ الحساب محليًا، والمخرجات غير المطابقة تُرفض؛ لا مفتاح API داخل التطبيق.
+- Ask Astronomy: يعمل عبر Cloudflare Worker الأدواتي الموضح أدناه؛ لا مفتاح API داخل التطبيق، وكل رقم يظهر في الواجهة يأتي من جدول نتائج الأدوات لا من نص النموذج.
 - الأصول: `assets/astronomy/iau_constellation_bounds.json` و`iau_constellation_names.json` و`egyptian_heritage.json` مُعلَنة في `pubspec.yaml`، مع الترخيص في `assets/astronomy/NOTICE.md`.
 - الاختبارات: `test/astronomy/engine_*_test.dart` تغطي Meeus واللقطة واحدة من Horizons والتقويم والكوكبات؛ و`test/astronomy/egyptian_heritage_catalog_test.dart` يفحص الوسوم والمصادر والحظر. تعمل بلا إنترنت.
+
+## مساعد الفلك بالأدوات (Worker)
+
+- المسار: `server/cloudflare-worker/`. يعتمد على `astronomy-engine@2.1.19` (MIT، أحدث إصدار مُتحقَّق منه في سجل npm بتاريخ 2026-11-28)؛ الإسناد الكامل في `docs/DATA_SOURCES.md` وفي شاشة «المصادر» داخل التطبيق. الحزمة تعمل داخل الـ Worker فقط، ولا تُضاف إلى تبعيات Flutter.
+- تعليمة النموذج: «استخدم الأدوات لكل رقم أو تاريخ. لا تحسب ولا تقدّر ولا تتذكر أي قيمة فلكية بنفسك. ابحث عن المعادلة المناسبة بـ lookup_reference ثم نفّذ بالأدوات، وربط عدة أدوات إذا لزم. إذا لم تكفِ الأدوات قل ذلك. اشرح المعنى الفلكي الفيزيائي فقط، ولا تفسيرًا تنجيميًا أو شخصيًا أو توقعًا.»
+- القائمة البيضاء (15 أداة فقط): `body_position`, `angular_separation`, `elongation`, `relative_longitude`, `search_relative_longitude`, `moon_phase`, `search_moon_phase`, `seasons`, `rise_set_transit`, `search_lunar_eclipse`, `search_solar_eclipse`, `max_elongation`, `illumination_and_magnitude`, `constellation_of`, `lookup_reference`. كل أداة تتحقق من نوع ونطاق معاملاتها؛ التواريخ المقبولة 1900–2100، والأجرام الشمس والقمر وعطارد والزهرة والمريخ والمشتري وزحل فقط.
+- حلقة الأدوات: Anthropic Messages API مع `input_schema` لكل أداة؛ تُنفَّذ طلبات `tool_use` محليًا في الـ Worker وتُعاد كـ `tool_result` حتى `end_turn`. حد أقصى 8 استدعاءات لكل سؤال، ومهلة 25 ثانية، وأي أداة خارج القائمة تُرفض بـ 400 وأي تجاوز للحد أو المهلة بـ 429.
+- المراجع المُنسَّقة: `server/cloudflare-worker/docs/astro_reference/*.md` (12 ملفًا: تعريفات ومعادلات ومصادرها من Meeus وAstronomy Engine وUSNO وNASA وIAU). تُضمَّن كنصوص عند بناء الـ Worker؛ `lookup_reference` يقرأها ولا يقرأ نظام ملفات وقت التشغيل.
+- الاستجابة: `{mode:"astronomy", results:[{callId,tool,params,raw,reference}], explanation, toolCallCount, disclaimer}`. التطبيق يعرض `raw` مباشرة في جدول «نتائج الحساب»، ويحذف من الشرح أي جملة تحتوي رقمًا أو تاريخًا لا يطابق نتيجة أداة، مع تنبيه صغير. الجملة الثابتة `معلومات فلكية تعليمية، وليست تنبؤًا` تُعرض من التطبيق تحت كل نتيجة.
+- حدود فيزيائية: `search_solar_eclipse` يعطي ذروة الكسوف العالمي وموقعه لا رؤية مدينة بعينها؛ `rise_set_transit` يُرجع `null` عندما لا يحدث الحدث في ذلك اليوم؛ `search_relative_longitude` يبحث في خط الطول الإكليلي لا في البعد الزاوي ثلاثي الأبعاد.
+- الاختبارات: `npm test` في مجلد الـ Worker تغطي القائمة البيضاء، وحد 8 أدوات، ورفض التواريخ خارج 1900–2100، وحقيقة أن الأرقام تُنتجها المكتبة. `npm run typecheck` و`wrangler deploy --dry-run` ناجحان. لم يُنشر الـ Worker.
 
 ## الموقع والخصوصية
 

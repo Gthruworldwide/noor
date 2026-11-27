@@ -8,3 +8,9 @@ ANTHROPIC_MODEL = "claude-sonnet-5-5"
 # Add production origins separated by commas if your client needs CORS.
 # Native app requests may not include Origin.
 ALLOWED_ORIGINS = ""
+
+# Curated astronomy term/equation references are bundled as text at build time.
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallthrough = true

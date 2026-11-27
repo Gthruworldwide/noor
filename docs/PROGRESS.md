@@ -27,9 +27,17 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - risky: the app deliberately does not predict a yearly Sirius heliacal rising date; historical proper motion and ancient ΔT uncertainty are outside the committed engine scope, so only documented `arcus visionis` criteria are displayed.
 - verified: `dart format .`, `flutter analyze` (No issues found!), full `flutter test` (128/128 passed), `flutter build apk --debug` succeeded on Flutter 3.50.1 / Dart 3.14.0.
 
+### Astronomy tool-use Worker (done, committed separately; not deployed)
+
+- done: `astronomy-engine@2.1.19` (MIT) pinned in `server/cloudflare-worker/package.json`; 15 validated tools with JSON schemas, 12 curated reference notes in `docs/astro_reference/`, a bounded Anthropic tool-use loop (8 calls, 25 s) and a response table of raw calculation results plus Arabic explanation.
+- done: Worker tests cover whitelist rejection, the 8-call cap, out-of-range dates and library-produced values; `npm test`, `npm run typecheck` and `wrangler deploy --dry-run` passed.
+- risky: the Worker is not deployed and no Anthropic key is stored in the repository; Cloudflare rate limiting and the final model ID still need release-time verification.
+- next: Flutter client renders the table, filters unmatched model numbers, adds the fixed disclaimer, and credits Astronomy Engine in the «المصادر» screen.
+
 ### Remaining milestones (not started)
 
 - [ ] Year events: monthly browser, type filter, local "ذكّرني"
-- [ ] Educational birth sky screen with fixed disclaimer
-- [ ] Ask Astronomy strict JSON whitelist through the existing Worker
+- [ ] Birth-sky geometric aspects with documented orbs and tool-based explanations
+- [ ] Flutter Ask Astronomy client with number sanitization and sources attribution
+- [ ] Cross-check fixtures from astronomy-engine (1900–2100) and Dart tolerance tests
 - [ ] Final gates: format, analyze, test, debug APK, docs, `git status`

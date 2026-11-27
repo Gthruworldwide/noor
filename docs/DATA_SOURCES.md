@@ -43,6 +43,12 @@ For a release that markets the app as a trusted hadith reference, add an indepen
 - Optional verification: NASA/JPL Horizons is queried over HTTPS only when configured; a failed or malformed response returns `null` instead of a made-up position.
 - Education: sources are attached per claim (Wikipedia for Egyptian astronomy topics, NIGMS for circadian rhythms, WHO for UV, NOAA for tides). Verified science, historical interpretation and unverified claims are separate enum values; unverified claims are prefixed with «ادعاء غير موثّق:».
 
+## Astronomy Engine (Worker-only calculation library)
+
+- Package: `astronomy-engine@2.1.19`, pinned in `server/cloudflare-worker/package.json`; npm registry entry checked 2026-11-28, license **MIT** (`https://registry.npmjs.org/astronomy-engine/latest`). Author: Donald Cross; source: `https://github.com/cosinekitty/astronomy#readme`.
+- MIT notice is bundled in the Worker dependency and reproduced in the app's «المصادر» screen. The package is never bundled into Flutter; the mobile app still uses the local Dart engine for offline screens.
+- It supplies the reference tool results in the Worker (positions, angular separation, elongation, pair longitude and aspect searches, phases, seasons, rise/set/transit, eclipses, greatest elongation, illumination/magnitude and IAU constellation lookup). Raw results, not model memory, are returned to the app.
+
 ## AI question endpoint
 
 The mobile app calls a Cloudflare Worker under our control. The Worker sends a bounded prompt to the chosen model using a server-side secret. The AI response is informational only. It must not create hadith/ayah text or references; all quoted religious texts must be fetched from the source data by the application after verifying exact references. The Worker must not log question text.

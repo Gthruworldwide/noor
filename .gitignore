@@ -33,6 +33,10 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Node tooling for the optional Cloudflare Worker
+node_modules/
+server/cloudflare-worker/dist/
+
 # Symbolication related
 app.*.symbols
 
