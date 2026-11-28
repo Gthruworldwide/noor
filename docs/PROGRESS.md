@@ -239,3 +239,10 @@ Exact locations inspected; no files outside this section were changed by the aud
 - `scripts/generate_surah_catalog.ps1:43-58,94-105` and `docs/SURAH_CATALOG.md:3-16` — generated Arabic catalog intentionally excludes both English fields.
 
 Conclusion: the meaning/translation leak is confined to the raw `englishNameTranslation` payload and the unchecked Ask output; the remaining English-looking values are source proper names. Fix direction: derive Latin names from a generated source-backed asset, never from the meaning field, and give the model an explicit proper-name list it may not translate. Source decision: `https://api.quran.com/api/v4/chapters` `name_simple` (chosen by the user) yields the required `Al-Fatihah`/`Al-Baqarah`; its surah 3 spelling is `Ali 'Imran`, documented verbatim rather than hand-edited to `Aal-E-Imran`.
+
+### English religious-name audit (verification)
+
+- done: tests in `test/surah_latin_names_test.dart` assert 114 non-empty Latin names, absence of meaning names such as `The Cow`, surah 2 `Al-Baqarah`, asset/Dart parity, and that `Surah.fromJson` ignores `englishName`/`englishNameTranslation`. `flutter test test/surah_latin_names_test.dart` — 4/4 passed.
+- done: Worker `npm run typecheck` passed; `npm test` 35/35 passed with the new prompt assertion for the verbatim transliteration rule and `Al-Baqarah`. Cache key bumped to `ai:answer:v2` so old cached answers cannot bypass the new prompt.
+- risky: `/verify` could not complete in this workspace because unrelated uncommitted work-in-progress files (`lib/features/prayer/prayer_screen.dart`, `lib/astronomy/presentation/astronomy_hub_screen.dart`, `lib/core/di.dart`, `lib/services/notification_service.dart`) fail to parse/analyze. Those files were not edited as part of this task. Full `flutter test`: 196 tests ran, 193 passed, 3 test files failed to load solely because of those unrelated compile errors; all new name tests passed.
+- next: after the unrelated files compile, rerun `/verify` and confirm the full suite before release.

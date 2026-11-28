@@ -6,8 +6,10 @@
 
 library;
 
-const String kReciterNamesSource = 'https://www.mp3quran.net/api/v3/reciters?language=eng';
-const String kHadithNamesSource = 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions.json';
+const String kReciterNamesSource =
+    'https://www.mp3quran.net/api/v3/reciters?language=eng';
+const String kHadithNamesSource =
+    'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions.json';
 const String kProperNamesGeneratedAt = '2026-11-28T23:16:01Z';
 
 const List<String> kReciterLatinNames = [
@@ -269,4 +271,3 @@ const List<String> kHadithLatinNames = [
   'Forty Hadith Qudsi',
   'Jami At Tirmidhi',
 ];
-

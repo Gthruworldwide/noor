@@ -87,9 +87,13 @@ foreach ($c in $chapters) {
 [void]$dart.AppendLine()
 [System.IO.File]::WriteAllText($dartPath, $dart.ToString(), $utf8NoBom)
 
-if ($FlutterRoot) {
-  & (Join-Path $FlutterRoot 'bin/cache/dart-sdk/bin/dart.exe') format $dartPath
+$dartExe = if ($FlutterRoot) {
+  Join-Path $FlutterRoot 'bin/cache/dart-sdk/bin/dart.exe'
+} else {
+  'dart'
 }
+& $dartExe format $dartPath
+if ($LASTEXITCODE -ne 0) { throw 'تعذّر تنسيق الملف المولّد.' }
 
 Write-Host "Generated $assetPath"
 Write-Host "Generated $dartPath"
