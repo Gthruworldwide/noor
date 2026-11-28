@@ -37,6 +37,11 @@ migrate_working_dir/
 node_modules/
 server/cloudflare-worker/dist/
 
+# Google/Firebase service configs contain project identifiers and API keys.
+# This app does not use Firebase; keep these files out of version control.
+/ios/GoogleService-Info.plist
+/android/app/google-services.json
+
 # Symbolication related
 app.*.symbols
 
