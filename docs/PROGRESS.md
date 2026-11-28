@@ -168,6 +168,16 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - risky: golden images and per-screen 200% font/contrast review are still pending in stages B–E; no device or iOS run was performed.
 - next: stage B — «سماء اليوم» moon hero, solar/lunar arcs, visible-object cards, and entrance motion.
 
+### Cinematic astronomy redesign — Stage B («سماء اليوم»)
+
+- done: rebuilt the dashboard as a night-sky composition: compact observing header with local times/source, a drawn moon disc driven only by engine illumination and elongation sign, phase name, approximate age derived from signed elongation, phase angle and elongation chips, and a drawn solar/lunar day arc with rise/noon/set markers.
+- done: visible-object cards now use typed colour-plus-shape markers, explicit «القدر: غير متاح في البيانات المحلية» wording instead of invented magnitudes, lunar-proximity labels only when the engine returned a conjunction, and a short 240–320 ms staggered entrance that freezes under Reduce Motion.
+- done: `SkyMoonPainter` and `SkyDayArcPainter` cache `Paint` objects and sample paths once; canvases sit inside `RepaintBoundary`, carry Arabic semantics, and use no external images or new packages. All numbers pass through `SkyNumerals`.
+- done: five golden images in `test/astronomy/goldens/` pin new/crescent/quarter/gibbous/full terminator geometry from illumination alone, plus a repaint test for cached painter state.
+- verified: `/verify` (`flutter pub get`, `dart format .` 4 files changed, `flutter analyze` No issues found!, full `flutter test` **187/187** passed) on Flutter 3.50.1 / Dart 3.14.0; existing exact-string widget tests remained green.
+- risky: per-screen 200% font scaling, contrast measurement and a device frame-rate run are still pending; the golden images are widget-render snapshots, not pixel-perfect art approval.
+- next: stage C — zenithal sky dome, Arabic horizon directions, non-overlapping labels, time scrubber and object bottom sheet.
+
 ### Remaining milestones
 
 - [x] Final gates for the numerics milestone: `/verify` (`dart format .`, `flutter analyze` No issues found!, full `flutter test` **164/164**), Worker `npm test` (**11/11**) and `npm run typecheck`, `npx wrangler deploy --dry-run` and `git diff --check` all passed. An APK debug build was verified in an earlier milestone; no new native build was requested here. No push or deploy was performed.

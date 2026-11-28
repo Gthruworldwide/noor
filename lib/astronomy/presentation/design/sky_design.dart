@@ -238,6 +238,33 @@ class SkyPanel extends StatelessWidget {
   }
 }
 
+/// دخول قصير وهادئ للعناصر؛ مدته ٢٦٠–٣٢٠ مللي ثانية ويتجمد مع تقليل الحركة.
+class SkyEntrance extends StatelessWidget {
+  const SkyEntrance({super.key, required this.child, this.order = 0});
+
+  final Widget child;
+  final int order;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduce) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: Duration(milliseconds: 240 + (order.clamp(0, 4)) * 20),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, (1 - value) * 14),
+          child: child,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,

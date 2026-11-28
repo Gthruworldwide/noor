@@ -5,14 +5,19 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../models/sky_models.dart';
+import 'design/sky_design.dart';
+import 'design/sky_numbers.dart';
 
-String skyEventDateAr(DateTime local) =>
-    '${local.year}/${local.month.toString().padLeft(2, '0')}/${local.day.toString().padLeft(2, '0')}';
+String skyEventDateAr(DateTime local) => SkyNumerals.digits(
+  '${local.year}/${local.month.toString().padLeft(2, '0')}/${local.day.toString().padLeft(2, '0')}',
+);
 
 String skyEventTimeLabel(BuildContext context, SkyEvent event) {
   switch (event.timePrecision) {
     case SkyEventTimePrecision.exactLocal:
-      final time = TimeOfDay.fromDateTime(event.startsAtLocal).format(context);
+      final time = SkyNumerals.digits(
+        TimeOfDay.fromDateTime(event.startsAtLocal).format(context),
+      );
       return '${skyEventDateAr(event.startsAtLocal)} — $time (توقيت محلي)';
     case SkyEventTimePrecision.sourceNight:
       final end = event.endsAtLocal;
@@ -51,69 +56,62 @@ class SkyEventCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
       label: '${event.nameAr}، ${skyEventTimeLabel(context, event)}',
-      child: Card(
-        margin: const EdgeInsets.only(bottom: 10),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      skyEventCategoryAr(event.category),
-                      style: TextStyle(
-                        color: scheme.onSecondaryContainer,
-                        fontSize: 12,
-                      ),
+      child: SkyPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    skyEventCategoryAr(event.category),
+                    style: TextStyle(
+                      color: scheme.onSecondaryContainer,
+                      fontSize: 12,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      event.nameAr,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      textAlign: TextAlign.right,
-                    ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    event.nameAr,
+                    style: Theme.of(context).textTheme.titleMedium,
+                    textAlign: TextAlign.right,
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(skyEventTimeLabel(context, event)),
-              const SizedBox(height: 6),
-              Text('شروط الرصد: ${event.visibilityConditionsAr}'),
-              const SizedBox(height: 4),
-              Text('الرؤية الجغرافية: ${event.geographicVisibilityAr}'),
-              if (event.noteAr != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  event.noteAr!,
-                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
-              const SizedBox(height: 8),
-              Text(
-                'المصدر (${skyEventSourceKindAr(event.sourceKind)}): '
-                '${event.sourceName}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              if (event.sourceUrl.isNotEmpty)
-                SelectableText(
-                  event.sourceUrl,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: scheme.primary),
-                ),
+            ),
+            const SizedBox(height: 8),
+            Text(skyEventTimeLabel(context, event)),
+            const SizedBox(height: 6),
+            Text('شروط الرصد: ${event.visibilityConditionsAr}'),
+            const SizedBox(height: 4),
+            Text('الرؤية الجغرافية: ${event.geographicVisibilityAr}'),
+            if (event.noteAr != null) ...[
+              const SizedBox(height: 4),
+              Text(event.noteAr!, style: Theme.of(context).textTheme.bodySmall),
             ],
-          ),
+            const SizedBox(height: 8),
+            Text(
+              'المصدر (${skyEventSourceKindAr(event.sourceKind)}): '
+              '${event.sourceName}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            if (event.sourceUrl.isNotEmpty)
+              SelectableText(
+                event.sourceUrl,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.primary),
+              ),
+          ],
         ),
       ),
     );

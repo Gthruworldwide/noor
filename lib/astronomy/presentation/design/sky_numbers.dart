@@ -34,6 +34,17 @@ class SkyNumerals {
 
   static String percent(num value, {int digits = 1}) =>
       '${fixed(value, digits: digits)}٪';
+
+  /// يحوّل أرقام نص جاهز (مثل وقت Material) إلى الهندية العربية عند الطلب.
+  static String digits(String source) {
+    if (!arabicIndic.value) return source;
+    const western = '0123456789';
+    const eastern = '٠١٢٣٤٥٦٧٨٩';
+    return source.replaceAllMapped(RegExp(r'[0-9]'), (match) {
+      final index = western.indexOf(match[0]!);
+      return eastern[index];
+    });
+  }
 }
 
 /// نص رقمي يستجيب لتغيير إعداد الأرقام أثناء التشغيل.
