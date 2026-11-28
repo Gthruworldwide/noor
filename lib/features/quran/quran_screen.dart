@@ -6,6 +6,7 @@ import '../../core/failures.dart';
 import '../../core/models.dart';
 import '../../core/prefs.dart';
 import '../../core/surah_names.dart';
+import '../../core/surah_names_latin.dart';
 import '../../core/theme/noor_theme.dart';
 import '../../widgets/common.dart';
 
@@ -15,7 +16,7 @@ List<Surah> catalogSurahs() => [
     Surah(
       number: m.number,
       name: m.name,
-      englishName: '',
+      englishName: surahNameEn(m.number),
       ayahCount: m.ayahCount,
       revelationType: m.revelationType,
     ),

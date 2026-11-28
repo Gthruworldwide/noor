@@ -61,6 +61,8 @@ flutter:
     - assets/brand/icons/
     # IAU constellation boundaries/labels and their BSD-3-Clause attribution.
     - assets/astronomy/
+    # أسماء علم لاتينية مولّدة من مصدرها، بلا حقول معنى أو ترجمة.
+    - assets/config/
     # مصحف عثماني خام محلي للعمل بدون شبكة.
     - assets/quran/
 

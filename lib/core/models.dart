@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'surah_names_latin.dart';
+
 /// نماذج بيانات خفيفة بلا أي مكتبة خارجية. كل نموذج يعرف كيف يقرأ JSON
 /// من المصدر الفعلي ( alquran.cloud / mp3quran.net / hadith-api ).
 
@@ -18,18 +20,23 @@ class Surah {
     required this.revelationType,
   });
 
-  factory Surah.fromJson(Map<String, dynamic> j) => Surah(
-    number: (j['number'] as num).toInt(),
-    name: j['name'] as String? ?? '',
-    englishName: j['englishName'] as String? ?? '',
-    // بعض ردود المصدر تُرسل الآيات داخل `ayahs` دون حقل numberOfAyahs.
-    // نشتق العدد من نفس الرد الخام دون تخمين أو تعديل للنص.
-    ayahCount:
-        (j['numberOfAyahs'] as num?)?.toInt() ??
-        (j['ayahs'] as List<dynamic>?)?.length ??
-        0,
-    revelationType: j['revelationType'] as String? ?? '',
-  );
+  factory Surah.fromJson(Map<String, dynamic> j) {
+    final number = (j['number'] as num).toInt();
+    return Surah(
+      number: number,
+      name: j['name'] as String? ?? '',
+      // الاسم اللاتيني اسم علم من الكتالوج المولّد فقط؛ لا نقرأ englishName
+      // الخام ولا englishNameTranslation (معنى الاسم) مطلقًا.
+      englishName: surahNameEn(number),
+      // بعض ردود المصدر تُرسل الآيات داخل `ayahs` دون حقل numberOfAyahs.
+      // نشتق العدد من نفس الرد الخام دون تخمين أو تعديل للنص.
+      ayahCount:
+          (j['numberOfAyahs'] as num?)?.toInt() ??
+          (j['ayahs'] as List<dynamic>?)?.length ??
+          0,
+      revelationType: j['revelationType'] as String? ?? '',
+    );
+  }
 
   Map<String, dynamic> toMap() => {
     'number': number,
@@ -39,13 +46,17 @@ class Surah {
     'revelation_type': revelationType,
   };
 
-  factory Surah.fromMap(Map<String, Object?> m) => Surah(
-    number: (m['number'] as num).toInt(),
-    name: m['name'] as String? ?? '',
-    englishName: m['english_name'] as String? ?? '',
-    ayahCount: (m['ayah_count'] as num?)?.toInt() ?? 0,
-    revelationType: m['revelation_type'] as String? ?? '',
-  );
+  factory Surah.fromMap(Map<String, Object?> m) {
+    final number = (m['number'] as num).toInt();
+    return Surah(
+      number: number,
+      name: m['name'] as String? ?? '',
+      // القيمة المخزّنة قديمة/خام؛ يعاد بناء الاسم العلم من الكتالوج المولّد.
+      englishName: surahNameEn(number),
+      ayahCount: (m['ayah_count'] as num?)?.toInt() ?? 0,
+      revelationType: m['revelation_type'] as String? ?? '',
+    );
+  }
 }
 
 class Ayah {
