@@ -73,7 +73,10 @@ class _AboutScreenState extends State<AboutScreen> {
             button: true,
             child: GestureDetector(
               onTap: _onVersionTap,
-              child: Text('نور 1.0.0', style: Theme.of(context).textTheme.titleLarge),
+              child: Text(
+                'نور 1.0.0',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
           ),
           if (_developerMode) ...[

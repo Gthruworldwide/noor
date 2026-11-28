@@ -64,12 +64,10 @@ Future<DownloadProbe> probeDownloadUrl(String url) async {
     final first = chunks.isEmpty ? const <int>[] : chunks.first;
     final isMp3 =
         (first.length >= 3 &&
-                first[0] == 0x49 &&
-                first[1] == 0x44 &&
-                first[2] == 0x33) ||
-            (first.length >= 2 &&
-                first[0] == 0xFF &&
-                (first[1] & 0xE0) == 0xE0);
+            first[0] == 0x49 &&
+            first[1] == 0x44 &&
+            first[2] == 0x33) ||
+        (first.length >= 2 && first[0] == 0xFF && (first[1] & 0xE0) == 0xE0);
     return DownloadProbe(
       headStatus: probe.headStatus,
       location: probe.location,

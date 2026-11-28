@@ -7,6 +7,7 @@ import '../../core/constants.dart';
 import '../../core/di.dart';
 import '../../core/failures.dart';
 import '../../core/models.dart';
+import '../../core/snack.dart';
 import '../../services/search_service.dart';
 import '../../widgets/common.dart';
 import '../hadith/hadith_screen.dart';
@@ -103,11 +104,17 @@ class _SearchViewState extends State<SearchView> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e is AppFailure ? e.message : 'تعذّر البحث بالمعنى'),
-        ),
-      );
+      if (e is NetworkFailure) {
+        // منع تكرار SnackBar الشبكة؛ الشاشات المحلية لا تعتمد عليه.
+        NoorSnack.networkOnce(context, message: e.message);
+      } else {
+        ScaffoldMessenger.of(context).removeCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e is AppFailure ? e.message : 'تعذّر البحث بالمعنى'),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _meaningLoading = false);
     }

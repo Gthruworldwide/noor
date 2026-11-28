@@ -3,6 +3,7 @@
 library;
 
 import '../../core/prefs.dart';
+import '../../core/surah_names.dart';
 
 class ReadingProgress {
   const ReadingProgress({
@@ -32,7 +33,7 @@ class ReadingProgressService {
     return ReadingProgress(
       surah: surah,
       ayah: ayah,
-      labelAr: 'آخر موضع: سورة $surah، آية $ayah',
+      labelAr: 'آخر موضع: ${surahNameAr(surah)}، آية $ayah',
       surahFraction: (surah - 1) / surahCount,
     );
   }

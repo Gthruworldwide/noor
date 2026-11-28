@@ -52,6 +52,15 @@ server/cloudflare-worker/dist/
 /.agents/
 /skills-lock.json
 
+# Local audio QA scratch downloads and Python caches are not app assets.
+/scripts/audio_qa/.tmp/
+**/__pycache__/
+
+# Unverified concurrent-session drafts: excluded until sources and code are reviewed.
+/assets/data/
+/lib/features/islamic_events/
+/lib/reminders/
+
 # Symbolication related
 app.*.symbols
 

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
@@ -42,13 +44,19 @@ class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   Stream<double> get speedStream => _player.speedStream;
   bool get isPlaying => _player.playing;
 
-  /// تلاوة متصلة (speech) مع أولوية وسائط واضحة، وتوقف بدل خفض مشوّش
-  /// عند مكالمة أو إشعار، مع دعم سماعات Bluetooth وAirPlay على iOS.
+  /// جلسة صوت مضبوطة صراحةً للتشغيل في الخلفية وبوضوح تام:
+  /// - iOS: `playback` (تشغيل في الخلفية دون ميكروفون) + `spokenAudio`
+  ///   + Bluetooth A2DP وAirPlay.
+  /// - Android: `speech` + `usage=media` + أولوية تركيز كاملة `gain`
+  ///   + إيقاف مؤقت بدل خفض الصوت المشوّش عند مكالمة/إشعار.
+  /// لا يغيّر الجلسة المصدر؛ ولا تضخّم أو معالجة تخفّض الجودة.
   Future<void> _configureAudioSession() async {
     try {
       final session = await AudioSession.instance;
       await session.configure(
-        const AudioSessionConfiguration.speech().copyWith(
+        AudioSessionConfiguration(
+          avAudioSessionCategory: AVAudioSessionCategory.playback,
+          avAudioSessionMode: AVAudioSessionMode.spokenAudio,
           avAudioSessionCategoryOptions:
               AVAudioSessionCategoryOptions.allowBluetoothA2dp |
               AVAudioSessionCategoryOptions.allowAirPlay,
@@ -107,7 +115,9 @@ class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     await _sessionReady;
     _tracks = tracks;
     final sources = tracks.map((t) {
-      final uri = t.isOffline ? Uri.file(t.localPath) : Uri.parse(t.url);
+      final local = t.localPath;
+      final useLocal = local.isNotEmpty && File(local).existsSync();
+      final uri = useLocal ? Uri.file(local) : Uri.parse(t.url);
       return AudioSource.uri(uri, tag: _item(t));
     }).toList();
     await _player.setAudioSources(

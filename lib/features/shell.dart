@@ -8,6 +8,9 @@ import 'quran/quran_screen.dart';
 import 'search/search_view.dart';
 import 'settings/settings_screen.dart';
 
+import '../astronomy/presentation/astronomy_hub_screen.dart';
+import '../core/di.dart';
+
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -72,6 +75,18 @@ class _AppShellState extends State<AppShell> {
             tooltip: 'الإعدادات',
             icon: const Icon(Icons.settings_outlined),
             onPressed: _openSettings,
+          ),
+          IconButton(
+            tooltip: 'الفلك وأسرار السماء',
+            icon: const Icon(Icons.explore_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AstronomyHubScreen(
+                  repository: astronomyRepository,
+                  scheduler: astronomyNotificationScheduler,
+                ),
+              ),
+            ),
           ),
         ],
       ),

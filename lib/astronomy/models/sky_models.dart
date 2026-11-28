@@ -8,7 +8,7 @@ const String kAstronomyDisclaimer =
 
 /// مصدر الحسابات المحلية؛ يُعرض دائمًا بجانب النتائج.
 const String kLocalCalculationSource =
-    'حسابات فلكية محلية (Meeus، حزمة astronomia 1.1.1)';
+    'حسابات فلكية محلية موثقة (خوارزميات Meeus وبيانات NASA)';
 
 enum SkyObjectKind { sun, moon, planet }
 

@@ -133,61 +133,83 @@ class _PrayerScreenState extends State<PrayerScreen> {
     final qibla = PrayerService.qiblaBearing(_location!.lat, _location!.lng);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
       children: [
+        // Card "الصلاة القادمة" بتصميم مضغوط
         Card(
+          margin: const EdgeInsets.only(bottom: 8),
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(12),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'الصلاة القادمة',
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  kPrayerNamesAr[_nextKey] ?? '',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary,
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    kPrayerNamesAr[_nextKey] ?? '',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 ValueListenableBuilder<Duration>(
                   valueListenable: _remaining,
-                  builder: (context, value, _) => Text(
-                    _format(value),
-                    style: Theme.of(context).textTheme.displaySmall,
+                  builder: (context, value, _) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _format(value),
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
                   ),
                 ),
                 if (_nextAt != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      'موعدها ${_nextAt!.hour.toString().padLeft(2, '0')}:${_nextAt!.minute.toString().padLeft(2, '0')}',
-                      style: Theme.of(context).textTheme.bodyMedium,
+                    padding: const EdgeInsets.only(top: 2),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'موعدها ${_nextAt!.hour.toString().padLeft(2, '0')}:${_nextAt!.minute.toString().padLeft(2, '0')}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
                   ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        const SectionTitle('مواقيت اليوم'),
         const SizedBox(height: 8),
+        const Text(
+          'مواقيت اليوم',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
         ...kPrayerOrder.map((key) {
           final time = prayerService.timeOf(times, key);
           if (time == null) return const SizedBox.shrink();
           return Card(
+            margin: const EdgeInsets.only(bottom: 4),
             child: ListTile(
-              minTileHeight: 64,
-              title: Text(
-                kPrayerNamesAr[key]!,
-                style: const TextStyle(fontSize: 18),
+              minTileHeight: 48,
+              title: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  kPrayerNamesAr[key]!,
+                  style: const TextStyle(fontSize: 14),
+                ),
               ),
-              trailing: Text(
-                '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
-                style: const TextStyle(fontSize: 18),
+              trailing: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
+                  style: const TextStyle(fontSize: 14),
+                ),
               ),
               subtitle: key == 'sunrise'
                   ? const Text('ليست صلاة')
@@ -198,9 +220,12 @@ class _PrayerScreenState extends State<PrayerScreen> {
                         value: snap.data ?? true,
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        title: const Text(
-                          'تنبيه الأذان',
-                          style: TextStyle(fontSize: 12),
+                        title: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: const Text(
+                            'تنبيه الأذان',
+                            style: TextStyle(fontSize: 10),
+                          ),
                         ),
                         onChanged: (v) async {
                           await AppPrefs.setNotificationEnabled(key, v);
@@ -211,32 +236,41 @@ class _PrayerScreenState extends State<PrayerScreen> {
             ),
           );
         }),
-        const SizedBox(height: 20),
-        const SectionTitle('اتجاه القبلة'),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
+        const Text(
+          'اتجاه القبلة',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
         Card(
+          margin: const EdgeInsets.only(bottom: 8),
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (_heading == null)
                   const Text(
                     'البوصلة غير متاحة على هذا الجهاز. يمكنك استخدام الزاوية التقريبية أدناه.',
                     textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12),
                   )
                 else
                   Transform.rotate(
                     angle: ((qibla - _heading!) * 3.1415926535 / 180),
                     child: Icon(
                       Icons.navigation,
-                      size: 92,
+                      size: 64,
                       color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
-                const SizedBox(height: 12),
-                Text(
-                  'الزاوية من الشمال: ${qibla.toStringAsFixed(1)}°',
-                  style: const TextStyle(fontSize: 18),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'الزاوية من الشمال: ${qibla.toStringAsFixed(1)}°',
+                    style: const TextStyle(fontSize: 14),
+                  ),
                 ),
               ],
             ),
