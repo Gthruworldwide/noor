@@ -103,7 +103,10 @@ class _AudioScreenState extends State<AudioScreen> {
       _error = null;
     });
     try {
-      final raw = await api.getJson(AppConstants.mp3QuranReciters);
+      final raw = await api.getJson(
+        AppConstants.mp3QuranReciters,
+        scope: 'قائمة القراء',
+      );
       final list = (raw['reciters'] as List<dynamic>? ?? [])
           .whereType<Map<String, dynamic>>()
           .map(Reciter.fromJson)

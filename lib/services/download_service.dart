@@ -14,6 +14,7 @@ import '../core/download_diagnostics.dart';
 import '../core/failures.dart';
 import '../core/models.dart';
 import '../core/prefs.dart';
+import '../core/request_diagnostics.dart';
 import 'notification_service.dart';
 
 /// أول بايتات تكفي لتمييز MP3 حقيقي عن صفحة HTML/404 حُفظت باسم .mp3.
@@ -134,6 +135,23 @@ class DownloadService {
       detail: detail,
     );
     developer.log(value.display, name: 'NoorDownloads', level: 1000);
+    // نفس الخطأ يظهر في شاشة التشخيص العامة مع اسم المضيف فقط،
+    // حتى لو تعذّر فتح قاعدة بيانات التنزيلات أو كانت الشاشة أخرى.
+    if (exceptionType != null) {
+      RequestDiagnostics.recordTyped(
+        scope: 'تحميل سورة',
+        url: url,
+        exceptionType: exceptionType,
+        httpCode: httpCode,
+      );
+    } else if (httpCode != null && httpCode >= 400) {
+      RequestDiagnostics.recordTyped(
+        scope: 'تحميل سورة',
+        url: url,
+        exceptionType: 'ServerFailure',
+        httpCode: httpCode,
+      );
+    }
     try {
       await _db.saveDownloadDiagnostic(value);
     } catch (_) {}

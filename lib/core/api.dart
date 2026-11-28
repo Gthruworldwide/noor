@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:http/http.dart' as http;
 
 import 'failures.dart';
+import 'request_diagnostics.dart';
 
 /// عميل HTTP واحد: مهلة واضحة، ترجمة أخطاء عربية، وضغط/تدفّق للملفات الكبيرة.
+/// كل خطأ يُسجَّل محليًا بنوع الاستثناء الحقيقي ورمز HTTP واسم المضيف.
 class ApiClient {
   ApiClient({http.Client? client}) : _client = client ?? http.Client();
 
@@ -23,42 +26,73 @@ class ApiClient {
     }
   }
 
-  Future<dynamic> getJson(String url, {Map<String, String>? headers}) async {
-    if (!await hasInternet()) throw const NetworkFailure();
+  Future<dynamic> getJson(
+    String url, {
+    Map<String, String>? headers,
+    String scope = 'طلب عام',
+  }) async {
+    if (!await hasInternet()) {
+      _record(scope, url, const NetworkFailure());
+      throw const NetworkFailure();
+    }
     try {
       final res = await _client
           .get(Uri.parse(url), headers: headers)
           .timeout(timeout);
-      if (res.statusCode != 200) throw ServerFailure(res.statusCode);
+      if (res.statusCode != 200) {
+        final failure = ServerFailure(res.statusCode);
+        _record(scope, url, failure, httpCode: res.statusCode);
+        throw failure;
+      }
       return jsonDecode(utf8.decode(res.bodyBytes));
     } on AppFailure {
       rethrow;
-    } on SocketException {
+    } on SocketException catch (e) {
+      _record(scope, url, e);
       throw const NetworkFailure();
-    } on HttpException {
+    } on HttpException catch (e) {
+      _record(scope, url, e);
       throw const NetworkFailure();
-    } on TimeoutException {
+    } on TimeoutException catch (e) {
+      _record(scope, url, e);
       throw const NetworkFailure();
-    } on FormatException {
+    } on FormatException catch (e) {
+      _record(scope, url, e);
       throw const ParseFailure();
+    } catch (e) {
+      _record(scope, url, e);
+      throw unexpectedFailure(e);
     }
   }
 
   /// بثّ بايتات الملف مع طوله إن أرسل الخادم Content-Length.
   Future<({Stream<List<int>> stream, int? total})> streamBytes(
-    String url,
-  ) async {
-    if (!await hasInternet()) throw const NetworkFailure();
+    String url, {
+    String scope = 'طلب عام',
+  }) async {
+    if (!await hasInternet()) {
+      _record(scope, url, const NetworkFailure());
+      throw const NetworkFailure();
+    }
     final request = http.Request('GET', Uri.parse(url));
     late final http.StreamedResponse res;
     try {
       res = await _client.send(request).timeout(timeout);
-    } on SocketException {
+    } on SocketException catch (e) {
+      _record(scope, url, e);
       throw const NetworkFailure();
-    } on TimeoutException {
+    } on TimeoutException catch (e) {
+      _record(scope, url, e);
       throw const NetworkFailure();
+    } catch (e) {
+      _record(scope, url, e);
+      throw unexpectedFailure(e);
     }
-    if (res.statusCode != 200) throw ServerFailure(res.statusCode);
+    if (res.statusCode != 200) {
+      final failure = ServerFailure(res.statusCode);
+      _record(scope, url, failure, httpCode: res.statusCode);
+      throw failure;
+    }
     final len = res.headers['content-length'];
     return (stream: res.stream, total: len == null ? null : int.tryParse(len));
   }
@@ -107,9 +141,11 @@ class ApiClient {
       res = await _client
           .post(uri, headers: headers, body: body)
           .timeout(const Duration(seconds: 50));
-    } on SocketException {
+    } on SocketException catch (e) {
+      _record('خدمة السؤال', endpoint, e);
       throw const NetworkFailure();
-    } on TimeoutException {
+    } on TimeoutException catch (e) {
+      _record('خدمة السؤال', endpoint, e);
       throw const TimeoutFailure();
     }
 
@@ -141,5 +177,20 @@ class ApiClient {
     }
     if (decoded == null) throw const ParseFailure();
     return decoded;
+  }
+
+  void _record(String scope, String url, Object error, {int? httpCode}) {
+    RequestDiagnostics.record(
+      scope: scope,
+      url: url,
+      error: error,
+      httpCode: httpCode,
+    );
+    developer.log(
+      '$scope · type=${error.runtimeType} · HTTP=$httpCode · '
+      'host=${RequestDiagnostics.hostOf(url)}',
+      name: 'NoorRequests',
+      level: 1000,
+    );
   }
 }

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants.dart';
 import '../../core/prefs.dart';
+import 'request_diagnostics_screen.dart';
 import 'sources_screen.dart';
 
 class AboutScreen extends StatefulWidget {
@@ -75,7 +76,7 @@ class _AboutScreenState extends State<AboutScreen> {
               child: Text('نور 1.0.0', style: Theme.of(context).textTheme.titleLarge),
             ),
           ),
-          if (_developerMode)
+          if (_developerMode) ...[
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
@@ -83,6 +84,21 @@ class _AboutScreenState extends State<AboutScreen> {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.bug_report_outlined, color: scheme.primary),
+                title: const Text('تشخيص الشبكة'),
+                subtitle: const Text('آخر ٢٠ خطأً: النوع والرمز والمضيف'),
+                trailing: const Icon(Icons.arrow_back_ios_new),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const RequestDiagnosticsScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           const Text(
             'تطبيق عربي للمواقيت والمصحف والاستماع والأحاديث، مع ميزات فلكية '
