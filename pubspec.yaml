@@ -16,6 +16,8 @@ dependencies:
   # خوارزميات فلكية (Meeus) لحساب القمر والكواكب والاقترانات محليًا.
   astronomia: 1.1.1
   audio_service: 0.18.19
+  # جلسة الصوت/Focus والمقاطعات؛ just_audio يستخدم نفس المثيل عند التشغيل.
+  audio_session: 0.2.4
   background_downloader: 9.6.6
   # 7.3.2 يطلب nm ^0.6 (dbus ^0.8) ويتعارض مع wakelock_plus 1.8.0.
   connectivity_plus: 7.3.1

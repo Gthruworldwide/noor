@@ -115,8 +115,43 @@ class Moshaf {
 
   bool get isMurattal => name.contains('مرتل');
 
-  String surahUrl(int surahNumber) =>
-      '$server${surahNumber.toString().padLeft(3, '0')}.mp3';
+  Uri? get _audioBase {
+    final uri = Uri.tryParse(server.trim());
+    if (uri == null ||
+        !uri.isAbsolute ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        !uri.path.endsWith('/')) {
+      return null;
+    }
+    return uri;
+  }
+
+  /// لا نعرض رواية إلا إذا كان مصدرها HTTPS صالحًا ولها سور فعلية.
+  bool get isPlayable => _audioBase != null && surahList.isNotEmpty;
+
+  /// يبني الرابط من `server` الذي أعاده المصدر فقط، ومن رقم مدرج في
+  /// `surah_list`. لا نبدّل الجودة ولا نخترع مسارًا مثل 192kbps.
+  String surahUrl(int surahNumber) {
+    if (!surahList.contains(surahNumber)) {
+      throw ArgumentError.value(
+        surahNumber,
+        'surahNumber',
+        'السورة غير مدرجة في surah_list لهذه الرواية',
+      );
+    }
+    final base = _audioBase;
+    if (base == null) {
+      throw ArgumentError.value(
+        server,
+        'server',
+        'مصدر التلاوة يجب أن يكون مجلد HTTPS صالحًا',
+      );
+    }
+    return base
+        .resolve('${surahNumber.toString().padLeft(3, '0')}.mp3')
+        .toString();
+  }
 
   factory Moshaf.fromJson(Map<String, dynamic> j) => Moshaf(
     id: (j['id'] as num).toInt(),

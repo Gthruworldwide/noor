@@ -22,6 +22,8 @@ A typical audio URL currently follows the pattern:
 
 Do not construct it for a surah not listed in `surah_list`. Test HTTPS, redirects, byte-range support and Content-Length per server before relying on resumable downloads or size estimates.
 
+Quality check on 2026-11-28: sample `001.mp3` and `114.mp3` returned by this API over `https://cdn.mp3quran.net/...` are `audio/mpeg`, MPEG-1 Layer III at **128 kbps**, with `Content-Length`. That is the highest bitrate the reciter API itself exposes; the app therefore uses the returned `server` verbatim and never rewrites a URL to a guessed `192` path. A separate `cdn.islamic.network` `192` path returned 403 and is not part of this reciter catalogue, so it is not used. Downloaded files are accepted only when they exist, are non-empty, carry an MP3/ID3 header and match `Content-Length` when the server provides it. A `404` page saved with an `.mp3` name is rejected rather than played.
+
 ## Prayer calculation
 
 The app uses the offline `adhan_dart` package and its Egyptian preset `CalculationMethodParameters.egyptian()`, described by the package as Egyptian General Authority of Survey, with Fajr 19.5° and Isha 17.5°. The user can select the Asr madhab (Shafi/Hanafi) and per-prayer minute offsets in Settings; both affect displayed times and notification schedules. The package returns UTC DateTimes, so the app converts them to the device's local zone before display. Results can differ by minutes from local mosque timetables due to local adjustments and rounding. Compare against authoritative local schedules before release.

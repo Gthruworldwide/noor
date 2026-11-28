@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -107,6 +108,11 @@ class _AudioScreenState extends State<AudioScreen> {
           hafs.where((m) => m.id == savedId).firstOrNull ??
           murattal ??
           (hafs.isEmpty ? null : hafs.first);
+      if (moshaf != null && !moshaf.isPlayable) {
+        throw const MessageFailure(
+          'روابط هذه الرواية غير صالحة في المصدر. حاول تحديث القائمة.',
+        );
+      }
 
       if (!mounted) return;
       setState(() {
@@ -127,8 +133,23 @@ class _AudioScreenState extends State<AudioScreen> {
 
   Future<void> _refreshDownloads() async {
     final items = await downloadService.database.downloads();
+    final verified = <DownloadItem>[];
+    for (final item in items) {
+      if (item.status == DownloadStatus.done &&
+          item.localPath.isNotEmpty &&
+          !await File(item.localPath).exists()) {
+        final missing = item
+          ..status = DownloadStatus.failed
+          ..localPath = ''
+          ..error = 'ملف التحميل غير موجود. أعد المحاولة.';
+        await downloadService.database.saveDownload(missing);
+        verified.add(missing);
+      } else {
+        verified.add(item);
+      }
+    }
     if (!mounted) return;
-    setState(() => _downloads = items);
+    setState(() => _downloads = verified);
   }
 
   Reciter? get _currentReciter {

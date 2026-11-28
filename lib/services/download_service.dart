@@ -11,6 +11,20 @@ import '../core/failures.dart';
 import '../core/models.dart';
 import '../core/prefs.dart';
 
+/// أول وحدتين/ثلاث بايتات تكفي لتمييز MP3 حقيقي عن صفحة HTML أو رد 404
+/// حُفظ باسم .mp3. لا نفحص المحتوى الصوتي ولا نعدّل التلاوة.
+bool isMp3Bytes(List<int> bytes) {
+  if (bytes.length >= 3 &&
+      bytes[0] == 0x49 &&
+      bytes[1] == 0x44 &&
+      bytes[2] == 0x33) {
+    return true; // ID3 tag
+  }
+  return bytes.length >= 2 &&
+      bytes[0] == 0xFF &&
+      (bytes[1] & 0xE0) == 0xE0; // MPEG frame sync
+}
+
 /// طابور تحميل حقيقي في الخلفية على Android وiOS عبر background_downloader.
 /// الحالة تُخزَّن في sqflite، وتُستأنف تلقائيًا عند فتح التطبيق.
 class DownloadService {
@@ -177,6 +191,22 @@ class DownloadService {
       if (bytes <= 0) {
         throw const MessageFailure('الملف الذي تم تنزيله فارغ.');
       }
+      final header = (await file.openRead(0, 16).toList())
+          .expand((chunk) => chunk)
+          .toList(growable: false);
+      if (!isMp3Bytes(header)) {
+        await _deleteQuietly(file);
+        throw const MessageFailure('الملف الذي تم تنزيله ليس تلاوة MP3 صالحة.');
+      }
+      // الخادم يرسل Content-Length؛ عدم تطابقه يعني ملفًا ناقصًا، فلا يُشغّل.
+      // إن لم يرسل الخادم الطول فلا نخترع تقديرًا ونكتفي بفحص الترميز.
+      final expected = await _api.contentLength(item.url);
+      if (expected != null && bytes != expected) {
+        await _deleteQuietly(file);
+        throw const MessageFailure(
+          'اكتمل التنزيل لكن الملف ناقص. أعد المحاولة.',
+        );
+      }
       final done = item
         ..localPath = file.path
         ..bytes = bytes
@@ -193,6 +223,12 @@ class DownloadService {
       _transfers.remove(item.id);
       await _maybeReleaseWakelock();
     }
+  }
+
+  Future<void> _deleteQuietly(File file) async {
+    try {
+      if (await file.exists()) await file.delete();
+    } catch (_) {}
   }
 
   void _persistAndNotify(DownloadItem item) {

@@ -1,4 +1,5 @@
 import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 
 class AudioTrack {
@@ -22,10 +23,15 @@ class AudioTrack {
 /// مشغل يعمل في الخلفية وعلى شاشة القفل عبر audio_service + just_audio.
 class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   NoorAudioHandler({bool silent = false}) {
-    if (!silent) _bind();
+    if (!silent) {
+      // just_audio يقرأ نفس المثيل عند setActive؛ نضبطه قبل أي تشغيل.
+      _sessionReady = _configureAudioSession();
+      _bind();
+    }
   }
 
   final AudioPlayer _player = AudioPlayer();
+  Future<void>? _sessionReady;
   List<AudioTrack> _tracks = const [];
 
   Stream<Duration> get positionStream => _player.positionStream;
@@ -35,6 +41,29 @@ class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   Stream<LoopMode> get loopModeStream => _player.loopModeStream;
   Stream<double> get speedStream => _player.speedStream;
   bool get isPlaying => _player.playing;
+
+  /// تلاوة متصلة (speech) مع أولوية وسائط واضحة، وتوقف بدل خفض مشوّش
+  /// عند مكالمة أو إشعار، مع دعم سماعات Bluetooth وAirPlay على iOS.
+  Future<void> _configureAudioSession() async {
+    try {
+      final session = await AudioSession.instance;
+      await session.configure(
+        const AudioSessionConfiguration.speech().copyWith(
+          avAudioSessionCategoryOptions:
+              AVAudioSessionCategoryOptions.allowBluetoothA2dp |
+              AVAudioSessionCategoryOptions.allowAirPlay,
+          androidAudioAttributes: const AndroidAudioAttributes(
+            contentType: AndroidAudioContentType.speech,
+            usage: AndroidAudioUsage.media,
+          ),
+          androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
+          androidWillPauseWhenDucked: true,
+        ),
+      );
+    } catch (_) {
+      // منصة غير مدعومة أو إعداد مرفوض: just_audio يستمر بإعداداته الافتراضية.
+    }
+  }
 
   void _bind() {
     _player.playingStream.listen((playing) {
@@ -75,6 +104,7 @@ class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
   /// يشغّل الملف المحمّل إن وُجد، وإلا يبث من الإنترنت.
   Future<void> playTracks(List<AudioTrack> tracks, {int index = 0}) async {
+    await _sessionReady;
     _tracks = tracks;
     final sources = tracks.map((t) {
       final uri = t.isOffline ? Uri.file(t.localPath) : Uri.parse(t.url);
