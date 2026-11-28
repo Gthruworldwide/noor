@@ -10,6 +10,7 @@ import '../astronomy/data/astro_store.dart';
 import '../astronomy/data/astronomy_repository.dart';
 import '../astronomy/data/horizons_client.dart';
 import '../astronomy/domain/sky_calculator.dart';
+import '../astronomy/presentation/design/sky_numbers.dart';
 import '../astronomy/services/astronomy_notification_scheduler.dart';
 import '../discovery/services/daily_discovery_engine.dart';
 import '../discovery/services/daily_discovery_service.dart';
@@ -96,6 +97,7 @@ Future<void> initServices() async {
     audioHandler = SilentAudioHandler();
   }
   await _safeInit('prayer', prayerService.loadSettings);
+  await _safeInit('astronomy numerals', SkyNumerals.load);
   // لا تُطبَّق إعدادات الهوية عند التشغيل: شاشا الصلاة والفلك هما مصدر
   // إعدادات الإشعارات القائمة، ولا يجوز إعادة كتابتها بصمت.
   await _safeInit('downloads', downloadService.init);

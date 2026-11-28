@@ -158,6 +158,16 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - risky: the Worker is still undeployed; no live provider call, `GEMINI_API_KEY` Secret or `AI` binding was created. Workers AI function-calling quality and Anthropic output still need live verification; KV bindings are optional and currently unset.
 - next: set `GEMINI_API_KEY` and attach the `AI` binding on the platform, then check quota/budget alerts and all three modes at release time.
 
+### Cinematic astronomy redesign — Stage A (common design system)
+
+- done: added a single astronomy palette (`lib/astronomy/presentation/design/sky_palette.dart`) using the night gradient `#081530 → #0B1B3A`, gold/teal identity accents, and colour-plus-icon evidence tags; no default gray cards.
+- done: added `SkyBackground` with fixed-seed stars and slow twinkle that stops under Reduce Motion, plus `SectionHeader`, `StatChip`, `SourceBadge`, `EvidenceTag`, hand-written shimmer/empty/error+retry states, and `RepaintBoundary`/cached painter state for heavy drawings.
+- done: Arabic-Indic digits are the default through `SkyNumerals`/`intl`; Settings now stores the choice in `AppPrefs` and applies it immediately, while startup restores it without delaying first paint.
+- done: `test/astronomy/design_system_test.dart` covers numeral switching, RTL, 48dp retry targets, source/evidence semantics, and frozen stars under `disableAnimations`.
+- verified: `/verify` (`flutter pub get`, `dart format .` 0 changed, `flutter analyze` No issues found!, full `flutter test` **181/181** passed) on Flutter 3.50.1 / Dart 3.14.0.
+- risky: golden images and per-screen 200% font/contrast review are still pending in stages B–E; no device or iOS run was performed.
+- next: stage B — «سماء اليوم» moon hero, solar/lunar arcs, visible-object cards, and entrance motion.
+
 ### Remaining milestones
 
 - [x] Final gates for the numerics milestone: `/verify` (`dart format .`, `flutter analyze` No issues found!, full `flutter test` **164/164**), Worker `npm test` (**11/11**) and `npm run typecheck`, `npx wrangler deploy --dry-run` and `git diff --check` all passed. An APK debug build was verified in an earlier milestone; no new native build was requested here. No push or deploy was performed.

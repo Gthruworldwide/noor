@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../astronomy/presentation/astronomy_hub_screen.dart';
+import '../../astronomy/presentation/design/sky_numbers.dart';
 import '../../core/constants.dart';
 import '../../discovery/presentation/daily_discovery_screen.dart';
 import '../../discovery/presentation/sectioned_discovery_screen.dart';
@@ -33,6 +34,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _asrSchool = 'shafi';
   bool _hasEndpoint = false;
   bool _wifiOnly = true;
+  bool _astronomyArabicDigits = true;
   int _usedBytes = 0;
   int _downloadCount = 0;
 
@@ -57,6 +59,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final wifi = await AppPrefs.wifiOnly();
     final school = await AppPrefs.asrSchool();
     final offsets = await AppPrefs.prayerOffsets();
+    final arabicDigits = await AppPrefs.astronomyArabicDigits();
     final used = await downloadService.usedBytes();
     final items = await downloadService.database.downloads();
     if (!mounted) return;
@@ -68,6 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _offsets[key]!.text = (offsets[key] ?? 0).toString();
       }
       _wifiOnly = wifi;
+      _astronomyArabicDigits = arabicDigits;
       _usedBytes = used;
       _downloadCount = items.length;
     });
@@ -305,6 +309,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: const Text('الوضع الليلي'),
             value: widget.isDark,
             onChanged: (_) => widget.onToggleTheme(),
+          ),
+          SwitchListTile(
+            title: const Text('الأرقام الهندية العربية في الفلك'),
+            subtitle: const Text('الافتراض ٠١٢٣ — يمكن عرض 1234 فورًا'),
+            value: _astronomyArabicDigits,
+            onChanged: (value) async {
+              await SkyNumerals.setEnabled(value);
+              if (!mounted) return;
+              setState(() => _astronomyArabicDigits = value);
+            },
           ),
           SwitchListTile(
             title: const Text('التحميل على الواي فاي فقط'),

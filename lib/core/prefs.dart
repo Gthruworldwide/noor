@@ -26,6 +26,7 @@ class AppPrefs {
   static const _asrSchool = 'asr_school';
   static const _prayerOffsets = 'prayer_offsets';
   static const _astroNotifyPrefix = 'astro_notify_';
+  static const _astronomyArabicDigits = 'astronomy_arabic_digits';
 
   /// إشعارات الفلك اختيارية وافتراضها مغلق؛ لا تُطلب أذونات إشعارات جديدة هنا.
   static const List<String> astroNotificationCategories = [
@@ -161,4 +162,10 @@ class AppPrefs {
     };
     await (await instance).setString(_prayerOffsets, jsonEncode(clean));
   }
+
+  /// الأرقام الهندية العربية هي الافتراض في شاشات الفلك؛ يمكن تغييرها هنا.
+  static Future<bool> astronomyArabicDigits() async =>
+      (await instance).getBool(_astronomyArabicDigits) ?? true;
+  static Future<void> setAstronomyArabicDigits(bool value) async =>
+      (await instance).setBool(_astronomyArabicDigits, value);
 }
