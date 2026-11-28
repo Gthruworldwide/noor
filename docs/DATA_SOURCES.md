@@ -46,8 +46,9 @@ For a release that markets the app as a trusted hadith reference, add an indepen
 ## Astronomy Engine (Worker-only calculation library)
 
 - Package: `astronomy-engine@2.1.19`, pinned in `server/cloudflare-worker/package.json`; npm registry entry checked 2026-11-28, license **MIT** (`https://registry.npmjs.org/astronomy-engine/latest`). Author: Donald Cross; source: `https://github.com/cosinekitty/astronomy#readme`.
-- MIT notice is bundled in the Worker dependency and reproduced in the app's «المصادر» screen. The package is never bundled into Flutter; the mobile app still uses the local Dart engine for offline screens.
+- MIT notice is copied verbatim to `assets/astronomy/ASTRONOMY_ENGINE_LICENSE.md` (fetched from `https://raw.githubusercontent.com/cosinekitty/astronomy/master/LICENSE` on 2026-11-28) and shown in the Settings-only «مصادر الفلك وتراخيصه» screen beside the IAU BSD-3-Clause notice from `assets/astronomy/NOTICE.md`. The package is never bundled into Flutter; the mobile app still uses the local Dart engine for offline screens.
 - It supplies the reference tool results in the Worker (positions, angular separation, elongation, pair longitude and aspect searches, phases, seasons, rise/set/transit, eclipses, greatest elongation, illumination/magnitude and IAU constellation lookup). Raw results, not model memory, are returned to the app.
+- The app validates the Worker response before display: only 15 whitelisted tools, unique call IDs, at most 8 rows and HTTPS source links are accepted. Numbers and ISO dates in the Arabic explanation must match numeric leaves or dates in `raw`; otherwise the sentence is removed with a visible warning. The fixed disclaimer `معلومات فلكية تعليمية، وليست تنبؤًا` is rendered by Flutter, never read from the Worker.
 
 ## AI question endpoint
 

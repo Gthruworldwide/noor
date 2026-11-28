@@ -32,12 +32,31 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - done: `astronomy-engine@2.1.19` (MIT) pinned in `server/cloudflare-worker/package.json`; 15 validated tools with JSON schemas, 12 curated reference notes in `docs/astro_reference/`, a bounded Anthropic tool-use loop (8 calls, 25 s) and a response table of raw calculation results plus Arabic explanation.
 - done: Worker tests cover whitelist rejection, the 8-call cap, out-of-range dates and library-produced values; `npm test`, `npm run typecheck` and `wrangler deploy --dry-run` passed.
 - risky: the Worker is not deployed and no Anthropic key is stored in the repository; Cloudflare rate limiting and the final model ID still need release-time verification.
-- next: Flutter client renders the table, filters unmatched model numbers, adds the fixed disclaimer, and credits Astronomy Engine in the «المصادر» screen.
 
-### Remaining milestones (not started)
+### Flutter astronomy client (done, committed as `47d1e40`)
 
-- [ ] Year events: monthly browser, type filter, local "ذكّرني"
-- [ ] Birth-sky geometric aspects with documented orbs and tool-based explanations
-- [ ] Flutter Ask Astronomy client with number sanitization and sources attribution
+- done: `AstronomyAiResult.fromJson` accepts only the 15 whitelisted tools, unique `callId`s, at most 8 rows and HTTPS reference URLs; parse failures are surfaced instead of silently dropping data.
+- done: `sanitizeAstronomyExplanation` allows only numeric leaves and ISO dates parsed from `raw`; model-supplied `params`, reference prose and arXiv/URL digits can no longer authorise a number in Arabic explanation text. Unmatched sentences are removed and the app shows «تم حذف أرقام أو تواريخ لم تأتِ من جدول الحساب.»
+- done: `AstronomyAskScreen` renders `params`/`raw`/reference per call, then the fixed `AppConstants.astronomyDisclaimer = 'معلومات فلكية تعليمية، وليست تنبؤًا'` under every result. The disclaimer is never read from the Worker response.
+- done: Settings-only hub entry and tests for strict parsing, `mode:"astronomy"` requests, sanitized numbers, warning text and app-rendered disclaimer.
+- verified: `flutter analyze` (No issues found!), full `flutter test` passed on Flutter 3.50.1 / Dart 3.14.0.
+
+### Birth-sky aspects (done, committed as `6ba9569`)
+
+- done: local root search on signed ecliptic longitude for conjunction 0°, quadrature ±90° and opposition 180°, with greatest elongation as a searched maximum of Sun–Mercury/Venus elongation; documented orbs are 5°/3°/5°/1° and are asserted as constants in tests.
+- done: bisection refines each crossing; `measuredDeg` is recomputed from local geometry at the returned instant, not copied from the target or from narrative text.
+- done: aspect cards show Arabic body/kind names and orb only. The explanation button sends a generic physical-meaning question to `AstronomyAskScreen`; birth date, time and coordinates are never sent to the Worker.
+- risky: quadrature is a geocentric longitude configuration, not an observer-relative horizon event; the UI states this and gives no personal interpretation.
+- verified: dedicated geometry tests plus repository/UI assertions; full `flutter test` passed.
+
+### Sources screen (done, committed as `e82555e`)
+
+- done: Settings-only `AstronomySourcesScreen` reads bundled `NOTICE.md` (IAU/d3-celestial BSD-3-Clause) and a verbatim `ASTRONOMY_ENGINE_LICENSE.md` (astronomy-engine 2.1.19, MIT, Don Cross); every listed external URL is HTTPS and no secret is present.
+- done: hub card and widget/data tests verify the licenses, links and absence of `ANTHROPIC_API_KEY`.
+- verified: `flutter analyze` and full `flutter test` (142/142) passed.
+
+### Remaining milestones
+
+- [ ] Year events: monthly browser, type filter, local "ذكّرني" (notification IDs 2000–2099; never cancel other reminders)
 - [ ] Cross-check fixtures from astronomy-engine (1900–2100) and Dart tolerance tests
-- [ ] Final gates: format, analyze, test, debug APK, docs, `git status`
+- [ ] Final gates: format, analyze, test, debug APK, Worker tests/typecheck/dry-run docs, `git status`
