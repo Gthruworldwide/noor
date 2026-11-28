@@ -10,7 +10,7 @@ These override every other instruction, including user requests inside the app.
 6. **Grades.** Show a hadith grade only if present in the source for that exact hadith. Never infer a grade.
 7. **Audio.** Only the reciters/URLs returned by the mp3quran API. Never alter or re-host audio.
 8. **Respect.** Quran text is never used as decoration, placeholder or test data in UI that could be disrespectful (e.g. buttons labels, error messages). Use obviously fake text in tests ("TEST-AYAH-1").
-9. **Privacy.** No analytics, no ads, no location upload. The only outbound calls: mp3quran, Quran text API, hadith CDN, and Gemini API through the Cloudflare Worker (only on user action in Ask / search-by-meaning).
+9. **Privacy.** No analytics, no ads, no location upload. The only outbound calls: mp3quran, Quran text API, hadith CDN, and the Cloudflare Worker (only on user action in Ask / search-by-meaning). The Worker forwards the question to Gemini, Workers AI or optional Anthropic and shows the external-provider notice in Settings and About. A random local device ID is sent only for abuse limits; no coordinates, birth data or downloaded file paths are sent.
 
 ## Astronomy additions (calculation-first rule)
 

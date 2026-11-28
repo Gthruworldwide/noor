@@ -15,7 +15,7 @@
 - الذكاء الاصطناعي يُستخدم فقط: أ) شرح معلومات عامة، ب) إرجاع مراجع يتحقق التطبيق من وجودها محليًا قبل عرضها.
 - كل إجابة «اسأل» تعرض دائمًا: «هذه معلومات عامة وليست فتوى، وللحالات الخاصة راجع دار الإفتاء المصرية أو عالمًا مؤهلًا.»
 - لا يوجد مفتاح Gemini داخل Flutter. المفتاح وترويسة `x-goog-api-key` على Cloudflare Worker فقط. التطبيق يعرف فقط NOOR_AI_ENDPOINT (غير حساس).
-- الطراز المُثبَّت على الخادم: `gemini-2.5-flash` في `server/cloudflare-worker/src/env.ts`. لا تُرسل أي ترويسة مفتاح من Flutter.
+- المزوّدون المُثبَّتون على الخادم بالترتيب: Gemini `gemini-3.5-flash-lite`، Workers AI `@cf/zai-org/glm-4.7-flash`، ثم Anthropic اختياري `claude-haiku-5-5` في `server/cloudflare-worker/src/env.ts`. لا تُرسل أي ترويسة مفتاح من Flutter.
 - المشروع يستهدف Flutter 3.50+ / Dart 3.14+، وكل استيرادات Material تستخدم package:material_ui/material_ui.dart.
 - المواقيت عبر adhan_dart 2.0.2 بطريقة CalculationMethodParameters.egyptian()، مع إعداد مذهب العصر وتعديلات الدقائق.
 - الواجهة عربية RTL، Material 3، أهداف لمس ≥ 48dp، ألوان هادئة، وضع ليلي، شريط بحث ثابت أعلى التطبيق، وتبويبات سفلية: المواقيت، المصحف، الاستماع، الأحاديث، اسأل.
@@ -126,7 +126,7 @@
 {"refs":[{"type":"ayah","value":"2:62"},{"type":"hadith","book":"bukhari","number":1}]}
 ```
 
-- الخادم يضيف `x-goog-api-key` عند مناشدة Gemini بالطراز `gemini-2.5-flash`؛ المفتاح Secret ولا يظهر في التطبيق أو المستودع.
+- الخادم يضيف `x-goog-api-key` عند مناشدة Gemini بالطراز `gemini-3.5-flash-lite`، ويستخدم ربط `AI` لـ Workers AI، و`x-api-key` لـ Anthropic الاختياري؛ المفاتيح Secrets ولا تظهر في التطبيق أو المستودع.
 - الخادم يمنع non-POST، وOrigin غير المسموح، والجسم الأكبر من 12 KB (حتى دون `Content-Length`)، والسؤال الأقل من 5 أو الأطول من 1500 حرفًا بعد طيّ المسافات، ورموز التحكم، و`mode` غير المعروف. يطبّق حدًا لكل IP عبر ربط `RATE_LIMITER` (30 طلبًا/60 ثانية) عند تهيئته، ومهلة 20 ثانية لـ`ask`/`refs` و25 ثانية للفلك، ويعيد `Cache-Control: no-store`، ولا يسجّل نص السؤال ولا يمرّر جسم المزوّد.
 - التطبيق يرفض أي مرجع غير موجود فعليًا في SQLite قبل عرضه، ويعرض التنبيه الثابت مع كل إجابة.
 
@@ -170,7 +170,7 @@
 - `android/settings.gradle.kts`: AGP `9.3.1` وKotlin `2.4.20` — الحد الأدنى لـ Flutter 3.50. لا تُخفضهما.
 - `android/gradle/wrapper/gradle-wrapper.properties`: Gradle `9.5.0` (مطلوب مع AGP 9.3.1).
 - `android/gradle.properties`: `kotlin.incremental=false` و`execution.strategy=in-process` (المشروع على `D:` وPub Cache على `C:`).
-- `server/cloudflare-worker/src/env.ts`: الطراز `gemini-2.5-flash` مُثبَّت؛ `GEMINI_API_KEY` Secret فقط في `wrangler.toml`/Cloudflare.
+- `server/cloudflare-worker/src/env.ts`: النماذج المذكورة أعلاه مُثبَّتة؛ `GEMINI_API_KEY` و`ANTHROPIC_API_KEY` Secrets على Cloudflare فقط، و`AI` ربط Workers AI بلا قيمة سرية.
 - `core/arabic.dart`: لا تعدّل النص الأصلي، فقط النسخة الموازية. لا تُعيد قصّ السند آليًا؛ المصدر لا يوفر حقلًا موثوقًا.
 - `services/download_service.dart`: لا تخترع حجمًا عندما يغيب `Content-Length`، ولا تُعلن اكتمال ملف فارغ أو غير موجود.
 - `services/prayer_service.dart`: لا تحذف تحويل UTC→محلي ولا منطق اليوم+الغد.

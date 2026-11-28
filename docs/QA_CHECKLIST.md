@@ -50,7 +50,9 @@
 - [ ] No provider key is present in the APK, IPA, git history, app logs or crash reports.
 - [ ] AI response shows the general-information disclaimer.
 - [ ] AI cannot generate canonical Qur'an/Hadith text; verified local source is used for quotations.
-- [ ] Worker rate limiting and budget alerts are active before any public release.
+- [ ] Provider fallback works on 429/timeout/invalid JSON; all providers failing shows exactly `ميزة الذكاء الاصطناعي غير متاحة الآن، حاول لاحقًا`.
+- [ ] Settings and About show exactly `أسئلتك في ميزة الذكاء الاصطناعي تُرسل إلى مزوّد خارجي (Google أو Cloudflare) لمعالجتها`; no location is sent.
+- [ ] Worker cache (24 h), per-device/global daily caps, per-IP rate limiting and budget alerts are active before any public release.
 
 ## Astronomy (education-only guardrails)
 - [ ] Five bottom tabs remain unchanged; astronomy is opened from Settings.

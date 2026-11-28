@@ -13,7 +13,7 @@ class AppConstants {
   static const cairoLatitude = 30.0444;
   static const cairoLongitude = 31.2357;
 
-  // مصادر البيانات (كلها مجانية بدون مفاتيح، عدا Gemini عبر Worker)
+  // مصادر البيانات (كلها مجانية بدون مفاتيح، عدا مزوّدي الذكاء الاصطناعي عبر Worker)
   static const quranCloudBase = 'https://api.alquran.cloud/v1';
   static const aladhanBase = 'https://api.aladhan.com/v1';
   static const mp3QuranReciters =
@@ -22,13 +22,18 @@ class AppConstants {
       'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1';
 
   /// العنوان العام للخدمة الوسيطة (Cloudflare Worker). لا يوجد أي مفتاح API
-  /// داخل التطبيق؛ مفتاح Gemini وترويسة `x-goog-api-key` على الخادم فقط.
+  /// داخل التطبيق؛ مفاتيح المزوّدين وترويسات المصادقة على الخادم فقط.
   /// يُضبط عند البناء: --dart-define=NOOR_AI_ENDPOINT=https://YOUR-WORKER/ask
   /// ويمكن للمستخدم تغييره لاحقًا من الإعدادات (قيمة غير حساسة).
   static const aiEndpoint = String.fromEnvironment('NOOR_AI_ENDPOINT');
 
-  /// للتوثيق فقط: القيمة الفعلية مُثبَّتة في server/cloudflare-worker/src/env.ts.
-  static const aiModel = 'gemini-2.5-flash';
+  /// للتوثيق فقط: القيم الفعلية مُثبَّتة في server/cloudflare-worker/src/env.ts
+  /// وwrangler.toml؛ التطبيق لا يختار نموذجًا ولا يرسل مفتاحًا.
+  static const aiModel = 'gemini-3.5-flash-lite';
+
+  /// إشعار الخصوصية الثابت في الإعدادات و«عن التطبيق».
+  static const aiPrivacyNotice =
+      'أسئلتك في ميزة الذكاء الاصطناعي تُرسل إلى مزوّد خارجي (Google أو Cloudflare) لمعالجتها';
 
   /// تُعرض دائمًا مع كل إجابة، حتى لو تعذّر وصول الخادم الوسيط.
   static const askDisclaimer =

@@ -25,6 +25,7 @@ class AiService {
     final data = await _api.aiRequest(
       endpoint: await _endpoint(),
       question: question.trim(),
+      deviceId: await AppPrefs.aiDeviceId(),
     );
     final answer = data['answer'];
     if (answer is! String || answer.trim().isEmpty) throw const ParseFailure();
@@ -37,6 +38,7 @@ class AiService {
       endpoint: await _endpoint(),
       question: question.trim(),
       mode: 'astronomy',
+      deviceId: await AppPrefs.aiDeviceId(),
     );
     return AstronomyAiResult.fromJson(data);
   }
@@ -47,6 +49,7 @@ class AiService {
       endpoint: await _endpoint(),
       question: 'ابحث عن: ${description.trim()}',
       mode: 'refs',
+      deviceId: await AppPrefs.aiDeviceId(),
     );
     final refs = data['refs'];
     if (refs is! List) return const [];

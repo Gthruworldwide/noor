@@ -53,6 +53,20 @@ class MissingEndpointFailure extends AppFailure {
       );
 }
 
+/// الخادم الوسيط موجود لكنه لم يُضبط بعد (لا مزوّد متاح).
+class AiNotConfiguredFailure extends AppFailure {
+  const AiNotConfiguredFailure()
+    : super(
+        'خدمة الذكاء الاصطناعي غير مُعدّة على الخادم. راجع إعدادات Worker.',
+      );
+}
+
+/// تُعرض حرفيًا عندما تفشل كل المزوّدين أو تُرفض مخرجاتهم.
+class AiUnavailableFailure extends AppFailure {
+  const AiUnavailableFailure()
+    : super('ميزة الذكاء الاصطناعي غير متاحة الآن، حاول لاحقًا');
+}
+
 class CancelledFailure extends AppFailure {
   const CancelledFailure() : super('تم إلغاء العملية.');
 }

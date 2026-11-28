@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/constants.dart';
 import 'sources_screen.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -39,6 +40,16 @@ class AboutScreen extends StatelessWidget {
           const Text(
             'تطبيق عربي للمواقيت والمصحف والاستماع والأحاديث، مع ميزات فلكية '
             'تعليمية. بياناتك محفوظة على جهازك.',
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                AppConstants.aiPrivacyNotice,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
           ),
           const SizedBox(height: 16),
           Card(

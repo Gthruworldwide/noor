@@ -15,7 +15,7 @@ Noor is a native Flutter application for Android and iOS. The app is Arabic-firs
 | Background audio | just_audio + audio_service | Local files can play offline; stream URLs need internet |
 | Background download | background_downloader | Native OS scheduler; constrained by OS and source server |
 | Hadith | fawazahmed0/hadith-api editions | Only user-downloaded verified editions can be searched offline |
-| AI ask | Cloudflare Worker proxy | Requires internet and a configured backend |
+| AI ask | Cloudflare Worker proxy → Gemini → Workers AI → optional Anthropic | Requires internet and a configured backend; strict validation is reapplied to every provider |
 | Global search | Local indexed data | Searches only data actually stored on device |
 | Astronomy | `astronomia 1.1.1` (Meeus), reviewed NASA event catalog, optional JPL Horizons | Local calculations and cached NASA events work offline; Horizons verification needs network |
 
@@ -44,7 +44,7 @@ Proposed tables for the next implementation stage:
 - `favorites`: typed local references to ayah/hadith/recitation.
 - `settings`: non-secret user preferences.
 
-Do not store the AI provider secret in SQLite or SharedPreferences. Only the public Worker endpoint may be configured in the app.
+Do not store the AI provider secret in SQLite or SharedPreferences. Only the public Worker endpoint and a random, non-identifying device ID may be configured/stored in the app; the ID is used solely for abuse limits. Cache and counter keys in the Worker are SHA-256 hashes, never question text.
 
 ## Large audio strategy
 

@@ -4,6 +4,14 @@ import test from 'node:test';
 import { createHandler } from '../src/handler';
 import { executeTool } from '../src/astro/tools';
 import { MAX_TOOL_CALLS } from '../src/astro/types';
+import { InvalidModelOutputError, ProviderBusyError, UpstreamTimeoutError } from '../src/errors';
+import type { StoreDeps } from '../src/llm/store';
+import type {
+  LlmGeneration,
+  LlmProvider,
+  LlmProviderId,
+  LlmRequest,
+} from '../src/llm/types';
 
 const env = {
   GEMINI_API_KEY: 'test-key',
@@ -24,7 +32,11 @@ const request = (body: unknown) => new Request('https://example.test/ask', {
 interface GeminiRequestBody {
   systemInstruction?: { parts?: Array<{ text?: string }> };
   contents?: Array<{ role?: string; parts?: Array<Record<string, unknown>> }>;
-  generationConfig?: { responseMimeType?: string; maxOutputTokens?: number };
+  generationConfig?: {
+    responseMimeType?: string;
+    responseJsonSchema?: Record<string, unknown>;
+    maxOutputTokens?: number;
+  };
   tools?: Array<{
     functionDeclarations?: Array<{
       name: string;
@@ -140,7 +152,7 @@ test('returns a calculation table whose numbers come from astronomy-engine', asy
   assert.equal(body.disclaimer, 'معلومات فلكية تعليمية، وليست تنبؤًا');
 });
 
-test('uses the Gemini key header and pinned gemini-2.5-flash endpoint in ask mode', async () => {
+test('uses the Gemini key header and pinned gemini-3.5-flash-lite endpoint in ask mode', async () => {
   let url = '';
   let init: RequestInit | undefined;
   const handler = createHandler({
@@ -154,7 +166,7 @@ test('uses the Gemini key header and pinned gemini-2.5-flash endpoint in ask mod
   assert.equal(response.status, 200);
   assert.equal(
     url,
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
   );
   assert.equal(new Headers(init?.headers).get('x-goog-api-key'), 'test-key');
   const body = bodyOf(init);
@@ -179,6 +191,7 @@ test('refs mode enables JSON MIME and still sanitizes suggested references', asy
   const response = await handler.fetch(request({ question: 'دلّني على مرجع', mode: 'refs' }), env);
   assert.equal(response.status, 200);
   assert.equal(bodyOf(init).generationConfig?.responseMimeType, 'application/json');
+  assert.equal(bodyOf(init).generationConfig?.responseJsonSchema !== undefined, true);
   assert.deepEqual((await response.json() as { refs: unknown[] }).refs, [
     { type: 'ayah', value: '2:62' },
     { type: 'hadith', book: 'bukhari', number: 1 },
@@ -313,7 +326,7 @@ test('drops references outside the structural ayah/hadith bounds', async () => {
   ]);
 });
 
-test('returns 504 when the provider does not answer before the deadline', async () => {
+test('a provider timeout moves to the next provider and a final timeout is AI_UNAVAILABLE', async () => {
   const handler = createHandler({
     upstreamTimeoutMs: 5,
     fetchImpl: (_url, init) => new Promise<Response>((_resolve, reject) => {
@@ -321,18 +334,19 @@ test('returns 504 when the provider does not answer before the deadline', async 
     }),
   });
   const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
-  assert.equal(response.status, 504);
-  assert.match((await response.json() as { error: string }).error, /مهلة/);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json() as { code: string }).code, 'AI_UNAVAILABLE');
 });
 
-test('maps a provider 429 to a retryable 429 without exposing the body', async () => {
+test('a provider 429 moves to the next provider and a final 429 is AI_UNAVAILABLE', async () => {
   const handler = createHandler({
     fetchImpl: async () => new Response('quota details', { status: 429 }),
   });
   const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
-  assert.equal(response.status, 429);
-  assert.equal(response.headers.get('retry-after'), '30');
-  assert.equal((await response.text()).includes('quota details'), false);
+  assert.equal(response.status, 503);
+  const body = await response.json() as { code: string; error: string };
+  assert.equal(body.code, 'AI_UNAVAILABLE');
+  assert.equal(body.error.includes('quota details'), false);
 });
 
 test('maps an astronomy deadline abort to a tool-limit 429', async () => {
@@ -400,4 +414,214 @@ test('sets no-store on successful answers and keeps disallowed origins blocked',
     body: JSON.stringify({ question: 'ما حكم الصوم؟' }),
   }), { ...env, ALLOWED_ORIGINS: 'https://app.example' });
   assert.equal(foreign.status, 403);
+});
+
+const fakeProvider = (
+  id: LlmProviderId,
+  generate: (request: LlmRequest) => Promise<LlmGeneration>,
+): LlmProvider => ({ id, generate });
+
+const textGeneration = (
+  provider: LlmProviderId,
+  text: string,
+): LlmGeneration => ({ provider, text, toolCalls: [] });
+
+class FakeKv {
+  readonly data = new Map<string, string>();
+
+  async get(key: string, _type: 'json'): Promise<unknown> {
+    const value = this.data.get(key);
+    return value === undefined ? null : JSON.parse(value);
+  }
+
+  async put(key: string, value: string): Promise<void> {
+    this.data.set(key, value);
+  }
+}
+
+const storeOf = (kv: FakeKv): StoreDeps => ({ kv });
+
+test('falls back to the next provider after 429', async () => {
+  let secondCalls = 0;
+  const handler = createHandler({
+    providers: [
+      fakeProvider('gemini', async () => { throw new ProviderBusyError(); }),
+      fakeProvider('workers-ai', async () => {
+        secondCalls += 1;
+        return textGeneration('workers-ai', 'معلومات عامة من البديل.');
+      }),
+    ],
+  });
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json() as { answer: string }).answer, 'معلومات عامة من البديل.');
+  assert.equal(secondCalls, 1);
+});
+
+test('falls back to the next provider after a timeout', async () => {
+  const handler = createHandler({
+    providers: [
+      fakeProvider('gemini', async () => { throw new UpstreamTimeoutError(); }),
+      fakeProvider('anthropic', async () => textGeneration('anthropic', 'إجابة بعد المهلة.')),
+    ],
+  });
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json() as { answer: string }).answer, 'إجابة بعد المهلة.');
+});
+
+test('invalid JSON from one provider falls back without relaxing schema validation', async () => {
+  const handler = createHandler({
+    providers: [
+      fakeProvider('gemini', async () => textGeneration('gemini', 'ليس JSON')),
+      fakeProvider('workers-ai', async () => textGeneration(
+        'workers-ai',
+        JSON.stringify({ refs: [{ type: 'ayah', value: '2:62' }] }),
+      )),
+    ],
+  });
+  const response = await handler.fetch(request({ question: 'دلّني على مرجع', mode: 'refs' }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json() as { refs: unknown[] }).refs, [
+    { type: 'ayah', value: '2:62' },
+  ]);
+});
+
+test('invalid output from every provider returns the fixed unavailable code', async () => {
+  const handler = createHandler({
+    providers: [
+      fakeProvider('gemini', async () => textGeneration('gemini', '{}')),
+      fakeProvider('anthropic', async () => { throw new InvalidModelOutputError(); }),
+    ],
+  });
+  const response = await handler.fetch(request({ question: 'دلّني على مرجع', mode: 'refs' }), env);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json() as { code: string }).code, 'AI_UNAVAILABLE');
+});
+
+test('overlong answers are rejected from every provider', async () => {
+  const handler = createHandler({
+    providers: [fakeProvider('gemini', async () => textGeneration('gemini', 'ا'.repeat(4001)))],
+  });
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json() as { code: string }).code, 'AI_UNAVAILABLE');
+});
+
+test('all providers failing returns AI_UNAVAILABLE, not a provider body', async () => {
+  const handler = createHandler({
+    providers: [
+      fakeProvider('gemini', async () => new Promise<LlmGeneration>((_resolve, reject) => {
+        reject(new Error('secret provider detail'));
+      })),
+    ],
+  });
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
+  assert.equal(response.status, 503);
+  const body = await response.json() as { code: string; error: string };
+  assert.equal(body.code, 'AI_UNAVAILABLE');
+  assert.equal(body.error.includes('secret'), false);
+});
+
+test('a missing provider configuration returns AI_NOT_CONFIGURED', async () => {
+  const handler = createHandler({ fetchImpl: async () => gemini([textPart('x')]) });
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), { ALLOWED_ORIGINS: '' });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json() as { code: string }).code, 'AI_NOT_CONFIGURED');
+});
+
+test('a Gemini 429 falls back to the Workers AI binding', async () => {
+  let aiCalls = 0;
+  const handler = createHandler({
+    fetchImpl: async (input) => {
+      assert.match(String(input), /gemini-3\.5-flash-lite/);
+      return new Response('quota', { status: 429 });
+    },
+  });
+  const withAi = {
+    ...env,
+    AI: {
+      run: async (model: string, input: Record<string, unknown>) => {
+        aiCalls += 1;
+        assert.equal(model, '@cf/zai-org/glm-4.7-flash');
+        assert.match(JSON.stringify(input.messages), /لا تصدر فتوى/);
+        return { response: 'إجابة من Workers AI.' };
+      },
+    },
+  };
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), withAi);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json() as { answer: string }).answer, 'إجابة من Workers AI.');
+  assert.equal(aiCalls, 1);
+});
+
+test('an optional Anthropic provider is used only when its secret exists', async () => {
+  const urls: string[] = [];
+  let apiKey = '';
+  const handler = createHandler({
+    fetchImpl: async (input, init) => {
+      urls.push(String(input));
+      if (urls.length === 1) return new Response('quota', { status: 429 });
+      apiKey = new Headers(init?.headers).get('x-api-key') ?? '';
+      return Response.json({ content: [{ type: 'text', text: 'إجابة من كلود.' }] });
+    },
+  });
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), {
+    ...env,
+    ANTHROPIC_API_KEY: 'anthropic-test-key',
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json() as { answer: string }).answer, 'إجابة من كلود.');
+  assert.equal(urls.length, 2);
+  assert.match(urls[1], /api\.anthropic\.com\/v1\/messages/);
+  assert.equal(apiKey, 'anthropic-test-key');
+});
+
+test('identical normalized questions reuse a 24-hour hashed cache entry', async () => {
+  const kv = new FakeKv();
+  let calls = 0;
+  const handler = createHandler({
+    providers: [fakeProvider('gemini', async () => {
+      calls += 1;
+      return textGeneration('gemini', `إجابة ${calls}`);
+    })],
+    store: storeOf(kv),
+  });
+  const first = await handler.fetch(request({ question: '  ما   حكم الصوم؟  ' }), env);
+  const second = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal((await first.json() as { answer: string }).answer, 'إجابة 1');
+  assert.equal((await second.json() as { answer: string }).answer, 'إجابة 1');
+  assert.equal(calls, 1);
+  assert.ok([...kv.data.keys()].some((key) => key.startsWith('ai:answer:v1:')));
+  assert.equal([...kv.data.values()].some((value) => value.includes('ما حكم الصوم؟')), false);
+});
+
+test('per-device and global daily counters block abuse', async () => {
+  const deviceKv = new FakeKv();
+  const deviceHandler = createHandler({
+    providers: [fakeProvider('gemini', async () => textGeneration('gemini', 'معلومات عامة.'))],
+    store: storeOf(deviceKv),
+  });
+  const deviceEnv = { ...env, AI_DEVICE_LIMIT: '1' };
+  assert.equal((await deviceHandler.fetch(request({ question: 'ما حكم الصوم؟' }), deviceEnv)).status, 200);
+  const blocked = await deviceHandler.fetch(request({ question: 'سؤال مختلف تمامًا' }), deviceEnv);
+  assert.equal(blocked.status, 429);
+
+  const globalKv = new FakeKv();
+  const globalHandler = createHandler({
+    providers: [fakeProvider('gemini', async () => textGeneration('gemini', 'معلومات عامة.'))],
+    store: storeOf(globalKv),
+  });
+  const globalEnv = { ...env, AI_GLOBAL_DAILY_LIMIT: '1' };
+  const withDevice = (id: string) => new Request('https://example.test/ask', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'X-Device-ID': id },
+    body: JSON.stringify({ question: 'ما حكم الصوم؟' }),
+  });
+  assert.equal((await globalHandler.fetch(withDevice('device-aaaaaaaaaaaaaaaa'), globalEnv)).status, 200);
+  const globalBlocked = await globalHandler.fetch(withDevice('device-bbbbbbbbbbbbbbbb'), globalEnv);
+  assert.equal(globalBlocked.status, 429);
+  assert.equal(globalBlocked.headers.get('retry-after'), '3600');
 });

@@ -5,43 +5,41 @@ import {
   type ReferenceStore,
 } from './astro/types';
 import {
+  ANTHROPIC_MODEL,
   ASTRO_DISCLAIMER,
   GEMINI_MODEL,
-  geminiGenerateUrl,
+  WORKERS_AI_MODEL,
   type Env,
 } from './env';
-import { ProviderBusyError, UpstreamTimeoutError } from './errors';
-
-const DISCLAIMER = 'هذه معلومات عامة وليست فتوى، وللحالات الخاصة راجع دار الإفتاء المصرية أو عالمًا مؤهلًا.';
-
-const ASK_SYSTEM_PROMPT = `أنت مساعد معلومات إسلامية عام باللغة العربية البسيطة. لا تصدر فتوى شخصية أو حكمًا جازمًا على حالة ناقصة التفاصيل.
-- اشرح المبادئ العامة بلغة واضحة ومحترمة، وبيّن مواضع اختلاف المذاهب المعروفة دون ادعاء إجماع غير موثق.
-- لا تخترع آية أو حديثًا أو سندًا أو تخريجًا أو درجة حديث أو اسم كتاب أو رقم مرجع.
-- لا تقتبس نصًا دينيًا من ذاكرتك. إذا سُئلت عن نص بعينه أو دليل حرفي، وضّح أن التطبيق يجب أن يجلب النص من قاعدة بيانات موثوقة، ولا تؤلفه.
-- عند نقص المعلومات أو عدم اليقين، قل ذلك صراحة.
-- في الحالات الشخصية أو المعقدة أو التي يترتب عليها حق أو ضرر، وجّه السائل إلى دار الإفتاء المصرية أو عالمًا مؤهلًا.
-- لا تطلب بيانات شخصية أو أسماء أو أرقام هواتف أو عناوين.
-- أجب باختصار منظم، واختم بالتذكير بأن الإجابة معلومات عامة وليست فتوى.`;
-
-const REFS_SYSTEM_PROMPT = `أنت مساعد للبحث في مكتبة إسلامية محلية. مهمتك الوحيدة هي إرجاع مراجع محتملة بصيغة JSON فقط، دون أي شرح أو نص ديني.
-الصيغة المطلوبة بالضبط:
-{"refs":[{"type":"ayah","value":"2:62"},{"type":"hadith","book":"bukhari","number":1}]}
-قواعد:
-- type إما ayah أو hadith فقط.
-- value للآية بصيغة "رقم السورة:رقم الآية".
-- book للحديث أحد: bukhari, muslim, abudawud, tirmidhi, nasai, ibnmajah, malik, nawawi, qudsi.
-- لا تكتب أي آية أو حديث أو حكم شرعي. أرجع JSON صالحًا حتى لو كانت النتيجة فارغة: {"refs":[]}.`;
-
-const ALLOWED_BOOKS = new Set([
-  'bukhari', 'muslim', 'abudawud', 'tirmidhi',
-  'nasai', 'ibnmajah', 'malik', 'nawawi', 'qudsi',
-]);
+import { LlmUnavailableError } from './errors';
+import { createLlmOrchestrator, createProviders } from './llm/orchestrator';
+import { REFS_SCHEMA } from './llm/schema';
+import {
+  ASK_SYSTEM_PROMPT,
+  DISCLAIMER,
+  REFS_SYSTEM_PROMPT,
+} from './llm/prompts';
+import {
+  createCounterStore,
+  createJsonCache,
+  hashKey,
+  type StoreDeps,
+} from './llm/store';
+import type { LlmProvider } from './llm/types';
+import {
+  validateAskGeneration,
+  validateRefsGeneration,
+} from './llm/validation';
 
 const MIN_QUESTION_CHARS = 5;
 const MAX_QUESTION_CHARS = 1500;
 /** The JSON envelope is small; anything larger is rejected before parsing. */
 const MAX_BODY_BYTES = 12_000;
 const DEFAULT_UPSTREAM_TIMEOUT_MS = 20_000;
+const DEFAULT_CACHE_TTL_SECONDS = 86_400;
+const DEFAULT_DEVICE_LIMIT = 30;
+const DEFAULT_GLOBAL_DAILY_LIMIT = 10_000;
+const DEVICE_ID_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 /** Longest surah (Al-Baqarah) has 286 ayahs; this is a structural bound, not a claim. */
 const MAX_AYAH_NUMBER = 286;
 const MAX_HADITH_NUMBER = 100_000;
@@ -54,6 +52,9 @@ export interface HandlerDeps {
   references?: ReferenceStore;
   timeoutMs?: number;
   upstreamTimeoutMs?: number;
+  /** Explicit providers are used by tests and by embedders with custom bindings. */
+  providers?: readonly LlmProvider[];
+  store?: StoreDeps;
 }
 
 function allowedOrigin(request: Request, env: Env): string | null {
@@ -70,12 +71,17 @@ function corsHeaders(origin: string): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Device-ID',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     Vary: 'Origin',
   };
+}
+
+function positiveInt(value: string | number | undefined, fallback: number): number {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
 }
 
 /**
@@ -133,7 +139,7 @@ function sanitizeRefs(value: unknown): Array<Record<string, unknown>> {
       }
     } else if (ref.type === 'hadith' &&
         typeof ref.book === 'string' &&
-        ALLOWED_BOOKS.has(ref.book) &&
+        ['bukhari', 'muslim', 'abudawud', 'tirmidhi', 'nasai', 'ibnmajah', 'malik', 'nawawi', 'qudsi'].includes(ref.book) &&
         Number.isInteger(ref.number) &&
         (ref.number as number) >= 1 &&
         (ref.number as number) <= MAX_HADITH_NUMBER) {
@@ -141,58 +147,6 @@ function sanitizeRefs(value: unknown): Array<Record<string, unknown>> {
     }
   }
   return clean;
-}
-
-interface GeminiTextResponse {
-  candidates?: Array<{
-    content?: { parts?: Array<{ text?: unknown }> };
-  }>;
-}
-
-async function geminiText(
-  system: string,
-  question: string,
-  apiKey: string,
-  maxOutputTokens: number,
-  json: boolean,
-  timeoutMs: number,
-  fetchImpl: typeof fetch,
-): Promise<string> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  let upstream: Response;
-  try {
-    upstream = await fetchImpl(geminiGenerateUrl(GEMINI_MODEL), {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'content-type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: 'user', parts: [{ text: question }] }],
-        generationConfig: {
-          maxOutputTokens,
-          ...(json ? { responseMimeType: 'application/json' } : {}),
-        },
-      }),
-    });
-  } catch (error) {
-    if (controller.signal.aborted) throw new UpstreamTimeoutError();
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
-  if (upstream.status === 429) throw new ProviderBusyError();
-  if (!upstream.ok) throw new Error('upstream');
-  const data = await upstream.json() as GeminiTextResponse;
-  const parts = data.candidates?.[0]?.content?.parts ?? [];
-  return parts
-    .filter((part): part is { text: string } => typeof part.text === 'string')
-    .map((part) => part.text)
-    .join('\n')
-    .trim();
 }
 
 export function createHandler(deps: HandlerDeps = {}) {
@@ -204,9 +158,19 @@ export function createHandler(deps: HandlerDeps = {}) {
 
       const headers = corsHeaders(origin);
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-      if (request.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405, headers });
-      if (!env.GEMINI_API_KEY) {
-        return Response.json({ error: 'AI service is not configured' }, { status: 503, headers });
+      if (request.method !== 'POST') {
+        return Response.json({ error: 'Method not allowed' }, { status: 405, headers });
+      }
+
+      const providers = deps.providers ?? createProviders(env, {
+        fetchImpl,
+        defaultTimeoutMs: deps.upstreamTimeoutMs ?? DEFAULT_UPSTREAM_TIMEOUT_MS,
+      });
+      if (providers.length === 0) {
+        return Response.json(
+          { code: 'AI_NOT_CONFIGURED', error: 'AI service is not configured' },
+          { status: 503, headers },
+        );
       }
 
       // Per-IP limit is enforced only when the Cloudflare binding is configured.
@@ -265,58 +229,106 @@ export function createHandler(deps: HandlerDeps = {}) {
           ? 'astronomy'
           : 'ask';
 
+      // Hashed counters only: no question, device ID or location is stored.
+      const now = deps.store?.now?.() ?? new Date();
+      const day = now.toISOString().slice(0, 10);
+      const cache = createJsonCache({
+        kv: deps.store?.kv ?? env.AI_CACHE,
+        cacheApi: deps.store?.cacheApi,
+        now: deps.store?.now,
+      });
+      const cacheTtlSeconds = positiveInt(env.AI_CACHE_TTL_SECONDS, DEFAULT_CACHE_TTL_SECONDS);
+      const counters = createCounterStore({
+        kv: deps.store?.kv ?? env.AI_LIMITS,
+        cacheApi: deps.store?.cacheApi,
+        now: deps.store?.now,
+      });
+      const rawDevice = request.headers.get('X-Device-ID') ?? 'unknown';
+      const deviceId = DEVICE_ID_PATTERN.test(rawDevice) ? rawDevice : 'unknown';
+      const deviceKey = `ai:device:v1:${await hashKey(`${deviceId}:${day}`)}`;
+      const globalKey = `ai:global:v1:${await hashKey(`all:${day}`)}`;
       try {
+        const deviceCount = await counters.increment(deviceKey, cacheTtlSeconds);
+        const globalCount = await counters.increment(globalKey, cacheTtlSeconds);
+        if (deviceCount > positiveInt(env.AI_DEVICE_LIMIT, DEFAULT_DEVICE_LIMIT) ||
+            globalCount > positiveInt(env.AI_GLOBAL_DAILY_LIMIT, DEFAULT_GLOBAL_DAILY_LIMIT)) {
+          return Response.json(
+            { error: 'تم تجاوز حد الطلبات. حاول لاحقًا.' },
+            { status: 429, headers: { ...headers, 'Retry-After': '3600' } },
+          );
+        }
+      } catch {
+        // Fail closed: an unavailable abuse counter must not silently disable limits.
+        return Response.json(
+          { code: 'AI_UNAVAILABLE', error: 'AI service is not available' },
+          { status: 503, headers },
+        );
+      }
+
+      const cacheKey = `ai:answer:v1:${await hashKey([
+        mode, cleanQuestion,
+        env.GEMINI_MODEL ?? GEMINI_MODEL,
+        env.WORKERS_AI_MODEL ?? WORKERS_AI_MODEL,
+        env.ANTHROPIC_MODEL ?? ANTHROPIC_MODEL,
+      ].join('|'))}`;
+      let cached: Record<string, unknown> | null = null;
+      try {
+        cached = await cache.get<Record<string, unknown>>(cacheKey);
+      } catch {
+        cached = null;
+      }
+      if (cached) return Response.json(cached, { status: 200, headers });
+
+      const orchestrator = createLlmOrchestrator(providers);
+      try {
+        let responseBody: Record<string, unknown>;
         if (mode === 'astronomy') {
           if (!deps.references) {
-            return Response.json({ error: 'Reference library is not configured' }, { status: 503, headers });
+            return Response.json(
+              { error: 'Reference library is not configured' },
+              { status: 503, headers },
+            );
           }
           const loop = await runAstronomyLoop({
             question: cleanQuestion,
-            apiKey: env.GEMINI_API_KEY,
-            model: GEMINI_MODEL,
+            llm: orchestrator,
             references: deps.references,
-            fetchImpl,
             timeoutMs: deps.timeoutMs,
           });
-          return Response.json({
+          responseBody = {
             mode: 'astronomy',
             results: loop.results,
             explanation: loop.explanation,
             toolCallCount: loop.toolCallCount,
             disclaimer: ASTRO_DISCLAIMER,
-          }, { status: 200, headers });
-        }
-
-        const system = mode === 'refs' ? REFS_SYSTEM_PROMPT : ASK_SYSTEM_PROMPT;
-        const text = await geminiText(
-          system,
-          cleanQuestion,
-          env.GEMINI_API_KEY,
-          mode === 'refs' ? 400 : 1200,
-          mode === 'refs',
-          deps.upstreamTimeoutMs ?? DEFAULT_UPSTREAM_TIMEOUT_MS,
-          fetchImpl,
-        );
-        if (!text) return Response.json({ error: 'لم تصل إجابة نصية صالحة.' }, { status: 502, headers });
-
-        if (mode === 'refs') {
-          let decoded: unknown;
-          try {
-            decoded = JSON.parse(text);
-          } catch {
-            return Response.json({ refs: [] }, { status: 200, headers });
+          };
+        } else {
+          const system = mode === 'refs' ? REFS_SYSTEM_PROMPT : ASK_SYSTEM_PROMPT;
+          const generation = await orchestrator.generate({
+            messages: [
+              { role: 'system', text: system },
+              { role: 'user', text: cleanQuestion },
+            ],
+            jsonSchema: mode === 'refs' ? REFS_SCHEMA : undefined,
+            maxOutputTokens: mode === 'refs' ? 400 : 1200,
+            timeoutMs: deps.upstreamTimeoutMs ?? DEFAULT_UPSTREAM_TIMEOUT_MS,
+            validate: mode === 'refs' ? validateRefsGeneration : validateAskGeneration,
+          });
+          if (mode === 'refs') {
+            const decoded = JSON.parse(generation.text) as unknown;
+            responseBody = { refs: sanitizeRefs(decoded) };
+          } else {
+            responseBody = { answer: generation.text, disclaimer: DISCLAIMER };
           }
-          return Response.json({ refs: sanitizeRefs(decoded) }, { status: 200, headers });
         }
-        return Response.json({ answer: text, disclaimer: DISCLAIMER }, { status: 200, headers });
+
+        await cache.put(cacheKey, responseBody, cacheTtlSeconds).catch(() => undefined);
+        return Response.json(responseBody, { status: 200, headers });
       } catch (error) {
-        if (error instanceof UpstreamTimeoutError) {
-          return Response.json({ error: 'انتهت مهلة الخدمة.' }, { status: 504, headers });
-        }
-        if (error instanceof ProviderBusyError) {
+        if (error instanceof LlmUnavailableError) {
           return Response.json(
-            { error: 'مزود الخدمة مشغول الآن. حاول بعد قليل.' },
-            { status: 429, headers: { ...headers, 'Retry-After': '30' } },
+            { code: 'AI_UNAVAILABLE', error: 'AI service is not available' },
+            { status: 503, headers },
           );
         }
         if (error instanceof ToolLimitError) {

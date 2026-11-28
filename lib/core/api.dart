@@ -77,11 +77,13 @@ class ApiClient {
   }
 
   /// يتكلم مع الخادم الوسيط فقط. لا توجد ترويسات سرية أو مفتاح API هنا؛
-  /// مفتاح Gemini وترويسة `x-goog-api-key` موجودان على Cloudflare Worker فقط.
+  /// مفاتيح المزوّدين وترويسات المصادقة موجودة على Cloudflare Worker فقط.
+  /// `deviceId` معرّف عشوائي محلي لحدّ الإساءة، وليس هوية أو بيانات شخصية.
   Future<Map<String, dynamic>> aiRequest({
     required String endpoint,
     required String question,
     String mode = 'ask',
+    String? deviceId,
   }) async {
     final uri = Uri.tryParse(endpoint.trim());
     if (uri == null || !uri.isAbsolute || uri.scheme != 'https') {
@@ -95,15 +97,15 @@ class ApiClient {
       'question': question.trim(),
       if (mode == 'refs' || mode == 'astronomy') 'mode': mode,
     });
+    final headers = <String, String>{
+      'content-type': 'application/json; charset=utf-8',
+      if (deviceId != null && deviceId.isNotEmpty) 'X-Device-ID': deviceId,
+    };
 
     late final http.Response res;
     try {
       res = await _client
-          .post(
-            uri,
-            headers: const {'content-type': 'application/json; charset=utf-8'},
-            body: body,
-          )
+          .post(uri, headers: headers, body: body)
           .timeout(const Duration(seconds: 50));
     } on SocketException {
       throw const NetworkFailure();
@@ -111,7 +113,21 @@ class ApiClient {
       throw const TimeoutFailure();
     }
 
-    if (res.statusCode == 503) throw const MissingEndpointFailure();
+    Map<String, dynamic>? decoded;
+    try {
+      final parsed = jsonDecode(utf8.decode(res.bodyBytes));
+      if (parsed is Map<String, dynamic>) decoded = parsed;
+    } on FormatException {
+      decoded = null;
+    }
+    final code = decoded?['code'];
+
+    // رموز الخادم الوسيط تُقرأ من الجسم قبل ترجمة الحالة العامة.
+    if (res.statusCode == 503) {
+      if (code == 'AI_UNAVAILABLE') throw const AiUnavailableFailure();
+      if (code == 'AI_NOT_CONFIGURED') throw const AiNotConfiguredFailure();
+      throw const MissingEndpointFailure();
+    }
     if (res.statusCode == 504) throw const TimeoutFailure();
     if (res.statusCode == 429) {
       throw const MessageFailure(
@@ -123,11 +139,7 @@ class ApiClient {
         'تعذّر الحصول على إجابة من خدمة الذكاء الاصطناعي (${res.statusCode}).',
       );
     }
-
-    try {
-      return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-    } on FormatException {
-      throw const ParseFailure();
-    }
+    if (decoded == null) throw const ParseFailure();
+    return decoded;
   }
 }

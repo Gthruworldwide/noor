@@ -229,6 +229,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'يمكنك أيضًا ضبط العنوان عند البناء بـ --dart-define=NOOR_AI_ENDPOINT.',
             style: TextStyle(fontSize: 12),
           ),
+          const SizedBox(height: 8),
+          Card(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                AppConstants.aiPrivacyNotice,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.onSecondaryContainer,
+                ),
+              ),
+            ),
+          ),
           const Divider(height: 32),
           const SectionTitle('ضبط المواقيت'),
           const SizedBox(height: 8),
