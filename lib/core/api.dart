@@ -49,13 +49,13 @@ class ApiClient {
       rethrow;
     } on SocketException catch (e) {
       _record(scope, url, e);
-      throw const NetworkFailure();
+      throw const SourceUnavailableFailure();
     } on HttpException catch (e) {
       _record(scope, url, e);
-      throw const NetworkFailure();
+      throw const SourceUnavailableFailure();
     } on TimeoutException catch (e) {
       _record(scope, url, e);
-      throw const NetworkFailure();
+      throw const SourceUnavailableFailure();
     } on FormatException catch (e) {
       _record(scope, url, e);
       throw const ParseFailure();
@@ -80,10 +80,10 @@ class ApiClient {
       res = await _client.send(request).timeout(timeout);
     } on SocketException catch (e) {
       _record(scope, url, e);
-      throw const NetworkFailure();
+      throw const SourceUnavailableFailure();
     } on TimeoutException catch (e) {
       _record(scope, url, e);
-      throw const NetworkFailure();
+      throw const SourceUnavailableFailure();
     } catch (e) {
       _record(scope, url, e);
       throw unexpectedFailure(e);
@@ -143,7 +143,7 @@ class ApiClient {
           .timeout(const Duration(seconds: 50));
     } on SocketException catch (e) {
       _record('خدمة السؤال', endpoint, e);
-      throw const NetworkFailure();
+      throw const SourceUnavailableFailure();
     } on TimeoutException catch (e) {
       _record('خدمة السؤال', endpoint, e);
       throw const TimeoutFailure();

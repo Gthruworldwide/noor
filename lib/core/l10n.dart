@@ -24,6 +24,11 @@ class NoorL10n {
 
   String get downloadRetryAction => isArabic ? 'إعادة المحاولة' : 'Retry';
 
+  /// لا تُعرض أيقونة «انقطاع الشبكة» مع هذه الرسالة؛ الاتصال موجود لكن المصدر لا يرد.
+  String get sourceUnavailable => isArabic
+      ? 'المصدر لا يستجيب الآن'
+      : 'The source is not responding right now';
+
   String get downloadDetailsAction => isArabic ? 'التفاصيل' : 'Details';
 
   String downloadSequential(int count) => isArabic

@@ -12,6 +12,12 @@ class NetworkFailure extends AppFailure {
     : super('لا يوجد إنترنت حاليًا. سيكمل التطبيق عند عودة الاتصال.');
 }
 
+/// الاتصال موجود فعليًا، لكن المصدر لم يرد أو ردّ بخطأ أو بيانات غير مفهومة.
+/// لا يُعرض معه أيقونة انقطاع الشبكة.
+class SourceUnavailableFailure extends AppFailure {
+  const SourceUnavailableFailure() : super('المصدر لا يستجيب الآن');
+}
+
 class TimeoutFailure extends AppFailure {
   const TimeoutFailure() : super('استغرق الطلب وقتًا طويلًا. حاول مرة أخرى.');
 }
