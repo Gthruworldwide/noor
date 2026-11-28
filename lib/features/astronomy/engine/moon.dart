@@ -146,9 +146,11 @@ double _wrapSigned(double degrees) {
 
 /// All four principal Moon phases whose UTC instant falls in [year].
 ///
-/// Candidate decimal years are the middles of the months (Meeus ch. 49);
-/// duplicates across neighbouring candidates are removed by kind + UTC date.
-/// Returned [MoonPhaseEvent.jde] values are dynamical-time instants.
+/// Candidate decimal years use a twice-monthly grid (Meeus ch. 49), including
+/// the neighbouring December/January candidates, so phases in the first or
+/// last days of [year] are not lost. Duplicates across candidates are removed
+/// by kind + UTC date. Returned [MoonPhaseEvent.jde] values are dynamical-time
+/// instants.
 List<MoonPhaseEvent> moonPhaseEventsInYear(int year) {
   final kinds = <({MoonPhaseEventKind kind, double Function(double) calc})>[
     (kind: MoonPhaseEventKind.newMoon, calc: moonphase.newMoon),
@@ -158,8 +160,8 @@ List<MoonPhaseEvent> moonPhaseEventsInYear(int year) {
   ];
   final seen = <String>{};
   final events = <MoonPhaseEvent>[];
-  for (var month = 1; month <= 12; month++) {
-    final y = year + (month - 0.5) / 12;
+  for (var halfMonth = 0; halfMonth <= 25; halfMonth++) {
+    final y = year + (halfMonth - 0.5) / 24;
     for (final entry in kinds) {
       final jde = entry.calc(y);
       final utc = time.utcFromJde(jde);

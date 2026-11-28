@@ -55,8 +55,15 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - done: hub card and widget/data tests verify the licenses, links and absence of `ANTHROPIC_API_KEY`.
 - verified: `flutter analyze` and full `flutter test` (142/142) passed.
 
+### Cross-check fixtures (done, to be committed separately)
+
+- done: dev-only `server/cloudflare-worker/scripts/generate-fixtures.ts` (`npm run generate:fixtures`) produced `test/fixtures/astronomy_engine_1900_2100.json` on 2026-11-28 from pinned `astronomy-engine@2.1.19`; the snapshot records library, MIT license, generator, generation time and tolerances.
+- done: `test/astronomy/engine_crosscheck_test.dart` compares 588 ecliptic-of-date positions (seven bodies, 1900–2100) within 1′, 40 Moon-phase/season instants and 10 Cairo rise/transit/set rows within 120 s. Tests read the checked-in file and never call npm or the network.
+- done: the cross-check exposed two real defects, both fixed rather than hidden: Worker `body_position` rotated to the ecliptic of date before calling `Ecliptic()` (double rotation), and `moonPhaseEventsInYear` missed phases in the first/last days of a year. A Worker regression test and a twice-monthly candidate grid now cover them.
+- verified: `npm test` 5/5, `npm run typecheck`, targeted Flutter engine tests, `dart format lib test`, `flutter analyze` (No issues found!) and full `flutter test` 146/146.
+- risky: the sample is every 10 years in four months plus five representative years for events, not a daily ephemeris; the Worker is still not deployed.
+
 ### Remaining milestones
 
 - [ ] Year events: monthly browser, type filter, local "ذكّرني" (notification IDs 2000–2099; never cancel other reminders)
-- [ ] Cross-check fixtures from astronomy-engine (1900–2100) and Dart tolerance tests
 - [ ] Final gates: format, analyze, test, debug APK, Worker tests/typecheck/dry-run docs, `git status`

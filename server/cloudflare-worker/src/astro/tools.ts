@@ -11,7 +11,6 @@ import {
   MoonPhase,
   Observer,
   PairLongitude,
-  Rotation_EQJ_ECT,
   Rotation_EQJ_EQD,
   SearchGlobalSolarEclipse,
   SearchHourAngle,
@@ -55,9 +54,6 @@ const rotate = (matrix: number[][], vector: Vector): Vector => new Vector(
   matrix[2][0] * vector.x + matrix[2][1] * vector.y + matrix[2][2] * vector.z,
   vector.t,
 );
-
-const EQJ_TO_ECT = (date: Date, vector: Vector): Vector =>
-  rotate(Rotation_EQJ_ECT(date).rot, vector);
 
 const EQJ_TO_EQD = (date: Date, vector: Vector): Vector =>
   rotate(Rotation_EQJ_EQD(date).rot, vector);
@@ -166,10 +162,11 @@ export function executeTool(
         const date = requireDate(input.date);
         const observer = input.observer === undefined ? null : requireObserver(input.observer);
         const j2000 = apparentVector(body, date);
-        const ofDate = EQJ_TO_ECT(date, j2000);
         const eq = EquatorFromVector(j2000);
         const eqOfDate = EquatorFromVector(EQJ_TO_EQD(date, j2000));
-        const ecl = Ecliptic(ofDate);
+        // Ecliptic() accepts an EQJ vector and already applies precession,
+        // nutation and true obliquity. Rotating first would double-apply them.
+        const ecl = Ecliptic(j2000);
         const raw: Record<string, unknown> = {
           body,
           utc: iso(date),

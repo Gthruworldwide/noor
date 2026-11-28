@@ -31,7 +31,8 @@ class AstronomySourcesCatalog {
   static const String engineLicenseAsset =
       'assets/astronomy/ASTRONOMY_ENGINE_LICENSE.md';
 
-  static const List<AstronomySourceEntry> catalogEntries = <AstronomySourceEntry>[
+  static const List<AstronomySourceEntry>
+  catalogEntries = <AstronomySourceEntry>[
     AstronomySourceEntry(
       id: 'meeus',
       titleAr: 'الحساب المحلي',

@@ -63,6 +63,16 @@ test('never executes more than eight tools per question', async () => {
   assert.match(body.error, /حد الأدوات/);
 });
 
+test('body_position reports the Sun on the ecliptic of date, not a double rotation', () => {
+  const outcome = executeTool('body_position', { body: 'Sun', date: '2027-03-10' }, references);
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  const latitude = outcome.raw.eclipticLatitudeDeg as number;
+  const longitude = outcome.raw.eclipticLongitudeDeg as number;
+  assert.ok(Math.abs(latitude) < 0.01, `Sun latitude was ${latitude}`);
+  assert.ok(Math.abs(longitude - 349.19) < 1, `Sun longitude was ${longitude}`);
+});
+
 test('rejects dates outside 1900–2100 before calling the calculation library', async () => {
   const outcome = executeTool('body_position', { body: 'Mars', date: '1899-12-31' }, references);
   assert.equal(outcome.ok, false);

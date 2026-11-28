@@ -9,6 +9,14 @@ tests remain deterministic and offline.
   2027-03-10 00:00 UT.
 - `horizons_2027-03-10.json`: parsed values, source URL, exact request
   parameters and fetch timestamps used by `test/astronomy/engine_bodies_test.dart`.
+- `astronomy_engine_1900_2100.json`: generated once by the dev-only
+  `server/cloudflare-worker/scripts/generate-fixtures.ts` (`npm run
+  generate:fixtures`) from `astronomy-engine@2.1.19` (MIT). It records the
+  library version, generator path, generation time and explicit tolerances.
+  `test/astronomy/engine_crosscheck_test.dart` reads it from disk; tests never
+  call the network or the npm package at runtime. It covers 588 apparent
+  ecliptic-of-date positions (seven bodies, 1900–2100), 40 Moon-phase/season
+  instants and 10 Cairo rise/transit/set rows.
 
 The Horizons `R.A._____(ICRF)_____DEC` columns are in the ICRF frame and are
 **not** compared directly with Meeus equinox-of-date output. Tests compare the
