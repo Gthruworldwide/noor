@@ -1,0 +1,3 @@
+# Local-only secrets for `npm run dev`. Copy to `.dev.vars`. Never commit `.dev.vars`.
+# Required for POST /ingest and POST /delete locally.
+INGEST_SECRET=dev-only-change-me

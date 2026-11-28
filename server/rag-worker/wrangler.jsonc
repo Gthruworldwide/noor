@@ -1,0 +1,60 @@
+{
+	// Cloudflare Workers project: RAG over documentation.
+	// Reference the generated schema (created by `npm run types`).
+	"$schema": "./node_modules/wrangler/config-schema.json",
+
+	// Keep this name unique in your account.
+	"name": "noor-docs-rag",
+	"main": "src/index.ts",
+
+	// Today's date; bump deliberately and re-test.
+	"compatibility_date": "2026-11-28",
+
+	// Structured logs + traces. Never log question/answer/secret values.
+	"observability": {
+		"enabled": true,
+		"traces": { "enabled": true }
+	},
+
+	// Workers AI binding. No provider key is needed; inference runs on Cloudflare.
+	"ai": { "binding": "AI" },
+
+	// Vectorize index binding. The index itself is created with `wrangler vectorize create`.
+	// See README. `index_name` must match the index you created.
+	"vectorize": [
+		{
+			"binding": "VECTORIZE",
+			"index_name": "noor-docs",
+			// Use the real remote index in `wrangler dev`; ignored on `wrangler deploy`.
+			"remote": true
+		}
+	],
+
+	"vars": {
+		// Comma-separated production origins allowed to call /ask from a browser.
+		// Empty string = no cross-origin browser access (server-to-server still works;
+		// requests without an Origin header are not CORS-blocked). CORS != auth.
+		"ALLOWED_ORIGINS": "",
+
+		// Public POST /ask payload ceilings. Numbers are strings in Wrangler vars.
+		"MAX_QUESTION_CHARS": "1500",
+
+		// How many chunks to retrieve and feed to the model.
+		"TOP_K": "5"
+	},
+
+	// Per-IP rate limiting for the public /ask endpoint (and /ingest fallback).
+	// Tune to your budget. This is a starting point, not a final value.
+	"ratelimits": [
+		{
+			"name": "RATE_LIMITER",
+			"namespace_id": "1001",
+			"simple": { "limit": 30, "period": 60 }
+		}
+	]
+
+	// Secrets (set with `npx wrangler secret put`, never commit):
+	//   INGEST_SECRET  - required; bearer token for POST /ingest and POST /delete.
+	//     npx wrangler secret put INGEST_SECRET
+	// See `.dev.vars.example` for local development.
+}
