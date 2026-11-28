@@ -30,6 +30,8 @@ const Map<SkyBodyId, int> _planetIndex = <SkyBodyId, int>{
   SkyBodyId.mars: planetposition.planetMars,
   SkyBodyId.jupiter: planetposition.planetJupiter,
   SkyBodyId.saturn: planetposition.planetSaturn,
+  SkyBodyId.uranus: planetposition.planetUranus,
+  SkyBodyId.neptune: planetposition.planetNeptune,
 };
 
 /// Apparent geocentric planet for [utc], true equinox of date.
@@ -43,7 +45,7 @@ GeocentricPosition planetPositionAtUtc(SkyBodyId body, DateTime utc) =>
 GeocentricPosition planetPositionAtJde(SkyBodyId body, double jde) {
   final index = _planetIndex[body];
   if (index == null) {
-    throw ArgumentError.value(body, 'body', 'Not a naked-eye planet');
+    throw ArgumentError.value(body, 'body', 'Not a supported planet');
   }
   final planet = planetposition.Planet(index);
   final earth = planetposition.Planet(planetposition.planetEarth);

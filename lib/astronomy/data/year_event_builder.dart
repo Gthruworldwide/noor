@@ -5,7 +5,7 @@
 /// من لقطة `NasaEventCatalog` الثابتة فقط. كل الأحداث محلية التوقيت عند العرض.
 library;
 
-import '../../features/astronomy/engine/engine.dart' as engine;
+import '../../features/astronomy/engine/sky_engine.dart';
 import '../models/sky_models.dart';
 import 'nasa_event_catalog.dart';
 
@@ -73,7 +73,7 @@ class YearEventBuilder {
 
   List<SkyEvent> _moonPhases(int year, DateTime start, DateTime end) {
     final events = <SkyEvent>[];
-    for (final phase in engine.moonPhaseEventsInYear(year)) {
+    for (final phase in SkyEngine.moonPhaseTimes(year)) {
       if (!_inMonth(phase.utc, start, end)) continue;
       events.add(
         SkyEvent(
@@ -81,8 +81,7 @@ class YearEventBuilder {
           category: SkyEventCategory.moonPhase,
           nameAr: 'طور القمر: ${phase.kind.arabicName}',
           startsAtLocal: phase.utc.toLocal(),
-          visibilityConditionsAr:
-              phase.kind == engine.MoonPhaseEventKind.newMoon
+          visibilityConditionsAr: phase.kind == MoonPhaseEventKind.newMoon
               ? 'اقتران مع الشمس؛ القمر لا يُرى عادةً قرب هذا التوقيت.'
               : 'القمر فوق الأفق في كثير من المواقع وقت الطور، بحسب المكان والطقس.',
           geographicVisibilityAr:
@@ -98,7 +97,7 @@ class YearEventBuilder {
 
   List<SkyEvent> _seasons(int year, DateTime start, DateTime end) {
     final events = <SkyEvent>[];
-    for (final season in engine.seasonEventsInYear(year)) {
+    for (final season in SkyEngine.equinoxesAndSolstices(year)) {
       if (!_inMonth(season.utc, start, end)) continue;
       events.add(
         SkyEvent(
@@ -122,7 +121,7 @@ class YearEventBuilder {
 
   List<SkyEvent> _planetaryPhenomena(int year, DateTime start, DateTime end) {
     final events = <SkyEvent>[];
-    for (final phenomenon in engine.planetaryPhenomenaInYear(year)) {
+    for (final phenomenon in SkyEngine.planetaryPhenomena(year)) {
       if (!_inMonth(phenomenon.utc, start, end)) continue;
       final elongation = phenomenon.elongationDeg;
       events.add(
@@ -165,17 +164,14 @@ class YearEventBuilder {
     final days = DateTime(year, month + 1, 0).day + 2;
     for (var i = 0; i < days; i++) {
       final utcDate = utcStart.add(Duration(days: i));
-      for (final body in const <engine.SkyBodyId>[
-        engine.SkyBodyId.sun,
-        engine.SkyBodyId.moon,
-      ]) {
-        final times = engine.riseSetTransitForUtcDate(
+      for (final body in const <SkyBodyId>[SkyBodyId.sun, SkyBodyId.moon]) {
+        final times = SkyEngine.riseSetTransit(
           utcDate: utcDate,
           body: body,
           latitudeDeg: latitude,
           longitudeEastDeg: longitude,
         );
-        final names = body == engine.SkyBodyId.sun
+        final names = body == SkyBodyId.sun
             ? const <String, String>{'rise': 'شروق الشمس', 'set': 'غروب الشمس'}
             : const <String, String>{'rise': 'طلوع القمر', 'set': 'غروب القمر'};
         for (final entry in names.entries) {

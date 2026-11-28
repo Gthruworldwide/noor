@@ -15,9 +15,14 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:astronomia/coord.dart' as coord;
+import 'package:astronomia/moonposition.dart' as moonposition;
+import 'package:astronomia/nutation.dart' as nutation;
 import 'package:astronomia/rise.dart' as rise;
 import 'package:astronomia/sidereal.dart' as sidereal;
+import 'package:astronomia/sunrise.dart' as sunrise;
 
+import 'coordinates.dart' as coordinates;
 import 'moon.dart' as moon;
 import 'models.dart';
 import 'planets.dart' as planets;
@@ -146,4 +151,95 @@ RiseSetTimes riseSetTransitForUtcDate({
     setUtc: toUtc(times.setSeconds),
     standardAltitudeDeg: h0Deg,
   );
+}
+
+/// Refined solar events as Julian Dates, plus the true altitude at culmination.
+///
+/// Delegates to `astronomia/sunrise.dart`, which walks the UT day in
+/// five-minute steps and refines each crossing of the -0°50′ standard
+/// altitude. [jd0] must be the Julian Date at 0h UT of the requested day and
+/// [longitudeEastDeg] is positive east. `null` rise/set means polar day/night,
+/// never a fabricated time.
+typedef SolarDayJdTimes = ({
+  double? riseJd,
+  double transitJd,
+  double? setJd,
+  double transitAltitudeDeg,
+});
+
+/// Solar rise, transit and set for the UT day beginning at [jd0].
+SolarDayJdTimes solarDayJdAt({
+  required double jd0,
+  required double latitudeDeg,
+  required double longitudeEastDeg,
+}) {
+  final solar = sunrise.sunriseSunset(
+    jd0,
+    latitudeDeg * _rad,
+    -longitudeEastDeg * _rad,
+  );
+  final noon = sun.sunPositionAtJde(solar.noon);
+  final horizontal = coordinates.equatorialToHorizontal(
+    raDeg: noon.raDeg,
+    decDeg: noon.decDeg,
+    latitudeDeg: latitudeDeg,
+    longitudeEastDeg: longitudeEastDeg,
+    jd: solar.noon,
+    applyRefraction: false,
+  );
+  return (
+    riseJd: solar.rise,
+    transitJd: solar.noon,
+    setJd: solar.set,
+    transitAltitudeDeg: horizontal.trueAltitudeDeg,
+  );
+}
+
+/// Seconds of day for lunar rise/transit/set; `null` means no crossing.
+typedef LunarDaySeconds = ({
+  double? riseSeconds,
+  double? transitSeconds,
+  double? setSeconds,
+});
+
+/// Lunar rise, transit and set for the UT day beginning at [jd0].
+///
+/// Uses Meeus eq. 15.1–15.4 with the uncorrected geocentric Moon position and
+/// the parallax-dependent standard altitude. At polar latitudes, where no
+/// solution exists, all components are `null` rather than a guess.
+LunarDaySeconds lunarDaySecondsAt({
+  required double jd0,
+  required double latitudeDeg,
+  required double longitudeEastDeg,
+}) {
+  final utcMidnight = time.utcFromJd(jd0);
+  final deltaTSec = time.deltaTSeconds(utcMidnight);
+  final th0 = sidereal.apparent0UT(jd0);
+  try {
+    final lunar = rise.moonTimes(
+      jd0,
+      latitudeDeg * _rad,
+      -longitudeEastDeg * _rad,
+      deltaTSec,
+      th0,
+      (jde) {
+        final n = nutation.nutation(jde);
+        final eps = nutation.meanObliquity(jde) + n.dEps;
+        final p = moonposition.position(jde);
+        final eq = coord.eclToEq(p.lon, p.lat, math.sin(eps), math.cos(eps));
+        return (
+          ra: eq.ra,
+          dec: eq.dec,
+          parallax: moonposition.parallax(p.delta),
+        );
+      },
+    );
+    return (
+      riseSeconds: lunar?.rise,
+      transitSeconds: lunar?.transit,
+      setSeconds: lunar?.set,
+    );
+  } on Object {
+    return (riseSeconds: null, transitSeconds: null, setSeconds: null);
+  }
 }

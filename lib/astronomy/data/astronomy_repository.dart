@@ -5,7 +5,7 @@ library;
 
 import 'dart:convert';
 
-import '../../features/astronomy/engine/engine.dart' as engine;
+import '../../features/astronomy/engine/sky_engine.dart';
 import '../domain/sky_calculator.dart';
 import '../models/sky_models.dart';
 import 'astro_store.dart';
@@ -215,8 +215,7 @@ class AstronomyRepository {
       from: dayStart,
       to: DateTime(dayStart.year, dayStart.month, dayStart.day, 23, 59),
     );
-    final aspects = engine
-        .aspectsOnLocalDate(input.localDate)
+    final aspects = SkyEngine.searchAspects(input.localDate)
         .map((aspect) {
           return BirthSkyAspect(
             firstId: aspect.first.wireId,

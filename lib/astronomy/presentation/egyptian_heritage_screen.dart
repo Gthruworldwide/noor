@@ -4,7 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:noor/core/failures.dart';
-import 'package:noor/features/astronomy/engine/engine.dart' as engine;
+import 'package:noor/features/astronomy/engine/sky_engine.dart';
 import 'package:noor/widgets/common.dart';
 
 import '../data/egyptian_heritage_catalog.dart';
@@ -114,10 +114,10 @@ class _EgyptianHeritageScreenState extends State<EgyptianHeritageScreen> {
     ColorScheme scheme,
   ) {
     final exampleDate = DateTime.utc(2026, 11, 28);
-    final coptic = engine.copticFromGregorian(exampleDate);
-    final copticExample = const engine.CopticDate(year: 1743, month: 1, day: 1);
-    final gregorianBack = engine.gregorianFromCoptic(copticExample);
-    final progress = engine.sothicCycleProgress(coptic.year);
+    final coptic = SkyEngine.copticFromGregorian(exampleDate);
+    const copticExample = CopticDate(year: 1743, month: 1, day: 1);
+    final gregorianBack = SkyEngine.gregorianFromCoptic(copticExample);
+    final progress = SkyEngine.sothicCycleProgress(coptic.year);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -185,7 +185,7 @@ class _EgyptianHeritageScreenState extends State<EgyptianHeritageScreen> {
                 _badge(EducationClaimKind.historicalInterpretation, scheme),
                 const SizedBox(height: 6),
                 Text(
-                  'دورة سوتيس التقديرية: ${engine.sothicCycleYears} سنة؛ '
+                  'دورة سوتيس التقديرية: ${SkyEngine.sothicCycleYears} سنة؛ '
                   'موضع السنة المذكورة من الدورة: '
                   '${(progress * 100).toStringAsFixed(1)}٪. '
                   'هذا تصنيف تاريخي للتقويم، لا تنبؤ.',

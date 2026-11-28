@@ -5,10 +5,13 @@
 /// is confined to the implementations and never leaks into these models.
 library;
 
-/// The seven classical naked-eye bodies the app ever displays.
+/// Bodies the facade can locate.
 ///
-/// Uranus and Neptune are deliberately absent: they are telescopic and are
-/// not part of the educational "visible planets" set.
+/// The first seven are the classical naked-eye bodies used by the year-event
+/// browser, the aspect search and the Worker whitelist. Uranus and Neptune are
+/// included only because the existing "sky today" screen displays nine bodies;
+/// they are telescopic and are excluded from every naked-eye event search via
+/// [kClassicalBodies].
 enum SkyBodyId {
   sun('sun', 'الشمس'),
   moon('moon', 'القمر'),
@@ -16,7 +19,9 @@ enum SkyBodyId {
   venus('venus', 'الزهرة'),
   mars('mars', 'المريخ'),
   jupiter('jupiter', 'المشتري'),
-  saturn('saturn', 'زحل');
+  saturn('saturn', 'زحل'),
+  uranus('uranus', 'أورانوس'),
+  neptune('neptune', 'نبتون');
 
   const SkyBodyId(this.wireId, this.arabicName);
 
@@ -30,6 +35,18 @@ enum SkyBodyId {
     return null;
   }
 }
+
+/// The seven classical bodies allowed in naked-eye aspect and event searches.
+/// Telescopic bodies are deliberately not part of this list.
+const List<SkyBodyId> kClassicalBodies = <SkyBodyId>[
+  SkyBodyId.sun,
+  SkyBodyId.moon,
+  SkyBodyId.mercury,
+  SkyBodyId.venus,
+  SkyBodyId.mars,
+  SkyBodyId.jupiter,
+  SkyBodyId.saturn,
+];
 
 /// Geocentric apparent position, referred to the true equinox of date.
 class GeocentricPosition {

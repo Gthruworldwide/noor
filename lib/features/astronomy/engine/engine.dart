@@ -1,12 +1,13 @@
-/// Public facade for the offline, deterministic astronomy engine.
+/// Compatibility barrel for the offline, deterministic astronomy engine.
 ///
-/// Layering: `presentation → data/domain → this engine → astronomia 1.1.1`.
-/// This library performs no I/O, reads no clock, and never calls a network
-/// service. Every exported function has a documented method, reference,
-/// equation and expected accuracy in its source doc comment; tolerances and
-/// limits are collected in `docs/ASTRONOMY.md`.
+/// New app code should import `sky_engine.dart` and call [SkyEngine] only.
+/// This barrel keeps older module imports working during the migration; the
+/// engine modules themselves are private implementation details and may change
+/// without affecting the facade. No I/O, clock read or network call happens in
+/// any of these libraries.
 library;
 
+export 'sky_engine.dart';
 export 'aspects.dart';
 export 'constellations.dart';
 export 'coordinates.dart';
