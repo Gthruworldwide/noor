@@ -189,6 +189,17 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - risky: 200% font scaling and a device frame-rate measurement are still pending; the equirectatorial fallback remains for snapshots without coordinates.
 - next: stage D — vertical event timeline, typed markers, countdown and observing conditions.
 
+### Cinematic astronomy redesign — Stage D (year timeline)
+
+- done: «أحداث السنة» is now a vertical timeline with a painted rail and a distinct marker shape for each event category; shape, colour and an Arabic category chip all identify the type, so colour is never the only cue.
+- done: month navigation is a single horizontal strip and the event list is a real `ListView`; short loading/error/empty states live in a bounded scroll box so they cannot overflow small viewports.
+- done: a countdown chip, three-line time-precision labels, observing conditions, geographic visibility, verbatim source fields and URL are preserved; the existing exact-choice-chip and local-reminder ID behaviour is unchanged.
+- done: tapping a card opens a details sheet with `SkyEventDetailPainter` inside `RepaintBoundary`, plus a 48dp «ذكّرني» action; cards, rail and sheet carry semantics.
+- done: `test/astronomy/year_timeline_test.dart` covers typed marker source/colours, RTL timeline, 48dp reminder target, countdown/source text and the detail sheet.
+- verified: full `/verify` (`flutter pub get`, `dart format .` 4 files changed, `flutter analyze` No issues found!, `flutter test` **194/194**) on Flutter 3.50.1 / Dart 3.14.0; focused timeline and exact-string widget tests also passed.
+- risky: 200% font scaling and real-device notification delivery are still pending; no astronomy data or engine logic was changed.
+- next: stage E — birth-sky share card and Egyptian heritage wheel.
+
 ### Remaining milestones
 
 - [x] Final gates for the numerics milestone: `/verify` (`dart format .`, `flutter analyze` No issues found!, full `flutter test` **164/164**), Worker `npm test` (**11/11**) and `npm run typecheck`, `npx wrangler deploy --dry-run` and `git diff --check` all passed. An APK debug build was verified in an earlier milestone; no new native build was requested here. No push or deploy was performed.

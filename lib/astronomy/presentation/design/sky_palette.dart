@@ -28,4 +28,6 @@ abstract final class SkyPalette {
   static const eventConjunction = Color(0xFFD9A441);
   static const eventEclipse = Color(0xFFE4A79A);
   static const eventSeason = Color(0xFFAFC6E8);
+  static const eventMeteor = Color(0xFFBFD8F5);
+  static const eventRiseSet = Color(0xFFF0C674);
 }

@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/noor_theme.dart';
+import '../../models/sky_models.dart';
 import 'sky_palette.dart';
 
 /// قرص قمري مرسوم من نسبة الإضاءة واتجاه الطور القادم من المحرك.
@@ -173,4 +174,185 @@ class SkyDayArcPainter extends CustomPainter {
       sunset != old.sunset ||
       moonrise != old.moonrise ||
       moonset != old.moonset;
+}
+
+/// لوحة ألوان الأنواع في ملف واحد؛ الشكل يتغيّر مع النوع أيضًا حتى لا يُعتمد
+/// على اللون وحده.
+Color skyEventColor(SkyEventCategory category) => switch (category) {
+  SkyEventCategory.moonPhase => SkyPalette.eventPhase,
+  SkyEventCategory.meteorShower => SkyPalette.eventMeteor,
+  SkyEventCategory.eclipse => SkyPalette.eventEclipse,
+  SkyEventCategory.conjunction => SkyPalette.eventConjunction,
+  SkyEventCategory.observation => SkyPalette.evidenceScience,
+  SkyEventCategory.season => SkyPalette.eventSeason,
+  SkyEventCategory.planetPhenomenon => NoorColors.tealLight,
+  SkyEventCategory.riseSet => SkyPalette.eventRiseSet,
+};
+
+/// علامة رأسية صغيرة على الخط الزمني; لكل نوع شكل مختلف.
+class SkyEventMarkerPainter extends CustomPainter {
+  SkyEventMarkerPainter({required this.category})
+    : _fill = Paint()..color = skyEventColor(category),
+      _line = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..color = skyEventColor(category);
+
+  final SkyEventCategory category;
+  final Paint _fill;
+  final Paint _line;
+
+  static const int _samples = 20;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = math.min(size.width, size.height) / 2 - 2;
+    if (radius <= 0) return;
+    switch (category) {
+      case SkyEventCategory.moonPhase:
+        canvas.drawCircle(center, radius, _fill);
+        canvas.drawCircle(
+          center + Offset(radius * 0.5, 0),
+          radius,
+          _fill..color = SkyPalette.moonDark,
+        );
+        _fill.color = skyEventColor(category);
+        break;
+      case SkyEventCategory.meteorShower:
+        final path = Path()
+          ..moveTo(center.dx - radius, center.dy + radius * 0.7)
+          ..lineTo(center.dx + radius, center.dy - radius * 0.7)
+          ..lineTo(center.dx + radius * 0.4, center.dy - radius * 0.7)
+          ..close();
+        canvas.drawPath(path, _fill);
+        canvas.drawCircle(
+          center + Offset(radius * 0.7, -radius * 0.6),
+          1.6,
+          _fill,
+        );
+        break;
+      case SkyEventCategory.eclipse:
+        canvas.drawCircle(center, radius, _line);
+        canvas.drawCircle(
+          center + Offset(radius * 0.55, 0),
+          radius * 0.8,
+          _fill,
+        );
+        break;
+      case SkyEventCategory.conjunction:
+        canvas.drawCircle(
+          center - Offset(radius * 0.45, 0),
+          radius * 0.55,
+          _fill,
+        );
+        canvas.drawCircle(
+          center + Offset(radius * 0.45, 0),
+          radius * 0.55,
+          _fill,
+        );
+        break;
+      case SkyEventCategory.observation:
+        canvas.drawCircle(center, radius * 0.65, _fill);
+        break;
+      case SkyEventCategory.season:
+        final path = Path()
+          ..moveTo(center.dx, center.dy - radius)
+          ..lineTo(center.dx + radius, center.dy)
+          ..lineTo(center.dx, center.dy + radius)
+          ..lineTo(center.dx - radius, center.dy)
+          ..close();
+        canvas.drawPath(path, _fill);
+        break;
+      case SkyEventCategory.planetPhenomenon:
+        canvas.drawCircle(center, radius * 0.6, _fill);
+        canvas.drawCircle(center + Offset(0, -radius * 0.75), 1.5, _fill);
+        break;
+      case SkyEventCategory.riseSet:
+        final path = Path();
+        for (var i = 0; i <= _samples; i++) {
+          final t = i / _samples;
+          final point = Offset(
+            center.dx - radius + 2 * radius * t,
+            center.dy + radius * 0.5 - radius * math.sin(math.pi * t),
+          );
+          if (i == 0) {
+            path.moveTo(point.dx, point.dy);
+          } else {
+            path.lineTo(point.dx, point.dy);
+          }
+        }
+        canvas.drawPath(path, _line);
+        break;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant SkyEventMarkerPainter old) =>
+      old.category != category;
+}
+
+/// الخط الرأسي للجدول الزمني مع عقدة في أعلى كل حدث.
+class SkyTimelineRailPainter extends CustomPainter {
+  SkyTimelineRailPainter({required this.category, required this.isLast})
+    : _line = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = skyEventColor(category).withValues(alpha: 0.45),
+      _node = Paint()..color = skyEventColor(category);
+
+  final SkyEventCategory category;
+  final bool isLast;
+  final Paint _line;
+  final Paint _node;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = size.width / 2;
+    if (!isLast) {
+      canvas.drawLine(Offset(x, 18), Offset(x, size.height), _line);
+    }
+    canvas.drawCircle(Offset(x, 14), 5, _node);
+  }
+
+  @override
+  bool shouldRepaint(covariant SkyTimelineRailPainter old) =>
+      old.category != category || old.isLast != isLast;
+}
+
+/// رسم تفصيلي داخل نافذة الحدث: أفق، نجوم ثابتة، ورمز النوع نفسه.
+class SkyEventDetailPainter extends CustomPainter {
+  SkyEventDetailPainter({required this.category})
+    : _horizon = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..color = SkyPalette.starDust.withValues(alpha: 0.5),
+      _stars = Paint()..color = SkyPalette.starDust.withValues(alpha: 0.8);
+
+  final SkyEventCategory category;
+  final Paint _horizon;
+  final Paint _stars;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawLine(
+      Offset(0, size.height * 0.78),
+      Offset(size.width, size.height * 0.78),
+      _horizon,
+    );
+    for (var i = 0; i < 9; i++) {
+      final dx = size.width * ((i * 37) % 91) / 100;
+      final dy = size.height * ((i * 23) % 57) / 100;
+      canvas.drawCircle(Offset(dx, dy), i % 3 == 0 ? 1.8 : 1.1, _stars);
+    }
+    canvas.drawCircle(
+      Offset(size.width / 2, size.height * 0.78),
+      math.min(size.width, size.height) * 0.22,
+      Paint()..color = skyEventColor(category).withValues(alpha: 0.18),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant SkyEventDetailPainter old) =>
+      old.category != category;
 }

@@ -1,12 +1,15 @@
-/// بطاقة حدث فلكي موثّق. تحترم دقة الوقت التي ذكرها المصدر: لا تُخترع ساعة
-/// لحدث عُرف بتاريخ أو ليلة فقط، وتعرض شروط الرصد والمصدر دائمًا.
+/// بطاقة حدث فلكي موثّق على خط زمني رأسي. تحترم دقة الوقت التي ذكرها المصدر:
+/// لا تُخترع ساعة لحدث عُرف بتاريخ أو ليلة فقط، وتعرض شروط الرصد والمصدر دائمًا.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/noor_theme.dart';
 import '../models/sky_models.dart';
 import 'design/sky_design.dart';
 import 'design/sky_numbers.dart';
+import 'design/sky_palette.dart';
+import 'design/sky_painters.dart';
 
 String skyEventDateAr(DateTime local) => SkyNumerals.digits(
   '${local.year}/${local.month.toString().padLeft(2, '0')}/${local.day.toString().padLeft(2, '0')}',
@@ -47,71 +50,115 @@ String skyEventSourceKindAr(SkyEventSourceKind kind) => switch (kind) {
 };
 
 class SkyEventCard extends StatelessWidget {
-  const SkyEventCard({super.key, required this.event});
+  const SkyEventCard({super.key, required this.event, this.onTap});
 
   final SkyEvent event;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final color = skyEventColor(event.category);
     return Semantics(
       label: '${event.nameAr}، ${skyEventTimeLabel(context, event)}',
-      child: SkyPanel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    skyEventCategoryAr(event.category),
-                    style: TextStyle(
-                      color: scheme.onSecondaryContainer,
-                      fontSize: 12,
+      button: onTap != null,
+      child: GestureDetector(
+        onTap: onTap,
+        child: SkyPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  RepaintBoundary(
+                    child: SizedBox.square(
+                      dimension: 34,
+                      child: CustomPaint(
+                        painter: SkyEventMarkerPainter(
+                          category: event.category,
+                        ),
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: color.withValues(alpha: 0.6)),
+                    ),
+                    child: Text(
+                      skyEventCategoryAr(event.category),
+                      style: TextStyle(color: color, fontSize: 12),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      event.nameAr,
+                      style: const TextStyle(
+                        color: NoorColors.sand,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      textAlign: TextAlign.right,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                skyEventTimeLabel(context, event),
+                style: const TextStyle(color: NoorColors.sand, fontSize: 13),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'شروط الرصد: ${event.visibilityConditionsAr}',
+                style: const TextStyle(
+                  color: SkyPalette.starDust,
+                  fontSize: 12,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    event.nameAr,
-                    style: Theme.of(context).textTheme.titleMedium,
-                    textAlign: TextAlign.right,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'الرؤية الجغرافية: ${event.geographicVisibilityAr}',
+                style: const TextStyle(
+                  color: SkyPalette.starDust,
+                  fontSize: 12,
+                ),
+              ),
+              if (event.noteAr != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  event.noteAr!,
+                  style: const TextStyle(
+                    color: SkyPalette.starDust,
+                    fontSize: 12,
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(skyEventTimeLabel(context, event)),
-            const SizedBox(height: 6),
-            Text('شروط الرصد: ${event.visibilityConditionsAr}'),
-            const SizedBox(height: 4),
-            Text('الرؤية الجغرافية: ${event.geographicVisibilityAr}'),
-            if (event.noteAr != null) ...[
-              const SizedBox(height: 4),
-              Text(event.noteAr!, style: Theme.of(context).textTheme.bodySmall),
-            ],
-            const SizedBox(height: 8),
-            Text(
-              'المصدر (${skyEventSourceKindAr(event.sourceKind)}): '
-              '${event.sourceName}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            if (event.sourceUrl.isNotEmpty)
-              SelectableText(
-                event.sourceUrl,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: scheme.primary),
+              const SizedBox(height: 8),
+              Text(
+                'المصدر (${skyEventSourceKindAr(event.sourceKind)}): '
+                '${event.sourceName}',
+                style: const TextStyle(
+                  color: SkyPalette.starDust,
+                  fontSize: 12,
+                ),
               ),
-          ],
+              if (event.sourceUrl.isNotEmpty)
+                SelectableText(
+                  event.sourceUrl,
+                  style: const TextStyle(
+                    color: NoorColors.tealLight,
+                    fontSize: 11,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
