@@ -43,7 +43,11 @@ class LabeledDropdown<T> extends StatelessWidget {
                     child: Row(
                       children: [
                         Flexible(
-                          child: Text(o.label, overflow: TextOverflow.ellipsis),
+                          child: Text(
+                            o.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),

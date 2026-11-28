@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:audio_service/audio_service.dart' as audio_service;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -20,6 +21,14 @@ import 'package:just_audio/just_audio.dart';
 import 'labeled_dropdown.dart';
 
 const String kUnknownSizeHint = 'الحجم يتحدد أثناء التحميل';
+
+/// نصّ الوقت في المشغّل المصغّر، بدون أي مصطلحات تقنية.
+String formatPlaybackTime(Duration d) {
+  final hours = d.inHours;
+  final minutes = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+  final seconds = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+  return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
+}
 
 String formatDownloadSize(int bytes) {
   if (bytes >= 1024 * 1024 * 1024) {
@@ -44,6 +53,8 @@ class _AudioScreenState extends State<AudioScreen> {
   List<DownloadItem> _downloads = [];
   StreamSubscription<DownloadItem>? _sub;
   StreamSubscription<void>? _detailsSub;
+  StreamSubscription<audio_service.MediaItem?>? _mediaSub;
+  audio_service.MediaItem? _mediaItem;
   double _progress = 0;
   double _speed = 1;
   LoopMode _loop = LoopMode.off;
@@ -58,6 +69,9 @@ class _AudioScreenState extends State<AudioScreen> {
     _sub = downloadService.changes.stream.listen((_) => _refreshDownloads());
     _detailsSub = downloadService.detailsRequested.stream.listen((_) {
       _openDownloads();
+    });
+    _mediaSub = audioHandler.mediaItem.listen((item) {
+      if (mounted) setState(() => _mediaItem = item);
     });
     audioHandler.playingStream.listen((v) {
       if (mounted) setState(() => _playing = v);
@@ -94,6 +108,7 @@ class _AudioScreenState extends State<AudioScreen> {
   void dispose() {
     _sub?.cancel();
     _detailsSub?.cancel();
+    _mediaSub?.cancel();
     super.dispose();
   }
 
@@ -209,6 +224,14 @@ class _AudioScreenState extends State<AudioScreen> {
     await AppPrefs.setLastReciter(key);
     if (_moshaf != null) await AppPrefs.setLastMoshaf(_moshaf!.id);
     await _refreshDownloads();
+  }
+
+  DownloadItem? _downloadFor(int surah) {
+    final m = _moshaf;
+    if (m == null) return null;
+    return _downloads
+        .where((d) => d.moshafId == m.id && d.surahNumber == surah)
+        .firstOrNull;
   }
 
   bool _isDownloaded(int surah) {
@@ -379,24 +402,36 @@ class _AudioScreenState extends State<AudioScreen> {
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
+              SizedBox(
+                height: 56,
                 child: FilledButton.icon(
                   onPressed: _downloadAll,
                   icon: const Icon(Icons.download_for_offline_outlined),
-                  label: const Text('تحميل المصحف كاملًا'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const DownloadsPage(),
+                  label: const Text(
+                    'تحميل المصحف كاملًا',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                icon: const Icon(Icons.storage_outlined),
-                label: Text('التحميلات ($done)'),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: SizedBox(
+                  height: 48,
+                  child: TextButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DownloadsPage(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.storage_outlined),
+                    label: Text('التحميلات ($done)'),
+                  ),
+                ),
               ),
             ],
           ),
@@ -407,42 +442,80 @@ class _AudioScreenState extends State<AudioScreen> {
           child: m == null
               ? const EmptyView('لا توجد رواية حفص لهذا القارئ في المصدر.')
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 120),
+                  // مساحة كافية أسفل القائمة حتى لا يغطّي المشغّل المصغّر آخر سورة.
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 180),
                   itemCount: m.surahList.length,
                   itemBuilder: (context, i) {
                     final n = m.surahList[i];
                     final downloaded = _isDownloaded(n);
+                    final item = _downloadFor(n);
+                    final active = _downloadingSurah.contains(n);
+                    final failed =
+                        !downloaded &&
+                        !active &&
+                        item?.status == DownloadStatus.failed;
+                    Widget? leading;
+                    Widget trailing;
+                    if (downloaded) {
+                      leading = Icon(
+                        Icons.check_circle,
+                        color: Theme.of(context).colorScheme.primary,
+                      );
+                      trailing = Semantics(
+                        label: '✓ محمّلة',
+                        child: const Icon(Icons.check_circle),
+                      );
+                    } else if (active ||
+                        item?.status == DownloadStatus.downloading) {
+                      leading = const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      );
+                      trailing = const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      );
+                    } else if (failed) {
+                      leading = Icon(
+                        Icons.warning_amber_rounded,
+                        color: Theme.of(context).colorScheme.error,
+                      );
+                      trailing = ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 104),
+                        child: SizedBox(
+                          height: 48,
+                          child: TextButton.icon(
+                            onPressed: () => _downloadOneSurah(n),
+                            icon: const Icon(Icons.refresh, size: 18),
+                            label: Text(
+                              NoorL10n.of(context).surahRetry,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      );
+                    } else {
+                      leading = const Icon(Icons.cloud_outlined);
+                      trailing = IconButton(
+                        tooltip: 'تحميل ${surahNameAr(n)}',
+                        icon: const Icon(Icons.download_outlined),
+                        onPressed: () => _downloadOneSurah(n),
+                      );
+                    }
                     return Card(
                       child: ListTile(
                         minTileHeight: 60,
-                        leading: downloaded
-                            ? Icon(
-                                Icons.check_circle,
-                                color: Theme.of(context).colorScheme.primary,
-                              )
-                            : const Icon(Icons.cloud_outlined),
-                        title: Text(surahNameAr(n)),
+                        leading: leading,
+                        title: Text(
+                          surahNameAr(n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         onTap: () => _play(n),
-                        // زر تحميل فردي بضغطة واحدة + علامة ✓ خضراء عند الحفظ.
-                        trailing: downloaded
-                            ? Icon(
-                                Icons.check_circle,
-                                color: Theme.of(context).colorScheme.primary,
-                                semanticLabel: 'محمّلة',
-                              )
-                            : _downloadingSurah.contains(n)
-                            ? const SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : IconButton(
-                                tooltip: 'تحميل ${surahNameAr(n)}',
-                                icon: const Icon(Icons.download_outlined),
-                                onPressed: () => _downloadOneSurah(n),
-                              ),
+                        trailing: trailing,
                       ),
                     );
                   },
@@ -465,6 +538,36 @@ class _AudioScreenState extends State<AudioScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _mediaItem?.title ?? 'لم يُشغَّل شيء بعد',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      if (_mediaItem?.artist != null &&
+                          _mediaItem!.artist!.isNotEmpty)
+                        Text(
+                          _mediaItem!.artist!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${formatPlaybackTime(_position)} / ${_duration == null ? '--:--' : formatPlaybackTime(_duration!)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
             Slider(
               value: _duration == null || _duration!.inSeconds == 0
                   ? 0
@@ -620,6 +723,17 @@ class _DownloadsPageState extends State<DownloadsPage> {
     super.dispose();
   }
 
+  Future<void> _retryItem(DownloadItem item) async {
+    await downloadService.downloadSurah(
+      reciterKey: item.reciterKey,
+      reciterName: item.reciterName,
+      moshafId: item.moshafId,
+      surah: item.surahNumber,
+      url: item.url,
+    );
+    await _load();
+  }
+
   Future<void> _load() async {
     final items = await downloadService.database.downloads();
     final used = await downloadService.usedBytes();
@@ -662,6 +776,21 @@ class _DownloadsPageState extends State<DownloadsPage> {
           ),
           ..._items.map(
             (i) => ListTile(
+              leading: i.status == DownloadStatus.done
+                  ? const Icon(Icons.check_circle, semanticLabel: '✓')
+                  : i.status == DownloadStatus.failed
+                  ? Icon(
+                      Icons.warning_amber_rounded,
+                      color: Theme.of(context).colorScheme.error,
+                      semanticLabel: '⚠️',
+                    )
+                  : i.status == DownloadStatus.downloading
+                  ? const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.cloud_outlined),
               title: Text(
                 '${i.reciterName} — ${surahNameAr(i.surahNumber)}',
                 maxLines: 1,
@@ -683,17 +812,42 @@ class _DownloadsPageState extends State<DownloadsPage> {
               onTap: _developerMode && i.status == DownloadStatus.failed
                   ? () => _showDiagnostics(i)
                   : null,
-              trailing: PopupMenuButton<String>(
-                onSelected: (action) async {
-                  if (action == 'pause') await downloadService.pause(i.id);
-                  if (action == 'resume') await downloadService.resume(i.id);
-                  if (action == 'cancel') await downloadService.cancel(i.id);
-                  await _load();
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'pause', child: Text('إيقاف مؤقت')),
-                  PopupMenuItem(value: 'resume', child: Text('استئناف')),
-                  PopupMenuItem(value: 'cancel', child: Text('إلغاء وحذف')),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (i.status == DownloadStatus.failed)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 104),
+                      child: SizedBox(
+                        height: 48,
+                        child: TextButton.icon(
+                          onPressed: () => _retryItem(i),
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: Text(
+                            NoorL10n.of(context).surahRetry,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ),
+                  PopupMenuButton<String>(
+                    onSelected: (action) async {
+                      if (action == 'pause') await downloadService.pause(i.id);
+                      if (action == 'resume') {
+                        await downloadService.resume(i.id);
+                      }
+                      if (action == 'cancel') {
+                        await downloadService.cancel(i.id);
+                      }
+                      await _load();
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'pause', child: Text('إيقاف مؤقت')),
+                      PopupMenuItem(value: 'resume', child: Text('استئناف')),
+                      PopupMenuItem(value: 'cancel', child: Text('إلغاء وحذف')),
+                    ],
+                  ),
                 ],
               ),
             ),
