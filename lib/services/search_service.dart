@@ -3,6 +3,7 @@ import '../core/arabic.dart';
 import '../core/constants.dart';
 import '../core/db.dart';
 import '../core/models.dart';
+import '../core/surah_names.dart';
 import 'ai_service.dart';
 
 class SearchResults {
@@ -34,7 +35,8 @@ class SearchService {
   Future<Map<int, String>> _names() async {
     final cached = _surahNames;
     if (cached != null) return cached;
-    final map = {for (final s in await _db.surahs()) s.number: s.name};
+    // الأسماء من الكتالوج المولّد من مصدر المصحف، فتظهر حتى لو فشلت المزامنة.
+    final map = {for (final m in kSurahCatalog) m.number: m.name};
     _surahNames = map;
     return map;
   }
@@ -53,7 +55,7 @@ class SearchService {
       ayahs.add(
         SearchHit(
           kind: SearchKind.ayah,
-          title: names[a.surahNumber] ?? 'سورة ${a.surahNumber}',
+          title: names[a.surahNumber] ?? surahNameAr(a.surahNumber),
           snippet: a.text,
           reference: 'الآية ${a.numberInSurah} — صفحة ${a.page}',
           surahNumber: a.surahNumber,
@@ -90,7 +92,7 @@ class SearchService {
           SearchHit(
             kind: SearchKind.surah,
             title: entry.value,
-            snippet: 'سورة رقم ${entry.key}',
+            snippet: 'عدد آياتها ${surahAyahCount(entry.key)}',
             reference: 'سورة',
             surahNumber: entry.key,
           ),
@@ -120,7 +122,7 @@ class SearchService {
         hits.add(
           SearchHit(
             kind: SearchKind.ayah,
-            title: names[s] ?? 'سورة $s',
+            title: names[s] ?? surahNameAr(s),
             snippet: ayah.text,
             reference: 'الآية $a',
             surahNumber: s,

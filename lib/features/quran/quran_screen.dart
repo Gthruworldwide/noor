@@ -5,8 +5,21 @@ import '../../core/di.dart';
 import '../../core/failures.dart';
 import '../../core/models.dart';
 import '../../core/prefs.dart';
+import '../../core/surah_names.dart';
 import '../../core/theme/noor_theme.dart';
 import '../../widgets/common.dart';
+
+/// أسماء وعدد آيات الكتالوج متاحة من الأصل حتى لو فشلت مزامنة نص المصحف.
+List<Surah> catalogSurahs() => [
+  for (final m in kSurahCatalog)
+    Surah(
+      number: m.number,
+      name: m.name,
+      englishName: '',
+      ayahCount: m.ayahCount,
+      revelationType: m.revelationType,
+    ),
+];
 
 class QuranScreen extends StatefulWidget {
   const QuranScreen({super.key});
@@ -51,6 +64,8 @@ class _QuranScreenState extends State<QuranScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        // لا نفقد قائمة السور عند فشل الشبكة: الأسماء من الكتالوج المحلي.
+        _surahs = catalogSurahs();
         _loading = false;
         _error = e is AppFailure ? e : const ServerFailure();
       });
@@ -70,12 +85,39 @@ class _QuranScreenState extends State<QuranScreen> {
     if (_loading) {
       return LoadingView('جارٍ تجهيز المصحف… ${(_progress * 100).toInt()}%');
     }
-    if (_error != null) {
-      return ErrorView(failure: _error!, onRetry: _load);
-    }
-
     return Column(
       children: [
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Card(
+              color: Theme.of(context).colorScheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'تعذّر تحديث نص المصحف. أسماء السور متاحة محليًا.',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton.icon(
+                        onPressed: _load,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('إعادة المحاولة'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (_last != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -85,7 +127,7 @@ class _QuranScreenState extends State<QuranScreen> {
                 onPressed: () => _open(_last!.surah, ayah: _last!.ayah),
                 icon: const Icon(Icons.bookmark_outlined),
                 label: Text(
-                  'متابعة القراءة — سورة ${_last!.surah}, الآية ${_last!.ayah}',
+                  'متابعة القراءة — ${surahNameAr(_last!.surah)}, الآية ${_last!.ayah}',
                 ),
               ),
             ),
@@ -100,7 +142,10 @@ class _QuranScreenState extends State<QuranScreen> {
                 child: ListTile(
                   minTileHeight: 66,
                   leading: CircleAvatar(child: Text('${s.number}')),
-                  title: Text(s.name, style: const TextStyle(fontSize: 18)),
+                  title: Text(
+                    surahNameAr(s.number),
+                    style: const TextStyle(fontSize: 18),
+                  ),
                   subtitle: Text('${s.ayahCount} آية · ${s.revelationType}'),
                   onTap: () => _open(s.number),
                 ),
@@ -149,13 +194,9 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
 
   Future<void> _load() async {
     final size = await AppPrefs.quranFontSize();
-    final all = await quranService.surahs();
-    final name =
-        all
-            .where((s) => s.number == widget.surahNumber)
-            .map((s) => s.name)
-            .firstOrNull ??
-        'سورة ${widget.surahNumber}';
+    await quranService.surahs();
+    // اسم موحّد من جدول الـ114؛ المصدر يُخزَّن لكن العرض موحّد.
+    final name = surahNameAr(widget.surahNumber);
     final ayahs = await quranService.ayahs(widget.surahNumber);
     if (!mounted) return;
     setState(() {

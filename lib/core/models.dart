@@ -22,7 +22,12 @@ class Surah {
     number: (j['number'] as num).toInt(),
     name: j['name'] as String? ?? '',
     englishName: j['englishName'] as String? ?? '',
-    ayahCount: (j['numberOfAyahs'] as num?)?.toInt() ?? 0,
+    // بعض ردود المصدر تُرسل الآيات داخل `ayahs` دون حقل numberOfAyahs.
+    // نشتق العدد من نفس الرد الخام دون تخمين أو تعديل للنص.
+    ayahCount:
+        (j['numberOfAyahs'] as num?)?.toInt() ??
+        (j['ayahs'] as List<dynamic>?)?.length ??
+        0,
     revelationType: j['revelationType'] as String? ?? '',
   );
 

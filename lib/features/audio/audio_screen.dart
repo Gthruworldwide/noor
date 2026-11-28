@@ -578,7 +578,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'تشخيص سورة ${item.surahNumber}',
+                'تشخيص ${surahNameAr(item.surahNumber)}',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
@@ -662,7 +662,11 @@ class _DownloadsPageState extends State<DownloadsPage> {
           ),
           ..._items.map(
             (i) => ListTile(
-              title: Text('${i.reciterName} — سورة ${i.surahNumber}'),
+              title: Text(
+                '${i.reciterName} — ${surahNameAr(i.surahNumber)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
