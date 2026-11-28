@@ -178,6 +178,17 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - risky: per-screen 200% font scaling, contrast measurement and a device frame-rate run are still pending; the golden images are widget-render snapshots, not pixel-perfect art approval.
 - next: stage C — zenithal sky dome, Arabic horizon directions, non-overlapping labels, time scrubber and object bottom sheet.
 
+### Cinematic astronomy redesign — Stage C (sky dome)
+
+- done: replaced the flat map with a zenithal dome painted by `SkyMapPainter`: horizon ring, altitude rings, central zenith mark, Arabic north/east/south/west labels, and engine altitude/azimuth points; below-horizon objects are omitted from the visible dome instead of being drawn outside it.
+- done: object names are laid out by `layoutSkyDomeLabels`, which shifts overlapping labels vertically inside the canvas and draws a leader line back to the marker; the same layout is covered by a non-overlap unit test.
+- done: a ±6 h / 15-min slider and an «الآن» button recalculate positions through the injected `positionsAt` callback (wired in «سماء اليوم» to the existing `SkyCalculator`); screens without a callback show the fixed snapshot and disable misleading scrubbing.
+- done: tapping the canvas or a 48dp object alternative opens a bottom sheet with RA/Dec, altitude/azimuth, distance when present, conservative observing conditions, source and time; all canvas drawings carry semantics and sit in `RepaintBoundary`.
+- done: `test/astronomy/sky_dome_test.dart` covers label separation, RTL, 48dp targets, slider callback/time label, bottom-sheet coordinates, and painter/direction source checks.
+- verified: full `/verify` (`flutter pub get`, `dart format .` 3 files changed, `flutter analyze` No issues found!, `flutter test` **191/191**) on Flutter 3.50.1 / Dart 3.14.0; the existing exact-string widget tests stayed green.
+- risky: 200% font scaling and a device frame-rate measurement are still pending; the equirectatorial fallback remains for snapshots without coordinates.
+- next: stage D — vertical event timeline, typed markers, countdown and observing conditions.
+
 ### Remaining milestones
 
 - [x] Final gates for the numerics milestone: `/verify` (`dart format .`, `flutter analyze` No issues found!, full `flutter test` **164/164**), Worker `npm test` (**11/11**) and `npm run typecheck`, `npx wrangler deploy --dry-run` and `git diff --check` all passed. An APK debug build was verified in an earlier milestone; no new native build was requested here. No push or deploy was performed.

@@ -568,11 +568,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         subtitle:
                             '${SkyNumerals.format(visible.length)} من ${SkyNumerals.format(snapshot.positions.length)} فوق الأفق',
                       ),
-                      RepaintBoundary(
-                        child: SkyMap(
-                          positions: snapshot.positions,
-                          sunAltitudeDeg: sun,
-                        ),
+                      SkyMap(
+                        positions: snapshot.positions,
+                        sunAltitudeDeg: sun,
+                        observingAtLocal: snapshot.calculatedAtUtc.toLocal(),
+                        positionsAt: (atLocal) =>
+                            widget.repository.calculator.positionsAt(
+                              atLocal: atLocal,
+                              latitude: widget.location.latitude,
+                              longitude: widget.location.longitude,
+                            ),
                       ),
                     ],
                   ),
