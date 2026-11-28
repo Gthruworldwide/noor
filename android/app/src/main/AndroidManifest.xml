@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <!-- background_downloader يطلب UIDT عند TransferHint.userInitiated (priority 0).
+         بدون هذه الأذونة يعود إلى مهمة WorkManager expedited بحد زمني دقيقتين،
+         فتنقطع السور الطويلة ويُبلَّغ عن فشلها رغم صحة الرابط. -->
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application

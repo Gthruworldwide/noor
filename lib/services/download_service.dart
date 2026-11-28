@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart';
@@ -7,6 +8,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../core/api.dart';
 import '../core/constants.dart';
 import '../core/db.dart';
+import '../core/download_diagnostics.dart';
 import '../core/failures.dart';
 import '../core/models.dart';
 import '../core/prefs.dart';
@@ -41,6 +43,51 @@ class DownloadService {
   /// تحديثات التقدّم/Built-in notifications.
   final StreamController<DownloadItem> changes =
       StreamController<DownloadItem>.broadcast();
+
+  /// تشخيص مفصّل لكل حالة مهمة، محفوظ محليًا ولا يُرسل لأي جهة.
+  Future<void> recordDiagnostic({
+    required String taskId,
+    required String status,
+    required String url,
+    String? exceptionType,
+    int? httpCode,
+    String? location,
+    required String detail,
+  }) async {
+    final value = DownloadDiagnostic(
+      taskId: taskId,
+      at: DateTime.now(),
+      status: status,
+      exceptionType: exceptionType,
+      httpCode: httpCode,
+      url: url,
+      location: location,
+      detail: detail,
+    );
+    developer.log(value.display, name: 'NoorDownloads', level: 1000);
+    try {
+      await _db.saveDownloadDiagnostic(value);
+    } catch (_) {
+      // التشخيص لا يجب أن يوقف التحميل نفسه.
+    }
+  }
+
+  Future<List<DownloadDiagnostic>> diagnosticsFor([String? taskId]) =>
+      _db.downloadDiagnostics(taskId: taskId);
+
+  Future<void> clearDiagnostics() => _db.clearDownloadDiagnostics();
+
+  Future<void> _recordFailureProbe(DownloadItem item, String status) async {
+    final probe = await probeDownloadUrl(item.url);
+    await recordDiagnostic(
+      taskId: item.id,
+      status: 'probe-$status',
+      url: item.url,
+      httpCode: probe.headStatus ?? probe.getStatus,
+      location: probe.location,
+      detail: probe.toString(),
+    );
+  }
 
   Future<void> init() async {
     if (_started) return;
@@ -171,6 +218,23 @@ class DownloadService {
 
     transfer.statusNotifier.addListener(() {
       final status = transfer.statusNotifier.value;
+      final exception = transfer.exception;
+      final httpCode = exception is TaskHttpException
+          ? exception.httpResponseCode
+          : null;
+      unawaited(
+        recordDiagnostic(
+          taskId: item.id,
+          status: status.name,
+          url: item.url,
+          exceptionType: exception?.exceptionType,
+          httpCode: httpCode,
+          detail: exception?.description ?? '',
+        ),
+      );
+      if (status.isFinalState && status != TaskStatus.complete) {
+        unawaited(_recordFailureProbe(item, status.name));
+      }
       if (status == TaskStatus.paused) {
         final updated = item..status = DownloadStatus.paused;
         _persistAndNotify(updated);
@@ -215,6 +279,16 @@ class DownloadService {
         ..error = null;
       _persistAndNotify(done);
     } catch (e) {
+      await recordDiagnostic(
+        taskId: item.id,
+        status: 'verify',
+        url: item.url,
+        exceptionType: e is TaskException
+            ? e.exceptionType
+            : e.runtimeType.toString(),
+        httpCode: e is TaskHttpException ? e.httpResponseCode : null,
+        detail: e.toString(),
+      );
       final failed = item
         ..status = DownloadStatus.failed
         ..error = 'تعذّر التحميل: $e';

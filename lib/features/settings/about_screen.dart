@@ -5,9 +5,10 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants.dart';
+import '../../core/prefs.dart';
 import 'sources_screen.dart';
 
-class AboutScreen extends StatelessWidget {
+class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
 
   /// يختار ملف اللوجو الأفقي الجاهز من حزمة الهوية حسب سطوع الثيم.
@@ -17,9 +18,41 @@ class AboutScreen extends StatelessWidget {
       : 'assets/brand/logo/noor_logo_horizontal_light.png';
 
   @override
+  State<AboutScreen> createState() => _AboutScreenState();
+}
+
+class _AboutScreenState extends State<AboutScreen> {
+  int _versionTaps = 0;
+  bool _developerMode = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppPrefs.developerMode().then((enabled) {
+      if (!mounted) return;
+      setState(() => _developerMode = enabled);
+    });
+  }
+
+  Future<void> _onVersionTap() async {
+    _versionTaps++;
+    if (_versionTaps < 7) return;
+    _versionTaps = 0;
+    final next = !_developerMode;
+    await AppPrefs.setDeveloperMode(next);
+    if (!mounted) return;
+    setState(() => _developerMode = next);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(next ? 'تم تفعيل وضع المطوّر' : 'تم إيقاف وضع المطوّر'),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final logo = logoAsset(Theme.of(context).brightness);
+    final logo = AboutScreen.logoAsset(Theme.of(context).brightness);
 
     return Scaffold(
       appBar: AppBar(title: const Text('عن التطبيق')),
@@ -35,7 +68,21 @@ class AboutScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Text('نور 1.0.0', style: Theme.of(context).textTheme.titleLarge),
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              onTap: _onVersionTap,
+              child: Text('نور 1.0.0', style: Theme.of(context).textTheme.titleLarge),
+            ),
+          ),
+          if (_developerMode)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'وضع المطوّر مفعّل',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           const SizedBox(height: 8),
           const Text(
             'تطبيق عربي للمواقيت والمصحف والاستماع والأحاديث، مع ميزات فلكية '

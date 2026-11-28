@@ -466,13 +466,67 @@ class DownloadsPage extends StatefulWidget {
 class _DownloadsPageState extends State<DownloadsPage> {
   List<DownloadItem> _items = [];
   int _used = 0;
+  bool _developerMode = false;
   StreamSubscription<DownloadItem>? _sub;
 
   @override
   void initState() {
     super.initState();
+    AppPrefs.developerMode().then((enabled) {
+      if (!mounted) return;
+      setState(() => _developerMode = enabled);
+    });
     _sub = downloadService.changes.stream.listen((_) => _load());
     _load();
+  }
+
+  Future<void> _showDiagnostics(DownloadItem item) async {
+    final rows = await downloadService.diagnosticsFor(item.id);
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'تشخيص سورة ${item.surahNumber}',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: rows.isEmpty
+                    ? const Text('لا يوجد سجل لهذه المهمة.')
+                    : ListView.builder(
+                        itemCount: rows.length,
+                        itemBuilder: (context, index) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            rows[index].display,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () {
+                    unawaited(downloadService.clearDiagnostics());
+                    Navigator.pop(context);
+                  },
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('مسح السجل'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -524,7 +578,22 @@ class _DownloadsPageState extends State<DownloadsPage> {
           ..._items.map(
             (i) => ListTile(
               title: Text('${i.reciterName} — سورة ${i.surahNumber}'),
-              subtitle: LinearProgressIndicator(value: i.progress),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LinearProgressIndicator(value: i.progress),
+                  if (i.error != null && i.error!.isNotEmpty)
+                    Text(
+                      i.error!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                ],
+              ),
+              onTap: _developerMode && i.status == DownloadStatus.failed
+                  ? () => _showDiagnostics(i)
+                  : null,
               trailing: PopupMenuButton<String>(
                 onSelected: (action) async {
                   if (action == 'pause') await downloadService.pause(i.id);

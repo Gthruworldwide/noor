@@ -27,6 +27,7 @@ class AppPrefs {
   static const _prayerOffsets = 'prayer_offsets';
   static const _astroNotifyPrefix = 'astro_notify_';
   static const _astronomyArabicDigits = 'astronomy_arabic_digits';
+  static const _developerMode = 'developer_mode';
 
   /// إشعارات الفلك اختيارية وافتراضها مغلق؛ لا تُطلب أذونات إشعارات جديدة هنا.
   static const List<String> astroNotificationCategories = [
@@ -168,4 +169,11 @@ class AppPrefs {
       (await instance).getBool(_astronomyArabicDigits) ?? true;
   static Future<void> setAstronomyArabicDigits(bool value) async =>
       (await instance).setBool(_astronomyArabicDigits, value);
+
+  /// وضع المطوّر يُفعّل بسبع ضغطات على رقم الإصدار في «عن التطبيق».
+  /// لا يغيّر أي سلوك للمستخدم العادي، ويسمح بعرض سجل التنزيل المفصّل.
+  static Future<bool> developerMode() async =>
+      (await instance).getBool(_developerMode) ?? false;
+  static Future<void> setDeveloperMode(bool value) async =>
+      (await instance).setBool(_developerMode, value);
 }

@@ -2,6 +2,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'arabic.dart';
+import 'download_diagnostics.dart';
 import 'models.dart';
 
 /// قاعدة بيانات محلية واحدة لكل شيء: القرآن، الأحاديث، التحميلات، والإعدادات الخفيفة.
@@ -18,9 +19,10 @@ class AppDatabase {
     final dir = await getApplicationDocumentsDirectory();
     final opened = await openDatabase(
       '${dir.path}/noor.db',
-      version: 1,
+      version: 2,
       onConfigure: (d) async => d.execute('PRAGMA foreign_keys = ON'),
       onCreate: _create,
+      onUpgrade: _upgrade,
     );
     _db = opened;
     return opened;
@@ -101,6 +103,27 @@ class AppDatabase {
     ''');
     b.execute('CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT)');
     await b.commit(noResult: true);
+    await _createDiagnostics(d);
+  }
+
+  Future<void> _upgrade(Database d, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) await _createDiagnostics(d);
+  }
+
+  Future<void> _createDiagnostics(Database d) async {
+    await d.execute('''
+      CREATE TABLE IF NOT EXISTS download_diagnostics (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id TEXT NOT NULL,
+        at_ms INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        exception_type TEXT,
+        http_code INTEGER,
+        url TEXT NOT NULL,
+        location TEXT,
+        detail TEXT NOT NULL
+      )
+    ''');
   }
 
   // ---------- kv ----------
@@ -323,6 +346,29 @@ class AppDatabase {
       where: 'reciter_key = ? AND moshaf_id = ?',
       whereArgs: [reciterKey, moshafId],
     );
+  }
+
+  /// السجل التشخيصي يبقى بعد حذف مهمة لأنه لا يحتوي بيانات شخصية.
+  Future<void> saveDownloadDiagnostic(DownloadDiagnostic value) async {
+    await (await db).insert('download_diagnostics', value.toMap());
+  }
+
+  Future<List<DownloadDiagnostic>> downloadDiagnostics({
+    String? taskId,
+    int limit = 200,
+  }) async {
+    final rows = await (await db).query(
+      'download_diagnostics',
+      where: taskId == null ? null : 'task_id = ?',
+      whereArgs: taskId == null ? null : [taskId],
+      orderBy: 'at_ms DESC, id DESC',
+      limit: limit,
+    );
+    return rows.map(DownloadDiagnostic.fromMap).toList();
+  }
+
+  Future<void> clearDownloadDiagnostics() async {
+    await (await db).delete('download_diagnostics');
   }
 
   // ---------- المفضلة ----------
