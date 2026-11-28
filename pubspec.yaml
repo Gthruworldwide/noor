@@ -27,6 +27,9 @@ dependencies:
   just_audio: 0.10.6
   # Flutter 3.50 فصل Material UI إلى حزمة مستقلة رسمية.
   material_ui: ^1.11.1
+  # Pure-Dart support package (calendar, IAU bounds, aspects, Sirius criteria).
+  noor_sky:
+    path: packages/noor_sky
   path_provider: 2.1.6
   permission_handler: 13.0.2
   share_plus: 13.3.1
@@ -40,6 +43,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  lints: ^6.0.0
 
 flutter:
   uses-material-design: true
