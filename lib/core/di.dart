@@ -77,7 +77,8 @@ final DownloadService downloadService = DownloadService(api: api, db: database);
 
 NoorAudioHandler audioHandler = SilentAudioHandler();
 
-/// يُستدعى مرة واحدة قبل runApp. كل خطوة اختيارية ومحمية حتى لا يتوقف الإقلاع.
+/// يُستدعى بعد رسم الإطار الأول، في الخلفية. كل خطوة اختيارية ومحمية
+/// حتى لا يؤخر أو يوقف عرض الواجهة.
 Future<void> initServices() async {
   await _safeInit('audio', () async {
     audioHandler = await initAudioHandler();
