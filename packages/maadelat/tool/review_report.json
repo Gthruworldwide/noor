@@ -1,0 +1,11 @@
+[
+  {
+    "id": "astronomy.kepler_series_approx",
+    "status": "verified",
+    "maxFitError": 0.003030596812336528,
+    "maxHoldoutError": 0.0034810223362919945,
+    "maxMeasuredError": 0.0034810223362919945,
+    "referenceCases": 1520,
+    "reason": "Holdout+fit maximum 0.0034810223362919945 rad <= declared 0.005 rad."
+  }
+]

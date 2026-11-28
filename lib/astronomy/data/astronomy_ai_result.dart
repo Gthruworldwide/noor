@@ -11,6 +11,10 @@ import 'astronomy_ai_sanitizer.dart';
 
 const int kMaxAstronomyToolRows = 8;
 
+/// Accepted Worker tools: the 15 base tools plus only the verified formula
+/// tools in `packages/maadelat/formulas.json`. Experimental proposals are never
+/// sent to the app or offered to the model; a test compares this set with the
+/// generated catalogue so drift cannot pass silently.
 const Set<String> kAstronomyToolNames = <String>{
   'body_position',
   'angular_separation',
@@ -27,6 +31,16 @@ const Set<String> kAstronomyToolNames = <String>{
   'illumination_and_magnitude',
   'constellation_of',
   'lookup_reference',
+  'formula_astronomy_angular_separation',
+  'formula_astronomy_kepler_eccentric_anomaly',
+  'formula_astronomy_kepler_series_approx',
+  'formula_astronomy_longitude_aspect',
+  'formula_astronomy_parabolic_peak',
+  'formula_astronomy_synodic_period',
+  'formula_egypt_civil_from_jd',
+  'formula_egypt_jd_from_civil',
+  'formula_islamic_kaaba_distance',
+  'formula_islamic_qibla_bearing',
 };
 
 Map<String, dynamic> _strictMap(Object? value, String label) {
@@ -51,6 +65,7 @@ class AstronomyReferenceMeta {
     required this.title,
     required this.source,
     this.url,
+    this.errorMargin,
   });
 
   final String topic;
@@ -58,16 +73,24 @@ class AstronomyReferenceMeta {
   final String source;
   final String? url;
 
+  /// Explicit displayed margin for empirical models, e.g. `±2 day`.
+  final String? errorMargin;
+
   factory AstronomyReferenceMeta.fromJson(Map<String, dynamic> json) {
     final rawUrl = json['url'];
     if (rawUrl != null && rawUrl is! String) throw const ParseFailure();
     final url = rawUrl as String?;
     if (url != null && !url.startsWith('https://')) throw const ParseFailure();
+    final rawMargin = json['errorMargin'];
+    if (rawMargin != null && rawMargin is! String) throw const ParseFailure();
+    final margin = rawMargin as String?;
+    if (margin != null && margin.trim().isEmpty) throw const ParseFailure();
     return AstronomyReferenceMeta(
       topic: _string(json, 'topic'),
       title: _string(json, 'title'),
       source: _string(json, 'source'),
       url: url,
+      errorMargin: margin,
     );
   }
 }
@@ -111,6 +134,7 @@ class AstronomyToolRow {
       'title': reference.title,
       'source': reference.source,
       if (reference.url != null) 'url': reference.url,
+      if (reference.errorMargin != null) 'errorMargin': reference.errorMargin,
     },
   };
 }

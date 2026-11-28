@@ -91,6 +91,8 @@ class _AstronomyAskScreenState extends State<AstronomyAskScreen> {
             Text('المصدر: ${row.reference.source} — ${row.reference.url}')
           else
             Text('المصدر: ${row.reference.source}'),
+          if (row.reference.errorMargin != null)
+            Text('هامش الخطأ: ${row.reference.errorMargin}'),
           const SizedBox(height: 8),
           const Text(
             'المعاملات',

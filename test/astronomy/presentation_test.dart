@@ -245,7 +245,7 @@ void main() {
       expect(find.text('الفلك المصري القديم'), findsOneWidget);
       expect(find.text('التقويم القبطي — حساب محلي'), findsOneWidget);
       expect(find.textContaining('→ القبطي'), findsOneWidget);
-      expect(find.textContaining('1460'), findsOneWidget);
+      expect(find.textContaining('1461'), findsOneWidget);
       expect(
         find.text('الشعرى اليمانية (سوبدت) والطلوع الفجري'),
         findsOneWidget,

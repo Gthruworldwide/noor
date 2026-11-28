@@ -1,0 +1,29 @@
+name: maadelat
+description: >-
+  Pure-Dart formula registry with deterministic astronomy, ancient Egyptian
+  civil calendar and qibla geometry helpers, documented by published sources.
+version: 0.1.0
+# TODO(repository): add the verified public repository and issue tracker URLs
+# supplied by the project owner before any pub.dev submission.
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  # Public Meeus modules only. Imports are always package:astronomia/<module>.dart.
+  # Verification resolves 1.1.1; compatible 1.x versions are allowed for pub.dev.
+  astronomia: ^1.1.1
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6
+
+executables:
+  export: export
+  review_proposals: review_proposals
+
+topics:
+  - astronomy
+  - islamic
+  - egypt
+  - formulas
+  - qibla

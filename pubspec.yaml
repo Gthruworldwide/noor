@@ -27,9 +27,11 @@ dependencies:
   just_audio: 0.10.6
   # Flutter 3.50 فصل Material UI إلى حزمة مستقلة رسمية.
   material_ui: ^1.11.1
-  # Pure-Dart support package (calendar, IAU bounds, aspects, Sirius criteria).
-  noor_sky:
-    path: packages/noor_sky
+  # Pure-Dart Coptic conversion (app only); astronomy helpers live in maadelat.
+  kiahk: ^0.1.6
+  # Unified formula catalogue: astronomy, ancient-Egypt models and qibla helpers.
+  maadelat:
+    path: packages/maadelat
   path_provider: 2.1.6
   permission_handler: 13.0.2
   share_plus: 13.3.1

@@ -9,7 +9,7 @@ void main() {
       final pairs = <MapEntry<DateTime, String>>[
         MapEntry(DateTime.utc(2025, 9, 11), '1742-1-1'),
         MapEntry(DateTime.utc(2026, 9, 11), '1743-1-1'),
-        MapEntry(DateTime.utc(2027, 9, 11), '1744-1-1'),
+        MapEntry(DateTime.utc(2027, 9, 12), '1744-1-1'),
         MapEntry(DateTime.utc(2028, 9, 11), '1745-1-1'),
       ];
       for (final pair in pairs) {
@@ -21,18 +21,20 @@ void main() {
     });
 
     test('leap years have six epagomenal days; common years have five', () {
-      expect(isCopticLeapYear(1744), isTrue);
-      expect(isCopticLeapYear(1743), isFalse);
-      final epagomenal = copticFromGregorian(DateTime.utc(2028, 9, 10));
-      expect(epagomenal.toString(), '1744-13-6');
+      // kiahk follows the documented Julian-style rule: the leap day belongs
+      // to the Coptic year before the Julian leap year.
+      expect(isCopticLeapYear(1743), isTrue);
+      expect(isCopticLeapYear(1744), isFalse);
+      final epagomenal = copticFromGregorian(DateTime.utc(2027, 9, 11));
+      expect(epagomenal.toString(), '1743-13-6');
       expect(epagomenal.seasonAr, 'الأيام النسيئة');
       expect(
-        gregorianFromCoptic(CopticDate(year: 1744, month: 13, day: 6)),
-        DateTime.utc(2028, 9, 10),
+        gregorianFromCoptic(CopticDate(year: 1743, month: 13, day: 6)),
+        DateTime.utc(2027, 9, 11),
       );
       expect(
-        () => gregorianFromCoptic(CopticDate(year: 1743, month: 13, day: 6)),
-        throwsArgumentError,
+        () => gregorianFromCoptic(CopticDate(year: 1744, month: 13, day: 6)),
+        throwsA(isA<Exception>()),
       );
     });
 
@@ -45,9 +47,13 @@ void main() {
       }
     });
 
-    test('Sothic cycle progress stays in [0, 1) and wraps at 1460 years', () {
-      expect(sothicCycleProgress(1460), 0);
-      expect(sothicCycleProgress(1744), closeTo((1744 % 1460) / 1460, 1e-12));
+    test('Sothic cycle progress stays in [0, 1) and wraps at 1461 years', () {
+      expect(sothicCycleYears, 1461);
+      expect(sothicCycleProgress(1), 0);
+      expect(
+        sothicCycleProgress(1744),
+        closeTo(((1744 - 1) % 1461) / 1461, 1e-12),
+      );
       expect(sothicCycleProgress(2919), lessThan(1));
     });
   });

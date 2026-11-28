@@ -3,9 +3,10 @@
 /// Screens, domain/data code and tests call only the static methods and the
 /// model types exported here. Meeus series come from the pinned public
 /// `astronomia 1.1.1` modules (`package:astronomia/<module>.dart`, never
-/// `src/`); calendar, IAU-boundary, Sirius-criterion and aspect-search support
-/// comes from the local pure-Dart `noor_sky` package. No method performs I/O,
-/// reads the clock, calls a network service or returns interpretive text.
+/// `src/`); IAU-boundary, Sirius-criterion, Sothic and aspect-search support
+/// comes from the pure-Dart `maadelat` package. Coptic conversion is delegated
+/// to `kiahk` by `coptic.dart`. No method performs I/O, reads the clock, calls
+/// a network service or returns interpretive text.
 ///
 /// Conventions: angles are degrees, longitudes passed in are positive east,
 /// positions are geocentric apparent referred to the true equinox of date, and
@@ -27,9 +28,10 @@ library;
 import 'dart:math' as math;
 
 import 'package:astronomia/angle.dart' as angle;
-import 'package:noor_sky/noor_sky.dart' as sky;
+import 'package:maadelat/maadelat.dart' as sky;
 
 import 'aspects.dart' as aspects;
+import 'coptic.dart' as coptic;
 import 'coordinates.dart' as coordinates;
 import 'moon.dart' as moon;
 import 'planets.dart' as planets;
@@ -41,12 +43,14 @@ import 'time.dart' as time;
 
 export 'models.dart';
 
-export 'package:noor_sky/noor_sky.dart'
+export 'coptic.dart'
+    show CopticDate, egyptianCivilFromGregorian, gregorianFromEgyptianCivil;
+
+export 'package:maadelat/maadelat.dart'
     show
         AspectFinding,
         AspectKind,
         ConstellationCatalog,
-        CopticDate,
         HeliacalCriterion,
         HeliacalEstimate,
         IauConstellationCatalog;
@@ -186,7 +190,7 @@ abstract final class SkyEngine {
   /// Searches conjunction, quadrature, opposition and greatest elongation on
   /// a local calendar date; [kinds] optionally narrows the result.
   ///
-  /// The detector lives in `noor_sky` (bisection/ternary search on injected
+  /// The detector lives in `maadelat` (bisection/ternary search on injected
   /// ephemeris providers). Orbs are fixed presentation windows, and the result
   /// contains no interpretation. Example:
   /// `SkyEngine.searchAspects(DateTime(2027, 3, 10))`.
@@ -275,7 +279,7 @@ abstract final class SkyEngine {
 
   // --------------------------------------------------------- constellations --
 
-  /// Embedded 88-constellation IAU catalog from `noor_sky`.
+  /// Embedded 88-constellation IAU catalog from `maadelat`.
   /// No zodiac signs and no astrological interpretation are available here.
   static sky.ConstellationCatalog iauCatalog() =>
       sky.ConstellationCatalog.standard();
@@ -297,20 +301,20 @@ abstract final class SkyEngine {
 
   // -------------------------------------------------------------- heritage ---
 
-  /// Gregorian → Coptic/Egyptian civil date (exact integer days, AD 284+).
-  static sky.CopticDate copticFromGregorian(DateTime date) =>
-      sky.copticFromGregorian(date);
+  /// Gregorian → Coptic/Egyptian civil date, delegated to `kiahk`.
+  static coptic.CopticDate copticFromGregorian(DateTime date) =>
+      coptic.copticFromGregorian(date);
 
   /// Coptic/Egyptian civil date → Gregorian at 0h UTC. Throws on invalid dates.
-  static DateTime gregorianFromCoptic(sky.CopticDate date) =>
-      sky.gregorianFromCoptic(date);
+  static DateTime gregorianFromCoptic(coptic.CopticDate date) =>
+      coptic.gregorianFromCoptic(date);
 
-  /// Traditional Sothic-cycle length in civil years (a historical label).
+  /// Conventional mean Sothic-cycle length in civil years (a disputed model).
   static int get sothicCycleYears => sky.sothicCycleYears;
 
-  /// Fractional position of a Coptic year in the documented Sothic cycle.
-  static double sothicCycleProgress(int copticYear) =>
-      sky.sothicCycleProgress(copticYear);
+  /// Fractional position of a civil year in `maadelat`'s documented cycle.
+  static double sothicCycleProgress(int civilYear) =>
+      sky.sothicCycleProgress(civilYear);
 
   /// Documented Sirius/Sopdet first-visibility estimate for the Nile valley.
   ///
@@ -322,10 +326,12 @@ abstract final class SkyEngine {
     required double latitudeDeg,
     double longitudeEastDeg = sky.cairoLongitudeEastDeg,
     sky.HeliacalCriterion criterion = sky.HeliacalCriterion.gautschyLowerEgypt,
+    double arcusVisionisDeg = 10,
   }) => sky.siriusHeliacalRising(
     year: year,
     latitudeDeg: latitudeDeg,
     longitudeEastDeg: longitudeEastDeg,
     criterion: criterion,
+    arcusVisionisDeg: arcusVisionisDeg,
   );
 }

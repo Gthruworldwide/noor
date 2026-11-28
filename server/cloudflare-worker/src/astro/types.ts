@@ -1,3 +1,5 @@
+import { FORMULA_TOOL_NAMES } from './formula_catalog';
+
 export const MIN_YEAR = 1900;
 export const MAX_YEAR = 2100;
 export const MAX_TOOL_CALLS = 8;
@@ -9,7 +11,7 @@ export const ALLOWED_BODIES = [
 
 export type BodyName = (typeof ALLOWED_BODIES)[number];
 
-export const TOOL_NAMES = [
+export const BASE_TOOL_NAMES = [
   'body_position',
   'angular_separation',
   'elongation',
@@ -27,7 +29,13 @@ export const TOOL_NAMES = [
   'lookup_reference',
 ] as const;
 
-export type ToolName = (typeof TOOL_NAMES)[number];
+/** Base tools plus every tool derived from `maadelat/formulas.json`. */
+export const TOOL_NAMES: readonly string[] = Object.freeze([
+  ...BASE_TOOL_NAMES,
+  ...FORMULA_TOOL_NAMES,
+]);
+
+export type ToolName = (typeof BASE_TOOL_NAMES)[number] | (typeof FORMULA_TOOL_NAMES)[number];
 
 export type ReferenceStore = Readonly<Record<string, string>>;
 
@@ -36,6 +44,10 @@ export interface ReferenceMeta {
   title: string;
   source: string;
   url?: string;
+  errorMargin?: string;
+  validityRange?: string;
+  method?: 'analytic' | 'numeric' | 'approximate';
+  kind?: 'math' | 'empirical';
 }
 
 export interface ToolCall {

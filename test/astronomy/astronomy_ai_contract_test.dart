@@ -2,6 +2,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -44,6 +45,35 @@ Map<String, dynamic> _response({
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('قائمة الأدوات المقبولة تغطي كل معادلة مولّدة في maadelat', () {
+    final catalog = File('packages/maadelat/formulas.json');
+    expect(
+      catalog.existsSync(),
+      isTrue,
+      reason: 'generated formula catalogue must be readable from the repo root',
+    );
+    final rows = jsonDecode(catalog.readAsStringSync()) as List<dynamic>;
+    final verified = rows
+        .map((row) => row as Map<String, dynamic>)
+        .where((row) => row['status'] == 'verified')
+        .map((row) => row['id'] as String)
+        .map((id) => 'formula_${id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}')
+        .toSet();
+    final experimental = rows
+        .map((row) => row as Map<String, dynamic>)
+        .where((row) => row['status'] == 'experimental')
+        .map((row) => row['id'] as String)
+        .map((id) => 'formula_${id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}')
+        .toSet();
+    expect(verified, hasLength(10));
+    expect(experimental, hasLength(3));
+    expect(kAstronomyToolNames, containsAll(verified));
+    for (final tool in experimental) {
+      expect(kAstronomyToolNames, isNot(contains(tool)));
+    }
+    expect(kAstronomyToolNames, hasLength(25));
+  });
 
   group('sanitizeAstronomyExplanation', () {
     test('يبقي الجمل المطابقة للأرقام والتواريخ ويحذف ما عداها', () {
@@ -160,6 +190,16 @@ void main() {
             AstronomyAiResult.fromJson(_response(explanation: '', rows: [row])),
         throwsA(isA<ParseFailure>()),
       );
+    });
+
+    test('يقرأ هامش الخطأ التجريبي من بيانات المرجع', () {
+      final row = _row(id: 'a', raw: const <String, dynamic>{});
+      (row['reference'] as Map<String, dynamic>)['errorMargin'] = '±2 day';
+      final result = AstronomyAiResult.fromJson(
+        _response(explanation: '', rows: [row]),
+      );
+      expect(result.rows.single.reference.errorMargin, '±2 day');
+      expect(result.rows.single.toJson()['reference']['errorMargin'], '±2 day');
     });
   });
 

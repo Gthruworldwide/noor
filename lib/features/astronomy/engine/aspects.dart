@@ -7,7 +7,7 @@
 /// separation; greatest elongation is a searched maximum of the true angular
 /// separation from the Sun.
 ///
-/// The root and maximum searches are supplied by the publishable `noor_sky`
+/// The root and maximum searches are supplied by the publishable `maadelat`
 /// package; this module only injects the local ephemeris providers and maps
 /// the result into app models. Bisection refines roots to well under one
 /// minute of time and the ephemeris itself is accurate to roughly 1″ over
@@ -19,14 +19,14 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:noor_sky/noor_sky.dart' as sky;
+import 'package:maadelat/maadelat.dart' as sky;
 
 import 'models.dart';
 import 'moon.dart' as moon;
 import 'planets.dart' as planets;
 import 'sun.dart' as sun;
 
-/// Educational display windows in degrees, sourced from `noor_sky`.
+/// Educational display windows in degrees, sourced from `maadelat`.
 const double conjunctionOrbDeg = sky.conjunctionOrbDeg;
 const double quadratureOrbDeg = sky.quadratureOrbDeg;
 const double oppositionOrbDeg = sky.oppositionOrbDeg;

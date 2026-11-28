@@ -37,6 +37,30 @@ void main() {
       }
     });
 
+    test('astronomy dependencies stay behind the facade', () {
+      final directDependency = RegExp(
+        r'^\s*(?:import|export)\s+[\x27\x22]package:(astronomia|maadelat|kiahk|noor_sky)',
+        multiLine: true,
+      );
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final path = entity.path.replaceAll(r'\', '/');
+        final match = directDependency.firstMatch(entity.readAsStringSync());
+        if (match == null) continue;
+        final package = match.group(1);
+        expect(
+          package,
+          isNot('noor_sky'),
+          reason: '$path still imports the superseded package',
+        );
+        expect(
+          path.startsWith('lib/features/astronomy/engine/'),
+          isTrue,
+          reason: '$path imports $package outside the engine facade',
+        );
+      }
+    });
+
     test(
       'body position, separation and elongation are facade calculations',
       () {
@@ -97,7 +121,7 @@ void main() {
       expect(coptic.month, 1);
       expect(coptic.day, 1);
       expect(SkyEngine.gregorianFromCoptic(coptic), DateTime.utc(2025, 9, 11));
-      expect(SkyEngine.sothicCycleYears, 1460);
+      expect(SkyEngine.sothicCycleYears, 1461);
       final estimate = SkyEngine.siriusHeliacalRising(
         year: 2026,
         latitudeDeg: 30.0444,

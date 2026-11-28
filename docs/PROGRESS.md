@@ -29,13 +29,13 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 
 ### Astronomy tool-use Worker (done, committed separately; not deployed)
 
-- done: `astronomy-engine@2.1.19` (MIT) pinned in `server/cloudflare-worker/package.json`; 15 validated tools with JSON schemas, 12 curated reference notes in `docs/astro_reference/`, a bounded Anthropic tool-use loop (8 calls, 25 s) and a response table of raw calculation results plus Arabic explanation.
+- done: `astronomy-engine@2.1.19` (MIT) pinned in `server/cloudflare-worker/package.json`; 15 base validated tools with JSON schemas (later expanded to 26 with 11 generated `maadelat` formula tools), 12 curated reference notes in `docs/astro_reference/`, a bounded Anthropic tool-use loop (8 calls, 25 s) and a response table of raw calculation results plus Arabic explanation.
 - done: Worker tests cover whitelist rejection, the 8-call cap, out-of-range dates and library-produced values; `npm test`, `npm run typecheck` and `wrangler deploy --dry-run` passed.
 - risky: the Worker is not deployed and no Anthropic key is stored in the repository; Cloudflare rate limiting and the final model ID still need release-time verification.
 
 ### Flutter astronomy client (done, committed as `47d1e40`)
 
-- done: `AstronomyAiResult.fromJson` accepts only the 15 whitelisted tools, unique `callId`s, at most 8 rows and HTTPS reference URLs; parse failures are surfaced instead of silently dropping data.
+- done: `AstronomyAiResult.fromJson` accepts only whitelisted tools (15 initially, 26 now with the generated formula tools), unique `callId`s, at most 8 rows and HTTPS reference URLs; parse failures are surfaced instead of silently dropping data.
 - done: `sanitizeAstronomyExplanation` allows only numeric leaves and ISO dates parsed from `raw`; model-supplied `params`, reference prose and arXiv/URL digits can no longer authorise a number in Arabic explanation text. Unmatched sentences are removed and the app shows «تم حذف أرقام أو تواريخ لم تأتِ من جدول الحساب.»
 - done: `AstronomyAskScreen` renders `params`/`raw`/reference per call, then the fixed `AppConstants.astronomyDisclaimer = 'معلومات فلكية تعليمية، وليست تنبؤًا'` under every result. The disclaimer is never read from the Worker response.
 - done: Settings-only hub entry and tests for strict parsing, `mode:"astronomy"` requests, sanitized numbers, warning text and app-rendered disclaimer.
@@ -78,7 +78,7 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - done: cloned at tag `1.1.1`; `dart analyze lib` reported `No issues found!` and `dart test` passed **222/222**. The only full-analysis notes are in the upstream package's own tests, with zero issues in `lib/`.
 - done: `docs/ASTRONOMY.md` records the version, license URL, analysis and test results; the license is unambiguous, so no clarification stop was needed. This app pins `astronomia: 1.1.1` exactly and imports only public `lib/<module>.dart` files, never `src/`.
 
-### Publishable `noor_sky` package (done, committed as `0bd886f`)
+### Publishable `noor_sky` package (superseded; removed in the `maadelat` milestone below)
 
 - done: `packages/noor_sky/` is a pure-Dart MIT package with Gregorian↔Coptic↔ancient Egyptian civil conversion, documented Sirius heliacal criteria (`arcus visionis`, proper motion, precession, explicit uncertainty), IAU boundary lookup, geometric aspects with documented orbs, a full API catalogue in `README.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, an example and docstrings carrying reference/equation/example.
 - done: the app now delegates Coptic/ancient-Egyptian dates, IAU lookup, heliacal criteria and aspect geometry to this package instead of duplicating them.
@@ -105,9 +105,28 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - done: `test/astronomy/engine_bodies_test.dart` gained a regression test for the post-midnight moonset.
 - verified: `engine_crosscheck_test.dart`, `engine_bodies_test.dart` and `sky_engine_facade_test.dart` passed together; no tolerance was weakened.
 
+### Unified `maadelat` package and generated formula tools (done, not published/deployed)
+
+- done: the superseded `packages/noor_sky/` was removed and replaced by the single publishable pure-Dart `packages/maadelat@0.1.0`. Its public `astronomy`, `egypt` and `islamic` modules expose 11 registered formulas with stable ids, Arabic/English names, units, ranges, references, expected accuracy, `verified`/`experimental` status and deterministic evaluators; `FORMULAS.md` is generated, not hand-written.
+- done: `SkyEngine` remains the only app facade. It now delegates to `maadelat` for aspect search, IAU boundaries, Sirius criteria and Sothic drift; Coptic conversion is delegated to app-only `kiahk 0.1.6` with the Julian-style `year % 4 == 3` leap rule. The facade uses the documented 1461 civil-year Sothic mean (1460 Julian years), explicitly distinguished from the historical 1460 label.
+- done: the Worker derives 11 formula tools from `packages/maadelat/formulas.json` plus 15 base tools (26 total), executes each formula deterministically, and returns its formula row/reference through `lookup_reference`. Sirius `Horizon` receives RA in sidereal hours. The app whitelist has a test that derives tool names from the same generated file, so a new formula cannot be silently rejected.
+- verified: `maadelat` `dart format .` (0 changed), `dart analyze` (No issues found!), `dart test -r compact` (**24/24**), example run, `dart run maadelat:export --check`, `dart doc` (0 warnings/errors) and `dart pub publish --dry-run` (94 KB archive, one expected `homepage`/`repository` warning). Worker `npm test` (**9/9**), `npm run typecheck` and `npx wrangler deploy --dry-run` passed. App `dart format .`, `flutter analyze` (No issues found!) and full `flutter test` (**163/163**) passed.
+- risky: no real pub.dev publish, push, Worker deploy, Android/iOS build or physical-device run was performed in this milestone. The configured remote is still 404, so no public repository URL was invented.
+
+### Pure-Dart numerics and dev-time proposal gate (done, not published/deployed)
+
+- done: added dependency-free `packages/maadelat/lib/numerics.dart` and `lib/src/numerics/`: sourced constants in one file, bisection/Newton/Brent roots, RK4 and adaptive Dormand–Prince, leapfrog/Yoshida n-body integration with energy-drift measurement, Lagrange/Chebyshev/spline interpolation, polynomial/Fourier least squares, and deterministic interval/Monte-Carlo uncertainty. `numerics` is exported before `astronomy`/`egypt`.
+- done: Kepler's equation and aspect-event searches now use those root solvers instead of private ad-hoc loops. Every `Formula` now carries `errorBound`, `errorBoundUnit`, `measuredError`, `validityRange`, `method` (`analytic`/`numeric`/`approximate`), `kind` (`math`/`empirical`) and `derivation`; verified rows must also pass an independent reference test.
+- done: dev-only proposals live in `dev/proposals/`. `dart run maadelat:review_proposals` tests the full validity range with disjoint `fit`/`holdout` points against a high-accuracy reference, records measured error and derivation, and promotes only when the maximum error is below the declared bound. `astronomy.kepler_series_approx` was narrowed to `e = 0..0.3`, declared `0.005 rad`, and verified with fit `0.003030596812336528 rad` and holdout `0.0034810223362919945 rad` over 1520 cases. Failures stay experimental and never reach Worker/app tools.
+- done: the generated catalogue has **13 rows: 10 verified, 3 experimental**. Only the 10 approved rows become Worker tools/lookups, so the tool total is 25 (15 base + 10 formula). Experimental empirical rows (`astronomy.greatest_elongation` ±5 deg, `egypt.sirius_heliacal_estimate` ±2 day, `egypt.sothic_drift` ±1 day) always show their margin in `FORMULAS.md`; the app parses/displays `errorMargin` when a reference supplies it.
+- done: mandatory tests added for Kepler `e = 0..0.99` vs a 20-decimal reference, long-run Earth/Sun/Moon energy and angular-momentum conservation, boundaries of every tool, metadata guards that fail a verified formula without `error_bound` or a reference test, and approval/report drift.
+- verified: package `dart format .` (0 changed), `dart analyze` (No issues found!), `dart test -r compact` (**75/75**), export and review `--check` modes, example run and `dart doc` (0 warnings/errors). Full `/verify` passed (`flutter pub get`, `dart format .`, `flutter analyze` No issues found!, `flutter test` **164/164**). Worker `npm test` (**11/11**) and `npm run typecheck` passed; `dart pub publish --dry-run` produced a 127 KB archive with one expected `homepage`/`repository` warning.
+- risky: no real pub.dev publish, Worker deploy, push, Android/iOS build or physical-device run was performed. The repository URL is still 404, so `repository`/`issue_tracker` remain TODO and one publish-dry-run warning is expected.
+- next: publish `maadelat` only after a reachable public repository exists; keep the AI runtime read-only with respect to the approved catalogue.
+
 ### Remaining milestones
 
-- [x] Final gates: `dart format .` (136 files, 0 changed), `flutter analyze` (No issues found!), full `flutter test` (**161/161**), `flutter build apk --debug`, Worker `npm test` (**5/5**), `npm run typecheck` and `npx wrangler deploy --dry-run` all passed; no push or deploy was performed.
-- [x] `noor_sky` package gates: `dart analyze` (No issues found!), `dart test` (**14/14**), `dart pub publish --dry-run` (one warning: public `homepage`/`repository` missing).
-- [ ] Publish `noor_sky` to pub.dev once a reachable public repository URL is available for the `homepage`/`repository` field.
+- [x] Final gates for the numerics milestone: `/verify` (`dart format .`, `flutter analyze` No issues found!, full `flutter test` **164/164**), Worker `npm test` (**11/11**) and `npm run typecheck`, `npx wrangler deploy --dry-run` and `git diff --check` all passed. An APK debug build was verified in an earlier milestone; no new native build was requested here. No push or deploy was performed.
+- [x] `maadelat` gates: `dart analyze` (No issues found!), `dart test -r compact` (**75/75**), export check, review check, example run, `dart doc` (0 warnings/errors) and `dart pub publish --dry-run` (127 KB archive, one expected warning: public `homepage`/`repository` missing).
+- [ ] Publish `maadelat` to pub.dev once a reachable public repository URL is available for the `homepage`/`repository` field; keep the placeholder TODOs until then.
 - [ ] iOS build/device verification remains untested: no Xcode or iOS device in this environment. Cloudflare rate limiting, the final model ID and notification delivery on a physical device still need release-time verification.

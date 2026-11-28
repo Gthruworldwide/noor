@@ -24,6 +24,14 @@ import {
 } from 'astronomy-engine';
 
 import {
+  FORMULA_REFERENCE_META,
+  FORMULA_TOOL_DEFINITIONS,
+  executeFormulaTool,
+  findFormulaById,
+  findFormulaByTool,
+  formulaToolName,
+} from './formula_catalog';
+import {
   ALLOWED_BODIES,
   TOOL_NAMES,
   ToolInputError,
@@ -114,7 +122,8 @@ const MEEUS = 'Meeus, Astronomical Algorithms, 2nd ed.';
 const USNO = 'USNO';
 const USNO_URL = 'https://aa.usno.navy.mil/';
 
-export const REFERENCE_META: Readonly<Record<string, ReferenceMeta>> = {
+export const REFERENCE_META: Readonly<Record<string, ReferenceMeta>> = Object.freeze({
+  ...FORMULA_REFERENCE_META,
   body_position: ref('body-position', 'موضع الجرم', MEEUS, AE_URL),
   angular_separation: ref('angular-separation', 'البعد الزاوي', AE, AE_URL),
   elongation: ref('elongation', 'الاستطالة', USNO, USNO_URL),
@@ -130,17 +139,21 @@ export const REFERENCE_META: Readonly<Record<string, ReferenceMeta>> = {
   illumination_and_magnitude: ref('illumination-magnitude', 'الإضاءة والقدر', AE, AE_URL),
   constellation_of: ref('constellations', 'كوكبة IAU', 'IAU', 'https://www.iau.org/public/themes/constellations/'),
   lookup_reference: ref('reference', 'مرجع مُنسَّق', 'docs/astro_reference'),
+});
+
+const referenceFor = (tool: string): ReferenceMeta => {
+  const meta = REFERENCE_META[tool];
+  if (!meta) throw new UnknownToolError(`Missing reference metadata: ${tool}`);
+  return meta;
 };
 
-const referenceFor = (tool: ToolName): ReferenceMeta => REFERENCE_META[tool];
-
-const fail = (tool: ToolName, error: unknown): ToolOutcome => ({
+const fail = (tool: string, error: unknown): ToolOutcome => ({
   ok: false,
   error: error instanceof ToolInputError ? error.message : 'Tool execution failed.',
   reference: referenceFor(tool),
 });
 
-const succeed = (tool: ToolName, raw: Record<string, unknown>): ToolOutcome => ({
+const succeed = (tool: string, raw: Record<string, unknown>): ToolOutcome => ({
   ok: true,
   raw,
   reference: referenceFor(tool),
@@ -151,11 +164,14 @@ export function executeTool(
   input: Input,
   references: ReferenceStore,
 ): ToolOutcome {
-  if (!(TOOL_NAMES as readonly string[]).includes(name)) {
+  if (!TOOL_NAMES.includes(name)) {
     throw new UnknownToolError(`Unknown tool: ${name}`);
   }
   const tool = name as ToolName;
   try {
+    if (findFormulaByTool(tool)) {
+      return succeed(tool, executeFormulaTool(tool, input));
+    }
     switch (tool) {
       case 'body_position': {
         const body = requireBody(input.body);
@@ -369,8 +385,21 @@ export function executeTool(
         });
       }
       case 'lookup_reference': {
-        if (typeof input.topic !== 'string') throw new ToolInputError('topic must be a string.');
-        const topic = input.topic.trim().replace(/\.md$/, '');
+        const hasFormula = typeof input.formula === 'string';
+        const hasTopic = typeof input.topic === 'string';
+        if (!hasFormula && !hasTopic) {
+          throw new ToolInputError('Provide formula or topic.');
+        }
+        if (hasFormula) {
+          const formulaId = (input.formula as string).trim();
+          const row = findFormulaById(formulaId);
+          if (!row) throw new ToolInputError(`No generated formula: ${formulaId}`);
+          return succeed(tool, {
+            formula: row,
+            reference: FORMULA_REFERENCE_META[formulaToolName(row.id)],
+          });
+        }
+        const topic = (input.topic as string).trim().replace(/\.md$/, '');
         if (!/^[a-z0-9-]{1,48}$/.test(topic)) throw new ToolInputError('Invalid reference topic.');
         const text = references[topic];
         if (text === undefined) throw new ToolInputError(`No curated reference for topic: ${topic}`);
@@ -411,7 +440,7 @@ const objectSchema = (
   required,
 });
 
-export const TOOL_DEFINITIONS = [
+const BASE_TOOL_DEFINITIONS = [
   {
     name: 'body_position',
     description: 'Apparent geocentric position of a body at a UTC date; optional observer adds horizontal coordinates.',
@@ -502,7 +531,18 @@ export const TOOL_DEFINITIONS = [
     name: 'lookup_reference',
     description: 'Read a curated term/equation reference from docs/astro_reference.',
     input_schema: objectSchema({
-      topic: { type: 'string', pattern: '^[a-z0-9-]{1,48}$' },
-    }, ['topic']),
+      topic: {
+        type: 'string',
+        pattern: '^(?:[a-z0-9-]{1,48}|[a-z]+\\.[a-z0-9_]+)$',
+      },
+      formula: { type: 'string', pattern: '^[a-z]+\\.[a-z0-9_]+$' },
+    }, []),
   },
 ] as const;
+
+/** Every model-facing tool: 15 base tools plus all generated formula tools. */
+export const TOOL_DEFINITIONS: readonly {
+  name: string;
+  description: string;
+  input_schema: Record<string, unknown>;
+}[] = Object.freeze([...BASE_TOOL_DEFINITIONS, ...FORMULA_TOOL_DEFINITIONS]);
