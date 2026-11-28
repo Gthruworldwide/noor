@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:developer' show log;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -80,9 +81,20 @@ NoorAudioHandler audioHandler = SilentAudioHandler();
 /// يُستدعى بعد رسم الإطار الأول، في الخلفية. كل خطوة اختيارية ومحمية
 /// حتى لا يؤخر أو يوقف عرض الواجهة.
 Future<void> initServices() async {
-  await _safeInit('audio', () async {
-    audioHandler = await initAudioHandler();
-  });
+  // audio_service يعتمد على Activity/خدمة أصلية؛ أي فشل هنا لا يجب أن يوقف
+  // بقية الإقلاع. البديل الصامت جاهز بالفعل قبل محاولة التهيئة.
+  try {
+    audioHandler = await initAudioHandler().timeout(const Duration(seconds: 5));
+  } catch (error, stack) {
+    log(
+      'AudioService.init failed; continuing with SilentAudioHandler',
+      name: 'NoorStartup',
+      error: error,
+      stackTrace: stack,
+      level: 800,
+    );
+    audioHandler = SilentAudioHandler();
+  }
   await _safeInit('prayer', prayerService.loadSettings);
   // لا تُطبَّق إعدادات الهوية عند التشغيل: شاشا الصلاة والفلك هما مصدر
   // إعدادات الإشعارات القائمة، ولا يجوز إعادة كتابتها بصمت.
