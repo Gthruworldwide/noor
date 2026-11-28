@@ -356,3 +356,335 @@ class SkyEventDetailPainter extends CustomPainter {
   bool shouldRepaint(covariant SkyEventDetailPainter old) =>
       old.category != category;
 }
+
+/// ختم توضيحي لموضع الشمس أو القمر داخل حدود كوكبة IAU. النجوم مرسومة،
+/// والقرص القمري يأخذ شكله من نفس بيانات الطور؛ لا يُعرض أي برج تنجيمي هنا.
+class SkyConstellationStampPainter extends CustomPainter {
+  SkyConstellationStampPainter({
+    required this.isMoon,
+    required this.illuminationPercent,
+    required this.waxing,
+  }) : _stars = Paint()..color = SkyPalette.starDust.withValues(alpha: 0.75),
+       _sun = Paint()..color = NoorColors.goldLight,
+       _sunRays = Paint()
+         ..style = PaintingStyle.stroke
+         ..strokeWidth = 1.6
+         ..color = SkyPalette.eventRiseSet,
+       _moon = SkyMoonPainter(
+         illuminationPercent: illuminationPercent,
+         waxing: waxing,
+       );
+
+  final bool isMoon;
+  final double illuminationPercent;
+  final bool waxing;
+  final Paint _stars;
+  final Paint _sun;
+  final Paint _sunRays;
+  final SkyMoonPainter _moon;
+
+  static const List<Offset> _starPoints = <Offset>[
+    Offset(0.18, 0.24),
+    Offset(0.78, 0.18),
+    Offset(0.28, 0.76),
+    Offset(0.84, 0.68),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final point in _starPoints) {
+      canvas.drawCircle(
+        Offset(point.dx * size.width, point.dy * size.height),
+        1.6,
+        _stars,
+      );
+    }
+    final center = size.center(Offset.zero);
+    if (isMoon) {
+      final diameter = math.min(size.width, size.height) * 0.72;
+      canvas.save();
+      canvas.translate(center.dx - diameter / 2, center.dy - diameter / 2);
+      _moon.paint(canvas, Size.square(diameter));
+      canvas.restore();
+      return;
+    }
+    canvas.drawCircle(center, math.min(size.width, size.height) * 0.17, _sun);
+    for (var ray = 0; ray < 8; ray++) {
+      final angle = ray * math.pi / 4;
+      canvas.drawLine(
+        center + Offset(math.cos(angle), math.sin(angle)) * size.width * 0.21,
+        center + Offset(math.cos(angle), math.sin(angle)) * size.width * 0.29,
+        _sunRays,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant SkyConstellationStampPainter old) =>
+      old.isMoon != isMoon ||
+      (old.illuminationPercent - illuminationPercent).abs() > 0.0005 ||
+      old.waxing != waxing;
+}
+
+/// عجلة التقويم القبطي: اثنا عشر شهرًا في ثلاثة فصول، والأيام النسيئة نقاط،
+/// ودورة سوتيس قوس داخلي. لا تضيف العجلة أي تنبؤ؛ كل الأرقام من المحرك.
+class SkyCalendarWheelPainter extends CustomPainter {
+  SkyCalendarWheelPainter({
+    required this.currentMonth,
+    required this.seasonIndex,
+    required this.sothicProgress,
+    required List<String> monthLabels,
+  }) : assert(currentMonth >= 1 && currentMonth <= 13),
+       assert(seasonIndex >= 0 && seasonIndex <= 3),
+       _labels = List<String>.unmodifiable(monthLabels),
+       _ring = Paint()
+         ..style = PaintingStyle.stroke
+         ..strokeWidth = 1.4
+         ..color = SkyPalette.starDust.withValues(alpha: 0.55),
+       _highlight = Paint()
+         ..color = SkyPalette.evidenceHistory.withValues(alpha: 0.22),
+       _inner = Paint()..color = SkyPalette.nightStart,
+       _progress = Paint()
+         ..style = PaintingStyle.stroke
+         ..strokeCap = StrokeCap.round
+         ..strokeWidth = 6
+         ..color = SkyPalette.evidenceScience,
+       _node = Paint()..color = NoorColors.goldLight,
+       _epagomenal = Paint()..color = SkyPalette.evidenceHistory,
+       _seasonHighlight = Paint()
+         ..style = PaintingStyle.stroke
+         ..strokeWidth = 3
+         ..color = NoorColors.goldLight.withValues(alpha: 0.75),
+       _seasonPaints = List<Paint>.generate(4, (index) {
+         return Paint()
+           ..style = PaintingStyle.stroke
+           ..strokeWidth = 13
+           ..color = _seasonColors[index];
+       }),
+       _labelPainters = List<TextPainter>.generate(monthLabels.length, (index) {
+         return TextPainter(
+           text: TextSpan(
+             text: monthLabels[index],
+             style: const TextStyle(
+               color: NoorColors.sand,
+               fontSize: 11,
+               fontWeight: FontWeight.w700,
+             ),
+           ),
+           textAlign: TextAlign.center,
+           textDirection: TextDirection.rtl,
+         );
+       });
+
+  final int currentMonth;
+  final int seasonIndex;
+  final double sothicProgress;
+  final List<String> _labels;
+  final Paint _ring;
+  final Paint _highlight;
+  final Paint _inner;
+  final Paint _progress;
+  final Paint _node;
+  final Paint _epagomenal;
+  final Paint _seasonHighlight;
+  final List<Paint> _seasonPaints;
+  final List<TextPainter> _labelPainters;
+
+  static const List<Color> _seasonColors = <Color>[
+    SkyPalette.eventSeason,
+    SkyPalette.evidenceScience,
+    SkyPalette.eventRiseSet,
+    SkyPalette.evidenceHistory,
+  ];
+
+  static const double _months = 12;
+
+  /// ألوان الفصول الأربعة كما تُرسم في العجلة؛ تُستخدم أيضًا في المفتاح النصي.
+  static Color seasonColor(int index) => _seasonColors[index.clamp(0, 3)];
+
+  static Path _sector(
+    Offset center,
+    double inner,
+    double outer,
+    double start,
+    double end,
+  ) {
+    return Path()
+      ..moveTo(
+        center.dx + inner * math.cos(start),
+        center.dy + inner * math.sin(start),
+      )
+      ..lineTo(
+        center.dx + outer * math.cos(start),
+        center.dy + outer * math.sin(start),
+      )
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: outer),
+        start,
+        end - start,
+        false,
+      )
+      ..lineTo(
+        center.dx + inner * math.cos(end),
+        center.dy + inner * math.sin(end),
+      )
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: inner),
+        end,
+        start - end,
+        false,
+      )
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = math.min(size.width, size.height) / 2 - 10;
+    if (radius <= 0) return;
+
+    final step = math.pi * 2 / _months;
+    canvas.drawCircle(center, radius, _ring);
+
+    final season = seasonIndex.clamp(0, 3);
+    final seasonStart = -math.pi / 2 + season * 4 * step;
+    final seasonEnd = season == 3
+        ? seasonStart + step * 0.55
+        : seasonStart + 4 * step;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius * 0.99),
+      seasonStart,
+      seasonEnd - seasonStart,
+      false,
+      _seasonHighlight,
+    );
+
+    for (var month = 1; month <= 12; month++) {
+      final start = -math.pi / 2 + (month - 1) * step + 0.025;
+      final end = -math.pi / 2 + month * step - 0.025;
+      final season = ((month - 1) ~/ 4).clamp(0, 3);
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius * 0.86),
+        start,
+        end - start,
+        false,
+        _seasonPaints[season],
+      );
+      if (month == currentMonth) {
+        canvas.drawPath(
+          _sector(center, radius * 0.52, radius * 0.98, start, end),
+          _highlight,
+        );
+      }
+      if (month - 1 < _labelPainters.length) {
+        final painter = _labelPainters[month - 1]
+          ..layout(maxWidth: radius * 0.8);
+        final angle = (start + end) / 2;
+        painter.paint(
+          canvas,
+          Offset(
+            center.dx + math.cos(angle) * radius * 0.76 - painter.width / 2,
+            center.dy + math.sin(angle) * radius * 0.76 - painter.height / 2,
+          ),
+        );
+      }
+    }
+
+    for (var day = 0; day < 5; day++) {
+      final angle = -math.pi / 2 + day * 0.035;
+      canvas.drawCircle(
+        center + Offset(math.cos(angle), math.sin(angle)) * radius * 0.63,
+        currentMonth == 13 ? 3.4 : 2.4,
+        _epagomenal,
+      );
+    }
+
+    canvas.drawCircle(center, radius * 0.44, _inner);
+    final progress = sothicProgress.clamp(0.0, 1.0);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius * 0.32),
+      -math.pi / 2,
+      math.pi * 2 * progress,
+      false,
+      _progress,
+    );
+    canvas.drawCircle(center, 4, _node);
+  }
+
+  @override
+  bool shouldRepaint(covariant SkyCalendarWheelPainter old) =>
+      old.currentMonth != currentMonth ||
+      old.seasonIndex != seasonIndex ||
+      (old.sothicProgress - sothicProgress).abs() > 0.0001 ||
+      old._labels.join('|') != _labels.join('|');
+}
+
+/// شريط زمني أفقي لطلوع الشعرى الفجري التقديري؛ بلا علامة إطلاقًا إذا لم
+/// يُرجع المحرك تقديرًا، حتى لا نخترع موعدًا للرؤية.
+class SkySiriusTimelinePainter extends CustomPainter {
+  SkySiriusTimelinePainter({required this.progress, required this.hasEstimate})
+    : _line = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = SkyPalette.starDust.withValues(alpha: 0.55),
+      _tick = Paint()..color = SkyPalette.starDust.withValues(alpha: 0.7),
+      _halo = Paint()
+        ..color = SkyPalette.evidenceHistory.withValues(alpha: 0.22),
+      _star = Paint()..color = NoorColors.goldLight,
+      _starOutline = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = NoorColors.goldLight;
+
+  /// موضع اليوم داخل السنة من 0 إلى 1، أو null عند غياب التقدير.
+  final double? progress;
+  final bool hasEstimate;
+  final Paint _line;
+  final Paint _tick;
+  final Paint _halo;
+  final Paint _star;
+  final Paint _starOutline;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const inset = 12.0;
+    final y = size.height * 0.58;
+    final left = inset;
+    final right = size.width - inset;
+    if (right <= left) return;
+
+    canvas.drawLine(Offset(left, y), Offset(right, y), _line);
+    for (var tick = 0; tick < 12; tick++) {
+      final x = left + (right - left) * tick / 11;
+      canvas.drawCircle(Offset(x, y), tick % 3 == 0 ? 2.6 : 1.6, _tick);
+    }
+
+    final value = progress;
+    if (value == null || !hasEstimate) {
+      canvas.drawLine(
+        Offset((left + right) / 2 - 8, y - 6),
+        Offset((left + right) / 2 + 8, y + 6),
+        _tick,
+      );
+      return;
+    }
+    final x = left + (right - left) * value.clamp(0.0, 1.0);
+    canvas.drawCircle(Offset(x, y), 12, _halo);
+    canvas.drawCircle(Offset(x, y), 4.2, _star);
+    final path = Path()
+      ..moveTo(x, y - 12)
+      ..lineTo(x + 3, y - 3)
+      ..lineTo(x + 12, y)
+      ..lineTo(x + 3, y + 3)
+      ..lineTo(x, y + 12)
+      ..lineTo(x - 3, y + 3)
+      ..lineTo(x - 12, y)
+      ..lineTo(x - 3, y - 3)
+      ..close();
+    canvas.drawPath(path, _starOutline);
+  }
+
+  @override
+  bool shouldRepaint(covariant SkySiriusTimelinePainter old) =>
+      old.hasEstimate != hasEstimate || old.progress != progress;
+}

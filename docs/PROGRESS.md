@@ -200,6 +200,21 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - risky: 200% font scaling and real-device notification delivery are still pending; no astronomy data or engine logic was changed.
 - next: stage E — birth-sky share card and Egyptian heritage wheel.
 
+### Cinematic astronomy redesign — Stage E (birth card and Egyptian wheel)
+
+- done: `BirthSkyShareCard` captures only computed results inside a `RepaintBoundary` and shares a PNG through the already-declared `share_plus`. It draws the Moon from engine illumination/elongation sign, shows Sun/Moon constellation names only from `SkyEngine.iauConstellationNameAr` with the explicit «فهرس IAU، لا دلالة تنجيمية» note, includes one notable event with its verified source, and renders the fixed disclaimer exactly once after the result. No birth data, interpretation or personal reading is sent anywhere.
+- done: `sky_dates.dart` adds Gregorian, explicitly tabular-approximate Hijri, and engine-derived Coptic labels for the card. The Hijri label always says «تقويمي تقريبي» and is documented as civil-tabular, not moon sighting or an official calendar.
+- done: the Egyptian heritage screen now paints `SkyCalendarWheelPainter` (twelve Coptic months, four colour-plus-label seasons, epagomenal days and the Sothic arc) and `SkySiriusTimelinePainter` (a marker only when `SkyEngine.siriusHeliacalRising` returns an estimate, with its published criterion and source). The catalog's three evidence badges, HTTPS sources, Coptic round-trip and `1461` Sothic text are unchanged.
+- done: the new painters cache `Paint` objects, sit in `RepaintBoundary`, carry Arabic semantic descriptions, and use no external images or new packages. No astronomy engine, data or result was changed.
+- verified: full `/verify` (`flutter pub get`, `dart format .` 0 changed, `flutter analyze` No issues found!, full `flutter test` **202/202** passed) on Flutter 3.50.1 / Dart 3.14.0; focused card, dates, contrast, golden and exact-string widget tests also passed.
+
+### Cinematic astronomy redesign — quality pass
+
+- done: golden tests pin the five Moon terminator phases and the Coptic calendar wheel; a repaint test pins cached wheel state.
+- done: widget tests cover RTL, ≥48dp share target, `Semantics`, `RepaintBoundary`, 200% text scaling for the card and heritage screen, ≥4.5:1 contrast for the astronomy text palette, and the absence of a Sirius marker when no estimate exists.
+- risky: the golden images are deterministic widget renders, not art approval on a physical display. Real-device 60fps, full-app 200% font review, notification delivery and the native share sheet remain unverified; no iOS build or run was possible without Xcode and an iOS device/simulator.
+- next: keep the remaining device checks as release-time gates; no astronomy engine or data change is pending in this redesign.
+
 ### Remaining milestones
 
 - [x] Final gates for the numerics milestone: `/verify` (`dart format .`, `flutter analyze` No issues found!, full `flutter test` **164/164**), Worker `npm test` (**11/11**) and `npm run typecheck`, `npx wrangler deploy --dry-run` and `git diff --check` all passed. An APK debug build was verified in an earlier milestone; no new native build was requested here. No push or deploy was performed.

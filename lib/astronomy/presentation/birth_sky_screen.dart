@@ -6,10 +6,14 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/failures.dart';
+import '../../core/theme/noor_theme.dart';
 import '../../widgets/common.dart';
 import '../data/astronomy_repository.dart';
 import '../models/sky_models.dart';
 import 'astronomy_ask_screen.dart';
+import 'birth_sky_share_card.dart';
+import 'design/sky_design.dart';
+import 'design/sky_palette.dart';
 import 'sky_event_card.dart';
 import 'sky_map.dart';
 
@@ -221,182 +225,194 @@ class _BirthSkyScreenState extends State<BirthSkyScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('سماء الميلاد')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: scheme.errorContainer,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              kAstronomyDisclaimer,
-              style: TextStyle(color: scheme.onErrorContainer),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _formCard(context),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(_error!, style: TextStyle(color: scheme.error)),
-          ],
-          if (_result != null) ...[
-            const SizedBox(height: 14),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'نتائج ${skyEventDateAr(_result!.input.localDate)}'
-                      '${_result!.input.cityNameAr == null ? '' : ' — ${_result!.input.cityNameAr}'}',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    Text('المصدر: ${_result!.sourceLabel}'),
-                    Text(
-                      'وقت الحساب (المحلي): ${_result!.calculatedAtUtc.toLocal()}',
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'طور القمر: ${_result!.moon.nameAr} — '
-                      'الإضاءة ${_result!.moon.illuminationPercent.toStringAsFixed(1)}%',
-                    ),
-                    if (!_result!.input.hasLocation)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 6),
-                        child: Text(
-                          'لم يُحدد موقع؛ لذلك لا تُحسب أوقات الطلوع والغروب ولا الارتفاع.',
-                          style: TextStyle(fontSize: 12),
-                        ),
+      backgroundColor: SkyPalette.nightStart,
+      appBar: AppBar(
+        title: const Text('سماء الميلاد'),
+        backgroundColor: SkyPalette.nightStart,
+        foregroundColor: NoorColors.sand,
+      ),
+      body: SkyBackground(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          children: [
+            // بعد ظهور النتيجة يظهر التنبيه ثابتًا داخل البطاقة القابلة للمشاركة،
+            // فلا يتكرر النص نفسه مرتين في الشاشة.
+            if (_result == null)
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  kAstronomyDisclaimer,
+                  style: TextStyle(color: scheme.onErrorContainer),
+                ),
+              ),
+            const SizedBox(height: 12),
+            _formCard(context),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, style: TextStyle(color: scheme.error)),
+            ],
+            if (_result != null) ...[
+              const SizedBox(height: 14),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'نتائج ${skyEventDateAr(_result!.input.localDate)}'
+                        '${_result!.input.cityNameAr == null ? '' : ' — ${_result!.input.cityNameAr}'}',
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: SkyMap(
-                  positions: _result!.positions,
-                  titleAr: 'خريطة مواضع الأجرام في هذا التاريخ',
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'مواضع الأجرام',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    for (final position in _result!.positions)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Text(
-                          '${position.nameAr}: '
-                          'المطلع ${position.raHours.toStringAsFixed(2)} ساعة · '
-                          'الميل ${position.decDeg.toStringAsFixed(2)}°'
-                          '${position.altitudeDeg == null ? '' : ' · الارتفاع ${position.altitudeDeg!.toStringAsFixed(1)}°'}',
-                        ),
+                      const SizedBox(height: 6),
+                      Text('المصدر: ${_result!.sourceLabel}'),
+                      Text(
+                        'وقت الحساب (المحلي): ${_result!.calculatedAtUtc.toLocal()}',
                       ),
-                  ],
+                      const SizedBox(height: 8),
+                      Text(
+                        'طور القمر: ${_result!.moon.nameAr} — '
+                        'الإضاءة ${_result!.moon.illuminationPercent.toStringAsFixed(1)}%',
+                      ),
+                      if (!_result!.input.hasLocation)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6),
+                          child: Text(
+                            'لم يُحدد موقع؛ لذلك لا تُحسب أوقات الطلوع والغروب ولا الارتفاع.',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'الأوضاع الهندسية المحسوبة في هذا اليوم',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'تُعرض الأوضاع التي بلغت زاويتها المطلوبة فعلًا في هذا '
-                      'التاريخ ضمن نطاق العرض التعليمي الموثّق، بلا أي تفسير شخصي.',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    const SizedBox(height: 8),
-                    if (_result!.aspects.isEmpty)
-                      const Text(
-                        'لا توجد أوضاع هندسية ضمن نطاق العرض في هذا اليوم.',
-                      )
-                    else
-                      for (final aspect in _result!.aspects)
+              const SizedBox(height: 10),
+              SkyEntrance(order: 1, child: BirthSkyShareCard(result: _result!)),
+              const SizedBox(height: 10),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: SkyMap(
+                    positions: _result!.positions,
+                    titleAr: 'خريطة مواضع الأجرام في هذا التاريخ',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'مواضع الأجرام',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      for (final position in _result!.positions)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${aspect.kindAr}: ${aspect.firstAr} و${aspect.secondAr}',
-                              ),
-                              Text(
-                                'الزاوية المحسوبة ${aspect.measuredDeg.toStringAsFixed(2)}°'
-                                '${aspect.targetDeg >= 0 ? ' — الهدف ${aspect.targetDeg}°' : ''}'
-                                ' — نطاق العرض ${aspect.orbDeg.toStringAsFixed(0)}°',
-                              ),
-                              Text(
-                                'اللحظة (حسب توقيت الجهاز): '
-                                '${aspect.utc.toLocal()}',
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: TextButton.icon(
-                                  onPressed: () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => AstronomyAskScreen(
-                                        initialQuestion: _aspectQuestion(
-                                          aspect.kindWireId,
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Text(
+                            '${position.nameAr}: '
+                            'المطلع ${position.raHours.toStringAsFixed(2)} ساعة · '
+                            'الميل ${position.decDeg.toStringAsFixed(2)}°'
+                            '${position.altitudeDeg == null ? '' : ' · الارتفاع ${position.altitudeDeg!.toStringAsFixed(1)}°'}',
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'الأوضاع الهندسية المحسوبة في هذا اليوم',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'تُعرض الأوضاع التي بلغت زاويتها المطلوبة فعلًا في هذا '
+                        'التاريخ ضمن نطاق العرض التعليمي الموثّق، بلا أي تفسير شخصي.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(height: 8),
+                      if (_result!.aspects.isEmpty)
+                        const Text(
+                          'لا توجد أوضاع هندسية ضمن نطاق العرض في هذا اليوم.',
+                        )
+                      else
+                        for (final aspect in _result!.aspects)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${aspect.kindAr}: ${aspect.firstAr} و${aspect.secondAr}',
+                                ),
+                                Text(
+                                  'الزاوية المحسوبة ${aspect.measuredDeg.toStringAsFixed(2)}°'
+                                  '${aspect.targetDeg >= 0 ? ' — الهدف ${aspect.targetDeg}°' : ''}'
+                                  ' — نطاق العرض ${aspect.orbDeg.toStringAsFixed(0)}°',
+                                ),
+                                Text(
+                                  'اللحظة (حسب توقيت الجهاز): '
+                                  '${aspect.utc.toLocal()}',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => AstronomyAskScreen(
+                                          initialQuestion: _aspectQuestion(
+                                            aspect.kindWireId,
+                                          ),
                                         ),
                                       ),
                                     ),
+                                    icon: const Icon(Icons.menu_book_outlined),
+                                    label: const Text('اشرح المعنى الفلكي'),
                                   ),
-                                  icon: const Icon(Icons.menu_book_outlined),
-                                  label: const Text('اشرح المعنى الفلكي'),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            SectionTitle('أحداث موثّقة في هذا اليوم'),
-            const SizedBox(height: 10),
-            if (_result!.eventsOnDate.isEmpty)
-              const EmptyView(
-                'لا توجد أحداث موثّقة في هذا اليوم ضمن البيانات المتاحة.',
-                icon: Icons.event_outlined,
-              )
-            else
-              for (final event in _result!.eventsOnDate)
-                SkyEventCard(event: event),
-            const SizedBox(height: 10),
-            Text(
-              'هذه بيانات رصد وتقويم فقط؛ لا تستنتج منها صفات شخصية أو حظًا أو مستقبلًا.',
-              style: TextStyle(color: scheme.primary, fontSize: 13),
-              textAlign: TextAlign.center,
-            ),
+              const SizedBox(height: 14),
+              SectionTitle('أحداث موثّقة في هذا اليوم'),
+              const SizedBox(height: 10),
+              if (_result!.eventsOnDate.isEmpty)
+                const EmptyView(
+                  'لا توجد أحداث موثّقة في هذا اليوم ضمن البيانات المتاحة.',
+                  icon: Icons.event_outlined,
+                )
+              else
+                for (final event in _result!.eventsOnDate)
+                  SkyEventCard(event: event),
+              const SizedBox(height: 10),
+              Text(
+                'هذه بيانات رصد وتقويم فقط؛ لا تستنتج منها صفات شخصية أو حظًا أو مستقبلًا.',
+                style: TextStyle(color: scheme.primary, fontSize: 13),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
