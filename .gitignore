@@ -45,6 +45,10 @@ server/cloudflare-worker/dist/
 # Dropped-in brand source pack. The integrated assets live under assets/brand/.
 /icon/
 
+# Agent skill installs are local tooling, not app source.
+/.agents/
+/skills-lock.json
+
 # Symbolication related
 app.*.symbols
 
