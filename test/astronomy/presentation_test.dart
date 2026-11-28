@@ -11,6 +11,7 @@ import 'package:noor/astronomy/presentation/dashboard_screen.dart';
 import 'package:noor/astronomy/presentation/education_screen.dart';
 import 'package:noor/astronomy/presentation/egyptian_heritage_screen.dart';
 import 'package:noor/astronomy/presentation/notification_screen.dart';
+import 'package:noor/astronomy/presentation/astronomy_sources_screen.dart';
 import 'package:noor/astronomy/presentation/sky_map.dart';
 import 'package:noor/astronomy/services/astronomy_location.dart';
 import 'package:noor/astronomy/services/astronomy_notification_scheduler.dart';
@@ -70,6 +71,8 @@ void main() {
       expect(find.text('الفلك المصري القديم'), findsOneWidget);
       expect(find.text('اسأل الفلك بالأدوات'), findsOneWidget);
       expect(find.textContaining('لا تُستخدم للاستدلال'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('مصادر الفلك وتراخيصه'), 160);
+      expect(find.text('مصادر الفلك وتراخيصه'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('إشعارات الفلك'), 160);
       expect(find.text('إشعارات الفلك'), findsOneWidget);
       expect(tester.element(find.text('الفلك وأسرار السماء')), isA<Element>());
@@ -78,6 +81,7 @@ void main() {
       );
       expect(direction, TextDirection.rtl);
 
+      await tester.scrollUntilVisible(find.text('سماء اليوم'), -160);
       await tester.tap(find.text('سماء اليوم'));
       await tester.pumpAndSettle();
       expect(find.text('سماء اليوم'), findsWidgets);
@@ -226,6 +230,39 @@ void main() {
       expect(find.textContaining('المطلع المستقيم:'), findsOneWidget);
       expect(find.textContaining('الارتفاع:'), findsOneWidget);
       expect(find.textContaining('التقييم فلكي تقريبي'), findsOneWidget);
+    });
+  });
+
+  group('مصادر الفلك', () {
+    testWidgets('تعرض الإسناد والتراخيص من أصول محلية بلا أسرار', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(const AstronomySourcesScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('مصادر الفلك وتراخيصه'), findsOneWidget);
+      expect(find.textContaining('ANTHROPIC_API_KEY'), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('ترخيص IAU وحدود الكوكبات (BSD-3-Clause)'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('ترخيص IAU وحدود الكوكبات (BSD-3-Clause)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('BSD 3-Clause'), findsWidgets);
+
+      await tester.scrollUntilVisible(
+        find.text('ترخيص astronomy-engine 2.1.19 (MIT)'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ترخيص astronomy-engine 2.1.19 (MIT)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('MIT License'), findsOneWidget);
+      expect(find.textContaining('Don Cross'), findsOneWidget);
+      expect(find.textContaining('https://'), findsWidgets);
     });
   });
 
