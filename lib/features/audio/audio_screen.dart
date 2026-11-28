@@ -40,6 +40,7 @@ class _AudioScreenState extends State<AudioScreen> {
   Moshaf? _moshaf;
   List<DownloadItem> _downloads = [];
   StreamSubscription<DownloadItem>? _sub;
+  StreamSubscription<void>? _detailsSub;
   double _progress = 0;
   double _speed = 1;
   LoopMode _loop = LoopMode.off;
@@ -52,6 +53,9 @@ class _AudioScreenState extends State<AudioScreen> {
   void initState() {
     super.initState();
     _sub = downloadService.changes.stream.listen((_) => _refreshDownloads());
+    _detailsSub = downloadService.detailsRequested.stream.listen((_) {
+      _openDownloads();
+    });
     audioHandler.playingStream.listen((v) {
       if (mounted) setState(() => _playing = v);
     });
@@ -67,12 +71,26 @@ class _AudioScreenState extends State<AudioScreen> {
     audioHandler.speedStream.listen((v) {
       if (mounted) setState(() => _speed = v);
     });
-    _load();
+    unawaited(
+      _load().then((_) {
+        if (mounted && downloadService.consumeDetailsRequest()) {
+          _openDownloads();
+        }
+      }),
+    );
+  }
+
+  /// زر «التفاصيل» في الإشعار النهائي يفتح شاشة التحميلات.
+  Future<void> _openDownloads() async {
+    if (!mounted) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const DownloadsPage()));
   }
 
   @override
   void dispose() {
     _sub?.cancel();
+    _detailsSub?.cancel();
     super.dispose();
   }
 
@@ -270,8 +288,7 @@ class _AudioScreenState extends State<AudioScreen> {
     final lines = <String>[
       sizeLine,
       'سيُحمَّل ${m.surahList.length} سورة تسلسليًا، ويمكن الاستماع إليها بدون إنترنت.',
-      if (showKeepOpenHint)
-        'على iPhone أبقِ التطبيق مفتوحًا أثناء التحميل، وثبّته على الشاشة الرئيسية.',
+      if (showKeepOpenHint) 'على iPhone أبقِ التطبيق مفتوحًا أثناء التحميل، وثبّته على الشاشة الرئيسية.',
     ];
     if (!mounted) return;
     final ok = await showDialog<bool>(
@@ -410,7 +427,9 @@ class _AudioScreenState extends State<AudioScreen> {
                             ? const SizedBox(
                                 width: 24,
                                 height: 24,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : IconButton(
                                 tooltip: 'تحميل ${surahNameAr(n)}',

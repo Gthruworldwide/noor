@@ -8,12 +8,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../core/api.dart';
+import '../core/constants.dart';
 import '../core/db.dart';
 import '../core/download_diagnostics.dart';
 import '../core/failures.dart';
 import '../core/models.dart';
 import '../core/prefs.dart';
-import '../core/surah_names.dart';
 import 'notification_service.dart';
 
 /// أول بايتات تكفي لتمييز MP3 حقيقي عن صفحة HTML/404 حُفظت باسم .mp3.
@@ -30,7 +30,8 @@ bool isMp3Bytes(List<int> bytes) {
 }
 
 /// محرك تحميل **متسلسل وموثوق بـ Dart HTTP** (لا WorkManager/background_downloader،
-/// ولا 114 مهمة متوازية). سورة واحدة تلو الأخرى، مع توقف فوري عند أول فشل.
+/// ولا 114 مهمة متوازية). سورة واحدة تلو الأخرى؛ فشل سورة لا يوقف الدفعة،
+/// ويُعاد المحاولة ثلاث مرات بفاصل متزايد قبل تسجيلها في الملخّص النهائي.
 ///
 /// الحفظ في التخزين الداخلي `recitations/<reciterId>/<NNN>.mp3` (لا أذونات تخزين).
 /// `.part` مؤقت ثم التحقق (حجم ≥ 50 KB + رأس MP3 صالح) قبل `.mp3`،
@@ -42,15 +43,21 @@ class DownloadService {
     AppDatabase? db,
     NotificationService? notifications,
     http.Client? httpClient,
+    Future<void> Function(Duration)? sleepFor,
   }) : _api = api ?? ApiClient(),
        _db = db ?? AppDatabase.instance,
        _notifications = notifications ?? NotificationService(),
-       _http = httpClient ?? http.Client();
+       _http = httpClient ?? http.Client(),
+       _sleep = sleepFor ?? ((d) => Future<void>.delayed(d)) {
+    NotificationService.onDownloadAction = _onNotificationAction;
+  }
 
   /// إشعار واحد فقط للتحميل الجاري (Single Notification ID).
   static const String kNoorMushafGroup = 'noor_mushaf';
-  static const int kNoorDownloadNotificationId = 770010;
-  static const int kNoorDownloadStoppedNotificationId = 770001;
+  static const int kNoorDownloadNotificationId =
+      NotificationService.downloadProgressId;
+  static const int kNoorDownloadStoppedNotificationId =
+      NotificationService.mushafStoppedNotificationId;
   // الاسم القديم للتوافق.
   static const String kNoorMushafNotificationId = 'noor_mushaf_download';
 
@@ -63,6 +70,7 @@ class DownloadService {
   final AppDatabase _db;
   final NotificationService _notifications;
   final http.Client _http;
+  final Future<void> Function(Duration) _sleep;
   AppDatabase get database => _db;
 
   final Connectivity _connectivity = Connectivity();
@@ -74,8 +82,23 @@ class DownloadService {
   bool _cancelRequested = false;
   int _lastNotifyMs = 0;
   int _savedThisRun = 0;
-  String _activeReciterId = '';
-  int _activeMoshafId = 0;
+  int _totalInBatch = 0;
+  int _processedInBatch = 0;
+  final List<DownloadItem> _failedItems = [];
+  DownloadItem? _currentBatchItem;
+
+  /// زر «التفاصيل» في الإشعار النهائي يفتح شاشة التحميلات.
+  final StreamController<void> detailsRequested =
+      StreamController<void>.broadcast();
+
+  /// إذا ضُغط الزر والتطبيق مغلق، يُفتح الذهاب إلى التحميلات عند العودة.
+  bool _detailsPending = false;
+
+  bool consumeDetailsRequest() {
+    final pending = _detailsPending;
+    _detailsPending = false;
+    return pending;
+  }
 
   /// تحديثات التقدّم للواجهة.
   final StreamController<DownloadItem> changes =
@@ -111,6 +134,33 @@ class DownloadService {
       _db.downloadDiagnostics(taskId: taskId);
 
   Future<void> clearDiagnostics() => _db.clearDownloadDiagnostics();
+
+  void _onNotificationAction(String action) {
+    if (action == NotificationService.retryAction) {
+      unawaited(retryFailed());
+    } else if (action == NotificationService.detailsAction) {
+      _detailsPending = true;
+      detailsRequested.add(null);
+    }
+  }
+
+  /// إعادة المحاولة من الإشعار النهائي: تُعيد جدولة السور التي أخفقت فقط.
+  Future<void> retryFailed() async {
+    if (_failedItems.isEmpty || _running) return;
+    final retry = List<DownloadItem>.from(_failedItems);
+    _failedItems.clear();
+    await _db.clearFailedDownloads();
+    _totalInBatch = retry.length;
+    _processedInBatch = 0;
+    _savedThisRun = 0;
+    _halted = false;
+    _cancelRequested = false;
+    await _notifications.cancelDownloadProgress(
+      NotificationService.downloadSummaryId,
+    );
+    await WakelockPlus.enable();
+    unawaited(_runSequential(retry));
+  }
 
   Future<void> _recordFailureProbe(DownloadItem item, String status) async {
     try {
@@ -180,8 +230,13 @@ class DownloadService {
       await _releaseWakelock();
       return;
     }
-    _activeReciterId = pending.first.reciterKey;
-    _activeMoshafId = pending.first.moshafId;
+    _failedItems.clear();
+    _savedThisRun = 0;
+    _totalInBatch = pending.length;
+    _processedInBatch = 0;
+    await _notifications.cancelDownloadProgress(
+      NotificationService.downloadSummaryId,
+    );
     await WakelockPlus.enable();
     unawaited(_runSequential(pending));
   }
@@ -195,11 +250,14 @@ class DownloadService {
     required String Function(int surah) urlFor,
   }) async {
     if (!await _api.hasInternet()) throw const NetworkFailure();
+    // دفعة جديدة: لا تظهر حالات الفشل القديمة في الإشعار النهائي.
+    await _db.clearFailedDownloads();
     _cancelRequested = false;
     _halted = false;
     _savedThisRun = 0;
-    _activeReciterId = reciterKey;
-    _activeMoshafId = moshafId;
+    _totalInBatch = surahNumbers.length;
+    _processedInBatch = 0;
+    _failedItems.clear();
 
     final items = <DownloadItem>[];
     for (final s in surahNumbers) {
@@ -223,6 +281,9 @@ class DownloadService {
     }
     await WakelockPlus.enable();
     await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
+    await _notifications.cancelDownloadProgress(
+      NotificationService.downloadSummaryId,
+    );
     unawaited(_runSequential(items));
     return items;
   }
@@ -238,8 +299,9 @@ class DownloadService {
     _cancelRequested = false;
     _halted = false;
     _savedThisRun = 0;
-    _activeReciterId = reciterKey;
-    _activeMoshafId = moshafId;
+    _totalInBatch = 0;
+    _processedInBatch = 0;
+    _failedItems.clear();
     final item = DownloadItem(
       id: '${reciterKey}_${moshafId}_$surah',
       reciterKey: reciterKey,
@@ -254,7 +316,11 @@ class DownloadService {
       return true;
     }
     if (!await _api.hasInternet()) {
-      await _haltOnFailure(cause: 'انقطاع الإنترنت', httpCode: null, item: item);
+      await _haltOnFailure(
+        cause: 'انقطاع الإنترنت',
+        httpCode: null,
+        item: item,
+      );
       return false;
     }
     await WakelockPlus.enable();
@@ -301,20 +367,76 @@ class DownloadService {
     try {
       for (final item in items) {
         if (_halted || _cancelRequested) break;
-        final ok = await _downloadOne(item);
+        await _notifyBatchProgress(force: true);
+        final ok = await _downloadOneWithRetries(item);
         if (ok) _savedThisRun++;
-        // توقف فوري عند أول فشل.
-        if (_halted) break;
+        _processedInBatch++;
+        await _notifyBatchProgress(force: true);
       }
     } finally {
       _running = false;
       await _releaseWakelock();
       await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
-      await _notifications.cancelDownloadProgress(kNoorDownloadStoppedNotificationId - 1);
+      // إشعار نهائي واحد فقط عند وجود سور فاشلة، بلا إشعار لكل سورة.
+      if (_failedItems.isNotEmpty && !_cancelRequested) {
+        await _notifications.showDownloadSummary(
+          failed: _failedItems.length,
+          done: _savedThisRun,
+          total: _totalInBatch,
+        );
+      }
     }
   }
 
-  Future<bool> _downloadOne(DownloadItem item) async {
+  /// ثلاث محاولات لكل سورة: ثانيتان ثم أربع ثم ثمانٍ، دون إيقاف الدفعة.
+  Future<bool> _downloadOneWithRetries(DownloadItem item) async {
+    final attempts = AppConstants.maxDownloadRetries;
+    _currentBatchItem = item;
+    try {
+      for (var attempt = 0; attempt < attempts; attempt++) {
+        if (_halted || _cancelRequested) break;
+        final ok = await _downloadOne(item, withinBatch: true);
+        if (ok) return true;
+        if (attempt < attempts - 1 && !_halted && !_cancelRequested) {
+          await _sleep(Duration(seconds: 2 << attempt));
+        }
+      }
+      if (!_halted && !_cancelRequested) {
+        await _recordFailed(item, item.error ?? 'تعذّر التحميل');
+      }
+      return false;
+    } finally {
+      _currentBatchItem = null;
+    }
+  }
+
+  /// تسجيل فشل سورة داخل الدفعة بلا إشعار منفصل ولا إيقاف للطابور.
+  Future<void> _recordFailed(DownloadItem item, String cause) async {
+    await _db.saveDownload(
+      item
+        ..status = DownloadStatus.failed
+        ..error = cause,
+    );
+    if (!_failedItems.any((f) => f.id == item.id)) {
+      _failedItems.add(item);
+    }
+    changes.add(item);
+  }
+
+  /// إشعار واحد مستمر للدفعة، يُحدَّث عند اكتمال كل سورة لا لكل سورة على حدة.
+  Future<void> _notifyBatchProgress({bool force = false}) async {
+    if (_totalInBatch < 1) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (!force && now - _lastNotifyMs < _notifyInterval.inMilliseconds) return;
+    _lastNotifyMs = now;
+    final done = _processedInBatch.clamp(0, _totalInBatch);
+    await _notifications.showBatchDownloadProgress(
+      done: done,
+      total: _totalInBatch,
+    );
+  }
+
+  Future<bool> _downloadOne(DownloadItem item, {bool withinBatch = false}) async {
     // تخطّي السور المحمّلة مسبقًا.
     final existing = await _resolveLocal(item);
     if (existing != null) {
@@ -322,13 +444,16 @@ class DownloadService {
       return true;
     }
 
-    final target = await localSurahFile(item.reciterKey, item.moshafId, item.surahNumber);
+    final target = await localSurahFile(
+      item.reciterKey,
+      item.moshafId,
+      item.surahNumber,
+    );
     await target.parent.create(recursive: true);
     final part = File('${target.path}.part');
     await _deleteQuietly(part);
 
-    final name = surahNameAr(item.surahNumber);
-    await _notifyProgress(item, name, 0);
+    await _notifyProgress(item, 0);
 
     try {
       final request = http.Request('GET', Uri.parse(item.url))
@@ -344,13 +469,14 @@ class DownloadService {
         url: item.url,
         httpCode: streamed.statusCode,
         location: streamed.headers['location'],
-        detail: 'content-type=${streamed.headers['content-type']} content-length=${streamed.contentLength}',
+        detail:
+            'content-type=${streamed.headers['content-type']} content-length=${streamed.contentLength}',
       );
 
       if (streamed.statusCode != 200) {
         await _drainQuietly(streamed.stream);
         throw _DownloadException(
-          'تعذّر الاتصال بالخادم (HTTP ${streamed.statusCode})',
+          'تعذّر الاتصال بالخادم',
           httpCode: streamed.statusCode,
         );
       }
@@ -370,7 +496,7 @@ class DownloadService {
           received += chunk.length;
           final total = expectedLength;
           final p = total != null && total > 0 ? received / total : 0.0;
-          await _notifyProgress(item, name, p.clamp(0.0, 0.99));
+          await _notifyProgress(item, p.clamp(0.0, 0.99));
         }
       } finally {
         await sink.close();
@@ -411,12 +537,16 @@ class DownloadService {
         detail: e.toString(),
       );
       await _recordFailureProbe(item, 'failure');
-      await _haltOnFailure(cause: cause, httpCode: code, item: item);
+      item.error = cause;
+      if (!withinBatch) {
+        await _haltOnFailure(cause: cause, httpCode: code, item: item);
+      }
       return false;
     }
   }
 
-  /// إيقاف الطابور من أول فشل + إلغاء التقدم + إشعار واحد بالسبب الفعلي.
+  /// في الدفعة لا نُصدر إشعارًا منفصلًا؛ الملخّص النهائي يكفي.
+  /// خارج الدفعة (تحميل سورة واحدة) نُظهر إشعار توقف واحدًا بالسبب.
   Future<void> _haltOnFailure({
     required String cause,
     required int? httpCode,
@@ -424,35 +554,29 @@ class DownloadService {
   }) async {
     if (_halted) return;
     _halted = true;
-    _cancelRequested = true;
     try {
-      if (item != null) {
-        await _db.saveDownload(
-          item
-            ..status = DownloadStatus.failed
-            ..error = cause,
+      final failed = item ?? _currentBatchItem;
+      if (_totalInBatch > 0) {
+        if (failed != null) await _recordFailed(failed, cause);
+      } else {
+        if (failed != null) {
+          await _db.saveDownload(
+            failed
+              ..status = DownloadStatus.failed
+              ..error = cause,
+          );
+          changes.add(failed);
+        }
+        final done = _savedThisRun;
+        await _notifications.cancelDownloadProgress(
+          kNoorDownloadNotificationId,
         );
-        changes.add(item);
+        await _notifications.showDownloadStopped(
+          id: kNoorDownloadStoppedNotificationId,
+          title: 'توقف التحميل',
+          body: 'توقف التحميل: $cause — تم حفظ $done سورة',
+        );
       }
-      final done = _savedThisRun;
-      await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
-      await _notifications.showDownloadStopped(
-        id: kNoorDownloadStoppedNotificationId,
-        title: 'توقف التحميل',
-        body: 'توقف التحميل: $cause — تم حفظ $done سورة',
-      );
-      changes.add(
-        DownloadItem(
-          id: 'stop',
-          reciterKey: _activeReciterId,
-          moshafId: _activeMoshafId,
-          reciterName: '',
-          surahNumber: 0,
-          url: '',
-          status: DownloadStatus.failed,
-          error: cause,
-        ),
-      );
     } catch (_) {}
     await _releaseWakelock();
   }
@@ -465,9 +589,12 @@ class DownloadService {
     return 'تعذّر التحميل';
   }
 
-  Future<void> _notifyProgress(DownloadItem item, String name, double p) async {
+  /// تحديث الواجهة فقط؛ الإشعار الجماعي يُدار في `_notifyBatchProgress`.
+  Future<void> _notifyProgress(DownloadItem item, double p) async {
     final now = DateTime.now().millisecondsSinceEpoch;
-    if (p > 0 && p < 0.99 && now - _lastNotifyMs < _notifyInterval.inMilliseconds) {
+    if (p > 0 &&
+        p < 0.99 &&
+        now - _lastNotifyMs < _notifyInterval.inMilliseconds) {
       return; // تحديث كل ثانيتين كحد أقصى
     }
     _lastNotifyMs = now;
@@ -475,13 +602,6 @@ class DownloadService {
       ..progress = p
       ..status = DownloadStatus.downloading;
     _persistAndNotify(item);
-    await _notifications.showDownloadProgress(
-      id: kNoorDownloadNotificationId,
-      title: 'جارٍ تحميل السورة',
-      body: '$name — ${(p * 100).round()}%',
-      progress: (p * 100).round(),
-      max: 100,
-    );
   }
 
   Future<File?> _resolveLocal(DownloadItem item) async {
@@ -491,7 +611,11 @@ class DownloadService {
       if (await _isValidMp3(f)) return f;
     }
     // 2) المسار القياسي recitations/<reciterId>/<NNN>.mp3.
-    final std = await localSurahFile(item.reciterKey, item.moshafId, item.surahNumber);
+    final std = await localSurahFile(
+      item.reciterKey,
+      item.moshafId,
+      item.surahNumber,
+    );
     if (await _isValidMp3(std)) return std;
     return null;
   }
@@ -596,6 +720,7 @@ class DownloadService {
   void dispose() {
     _connSub?.cancel();
     _http.close();
+    detailsRequested.close();
     changes.close();
   }
 }

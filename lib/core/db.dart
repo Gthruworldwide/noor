@@ -348,6 +348,15 @@ class AppDatabase {
     );
   }
 
+  /// بدء دفعة جديدة يمسح حالات الفشل القديمة حتى لا تظهر في الإشعار النهائي.
+  Future<void> clearFailedDownloads() async {
+    await (await db).delete(
+      'downloads',
+      where: 'status = ?',
+      whereArgs: [DownloadStatus.failed.name],
+    );
+  }
+
   /// السجل التشخيصي يبقى بعد حذف مهمة لأنه لا يحتوي بيانات شخصية.
   Future<void> saveDownloadDiagnostic(DownloadDiagnostic value) async {
     await (await db).insert('download_diagnostics', value.toMap());
