@@ -17,6 +17,9 @@ String downloadSummaryTitle(int failed) => 'تعذّر تحميل $failed سور
 String downloadSummaryBody(int done, int total) =>
     'تم حفظ $done من $total سورة';
 
+const String kDownloadRetryActionLabel = 'إعادة المحاولة';
+const String kDownloadDetailsActionLabel = 'التفاصيل';
+
 /// إشعارات الأذان محليًا بالكامل (بدون أي إرسال للخادم).
 class NotificationService {
   NotificationService();
@@ -50,7 +53,8 @@ class NotificationService {
       settings: const InitializationSettings(android: android, iOS: darwin),
       onDidReceiveNotificationResponse: (response) {
         final action = response.actionId;
-        if (action != null && (action == retryAction || action == detailsAction)) {
+        if (action != null &&
+            (action == retryAction || action == detailsAction)) {
           onDownloadAction?.call(action);
         }
       },
@@ -264,12 +268,12 @@ class NotificationService {
           actions: [
             AndroidNotificationAction(
               retryAction,
-              'إعادة المحاولة',
+              kDownloadRetryActionLabel,
               showsUserInterface: true,
             ),
             AndroidNotificationAction(
               detailsAction,
-              'التفاصيل',
+              kDownloadDetailsActionLabel,
               showsUserInterface: true,
             ),
           ],

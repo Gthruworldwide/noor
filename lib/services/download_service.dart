@@ -29,6 +29,15 @@ bool isMp3Bytes(List<int> bytes) {
       (bytes[1] & 0xE0) == 0xE0; // MPEG frame sync
 }
 
+/// أسباب عربية بسيطة تُعرض للمستخدم؛ التفاصيل التقنية تبقى في السجل المحلي.
+String describeDownloadError(Object e) {
+  if (e is _DownloadException) return e.message;
+  if (e is SocketException) return 'انقطاع الإنترنت أو تعذّر الاتصال بالخادم';
+  if (e is TimeoutException) return 'انتهت مهلة الاتصال بالخادم';
+  if (e is http.ClientException) return 'تعذّر الاتصال بالخادم';
+  return 'تعذّر التحميل';
+}
+
 /// محرك تحميل **متسلسل وموثوق بـ Dart HTTP** (لا WorkManager/background_downloader،
 /// ولا 114 مهمة متوازية). سورة واحدة تلو الأخرى؛ فشل سورة لا يوقف الدفعة،
 /// ويُعاد المحاولة ثلاث مرات بفاصل متزايد قبل تسجيلها في الملخّص النهائي.
@@ -436,7 +445,10 @@ class DownloadService {
     );
   }
 
-  Future<bool> _downloadOne(DownloadItem item, {bool withinBatch = false}) async {
+  Future<bool> _downloadOne(
+    DownloadItem item, {
+    bool withinBatch = false,
+  }) async {
     // تخطّي السور المحمّلة مسبقًا.
     final existing = await _resolveLocal(item);
     if (existing != null) {
@@ -581,13 +593,7 @@ class DownloadService {
     await _releaseWakelock();
   }
 
-  String _describe(Object e) {
-    if (e is _DownloadException) return e.message;
-    if (e is SocketException) return 'انقطاع الإنترنت أو تعذّر الاتصال بالخادم';
-    if (e is TimeoutException) return 'انتهت مهلة الاتصال بالخادم';
-    if (e is http.ClientException) return 'تعذّر الاتصال بالخادم';
-    return 'تعذّر التحميل';
-  }
+  String _describe(Object e) => describeDownloadError(e);
 
   /// تحديث الواجهة فقط؛ الإشعار الجماعي يُدار في `_notifyBatchProgress`.
   Future<void> _notifyProgress(DownloadItem item, double p) async {

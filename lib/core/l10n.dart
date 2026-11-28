@@ -22,6 +22,10 @@ class NoorL10n {
   String get downloadBatterySettings =>
       isArabic ? 'إعدادات التطبيق' : 'App settings';
 
+  String get downloadRetryAction => isArabic ? 'إعادة المحاولة' : 'Retry';
+
+  String get downloadDetailsAction => isArabic ? 'التفاصيل' : 'Details';
+
   String downloadSequential(int count) => isArabic
       ? 'سيُحمَّل $count سورة تسلسليًا، ويمكن الاستماع إليها بدون إنترنت.'
       : '$count surahs will be downloaded one by one for offline listening.';
@@ -38,4 +42,16 @@ class NoorL10n {
   String get downloadAndroidBackground => isArabic
       ? 'قد يوقف النظام التحميل في الخلفية لتوفير البطارية. اسمح للتطبيق بالعمل في الخلفية من الإعدادات.'
       : 'Android may pause background downloads to save battery. Allow background activity in settings.';
+
+  /// الرسائل الخاصة بالمنصة؛ تُختبر مباشرة دون الاعتماد على `Platform`.
+  List<String> platformDownloadHints({
+    required bool isIOS,
+    required bool isAndroid,
+    bool isWeb = false,
+  }) {
+    if (isWeb) return const <String>[];
+    if (isIOS) return <String>[downloadKeepOpenIos];
+    if (isAndroid) return <String>[downloadAndroidBackground];
+    return const <String>[];
+  }
 }

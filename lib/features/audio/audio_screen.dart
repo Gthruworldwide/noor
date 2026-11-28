@@ -17,6 +17,8 @@ import '../../widgets/common.dart';
 
 import 'package:just_audio/just_audio.dart';
 
+import 'labeled_dropdown.dart';
+
 const String kUnknownSizeHint = 'الحجم يتحدد أثناء التحميل';
 
 String formatDownloadSize(int bytes) {
@@ -291,8 +293,11 @@ class _AudioScreenState extends State<AudioScreen> {
           ? kUnknownSizeHint
           : l10n.downloadEstimatedSize(formatDownloadSize(bytes)),
       l10n.downloadSequential(m.surahList.length),
-      if (isIOS) l10n.downloadKeepOpenIos,
-      if (isAndroid) l10n.downloadAndroidBackground,
+      ...l10n.platformDownloadHints(
+        isIOS: isIOS,
+        isAndroid: isAndroid,
+        isWeb: kIsWeb,
+      ),
     ];
     final ok = await showDialog<bool>(
       context: context,
@@ -343,81 +348,30 @@ class _AudioScreenState extends State<AudioScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('القارئ', style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 4),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedKey,
-                isExpanded: true,
-                decoration: const InputDecoration(border: OutlineInputBorder()),
-                items: kReciterSeeds
-                    .where((s) => _reciters.any((r) => s.matches(r.name)))
-                    .map(
-                      (s) => DropdownMenuItem(
-                        value: s.key,
-                        child: Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                s.displayName,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: _selectReciter,
-              ),
-            ],
+          child: LabeledDropdown<String>(
+            label: 'القارئ',
+            value: _selectedKey,
+            options: kReciterSeeds
+                .where((s) => _reciters.any((r) => s.matches(r.name)))
+                .map((s) => LabeledOption(s.key, s.displayName))
+                .toList(),
+            onChanged: _selectReciter,
           ),
         ),
         if (hafs.length > 1)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'المصحف / الرواية',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: 4),
-                DropdownButtonFormField<int>(
-                  initialValue: m?.id,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                  ),
-                  items: hafs
-                      .map(
-                        (x) => DropdownMenuItem(
-                          value: x.id,
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  x.name,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (id) async {
-                    setState(
-                      () => _moshaf = hafs.where((x) => x.id == id).firstOrNull,
-                    );
-                    if (id != null) await AppPrefs.setLastMoshaf(id);
-                    await _refreshDownloads();
-                  },
-                ),
-              ],
+            child: LabeledDropdown<int>(
+              label: 'المصحف / الرواية',
+              value: m?.id,
+              options: hafs.map((x) => LabeledOption(x.id, x.name)).toList(),
+              onChanged: (id) async {
+                setState(
+                  () => _moshaf = hafs.where((x) => x.id == id).firstOrNull,
+                );
+                if (id != null) await AppPrefs.setLastMoshaf(id);
+                await _refreshDownloads();
+              },
             ),
           ),
         Padding(
