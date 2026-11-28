@@ -18,6 +18,7 @@ import '../../widgets/common.dart';
 
 import 'package:just_audio/just_audio.dart';
 
+import 'download_controls.dart';
 import 'labeled_dropdown.dart';
 
 const String kUnknownSizeHint = 'الحجم يتحدد أثناء التحميل';
@@ -405,31 +406,13 @@ class _AudioScreenState extends State<AudioScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 56,
-                child: FilledButton.icon(
-                  onPressed: _downloadAll,
-                  icon: const Icon(Icons.download_for_offline_outlined),
-                  label: const Text(
-                    'تحميل المصحف كاملًا',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
+              DownloadAllButton(onPressed: _downloadAll),
               const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: SizedBox(
-                  height: 48,
-                  child: TextButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const DownloadsPage(),
-                      ),
-                    ),
-                    icon: const Icon(Icons.storage_outlined),
-                    label: Text('التحميلات ($done)'),
+              DownloadsButton(
+                count: done,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const DownloadsPage(),
                   ),
                 ),
               ),
