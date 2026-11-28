@@ -1,5 +1,7 @@
 package com.noorapp.noor
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity()
+// audio_service needs the shared FlutterEngine supplied by this base class;
+// plain FlutterActivity makes AudioService.init fail during release startup.
+class MainActivity : AudioServiceActivity()

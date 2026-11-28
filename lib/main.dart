@@ -6,9 +6,16 @@ import 'core/di.dart';
 
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
-  // Keep the generated native splash visible until core services are ready.
+  // The native splash must never become a dead end: it is removed in a finally
+  // block even when a platform plugin throws or hangs during startup.
   FlutterNativeSplash.preserve(widgetsBinding: binding);
-  await initServices();
-  FlutterNativeSplash.remove();
+  try {
+    await initServices().timeout(const Duration(seconds: 8));
+  } catch (_) {
+    // Optional startup services must not prevent the UI from opening.
+    // Individual features surface their own failures when used.
+  } finally {
+    FlutterNativeSplash.remove();
+  }
   runApp(const NoorApp());
 }

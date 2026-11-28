@@ -33,6 +33,14 @@ android {
 
     buildTypes {
         release {
+            // لا نفعّل R8: إقلاع التطبيق يعتمد على كلاسات الإضافات الأصلية
+            // GeneratedPluginRegistrant والمشغّل والإشعارات دون قواعد keep مخصصة.
+            isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // للنشر على المتجر، استبدل هذا بتوقيعك الخاص (key.properties).
             signingConfig = signingConfigs.getByName("debug")
         }

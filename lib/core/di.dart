@@ -1,6 +1,8 @@
 /// خفيف جدًا: مكان واحد لإنشاء الخدمات ومشاركتها. لا نستخدم أي حزمة DI خارجية.
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../astronomy/data/astro_store.dart';
@@ -73,13 +75,24 @@ final DiscoverySectionService discoverySectionService = DiscoverySectionService(
 final ValueNotifier<int> prayerSettingsRevision = ValueNotifier<int>(0);
 final DownloadService downloadService = DownloadService(api: api, db: database);
 
-late final NoorAudioHandler audioHandler;
+NoorAudioHandler audioHandler = SilentAudioHandler();
 
-/// يُستدعى مرة واحدة قبل runApp.
+/// يُستدعى مرة واحدة قبل runApp. كل خطوة اختيارية ومحمية حتى لا يتوقف الإقلاع.
 Future<void> initServices() async {
-  audioHandler = await initAudioHandler();
-  await prayerService.loadSettings();
+  await _safeInit('audio', () async {
+    audioHandler = await initAudioHandler();
+  });
+  await _safeInit('prayer', prayerService.loadSettings);
   // لا تُطبَّق إعدادات الهوية عند التشغيل: شاشا الصلاة والفلك هما مصدر
   // إعدادات الإشعارات القائمة، ولا يجوز إعادة كتابتها بصمت.
-  await downloadService.init();
+  await _safeInit('downloads', downloadService.init);
+}
+
+Future<void> _safeInit(String name, Future<void> Function() task) async {
+  try {
+    await task().timeout(const Duration(seconds: 5));
+  } catch (_) {
+    // Startup diagnostics are intentionally silent; failing features report
+    // their own errors when opened. Never let one plugin block the app.
+  }
 }

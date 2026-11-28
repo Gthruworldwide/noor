@@ -21,8 +21,8 @@ class AudioTrack {
 
 /// مشغل يعمل في الخلفية وعلى شاشة القفل عبر audio_service + just_audio.
 class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
-  NoorAudioHandler() {
-    _bind();
+  NoorAudioHandler({bool silent = false}) {
+    if (!silent) _bind();
   }
 
   final AudioPlayer _player = AudioPlayer();
@@ -134,6 +134,48 @@ class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   Future<void> setLoopMode(LoopMode mode) => _player.setLoopMode(mode);
 
   Future<void> dispose() => _player.dispose();
+}
+
+/// استخدم بديلًا صامتًا عند تعذّر تهيئة audio_service أثناء الإقلاع.
+/// يمنع تعليق شاشة البداية ويُبقي بقية التطبيق قابلة للاستخدام.
+class SilentAudioHandler extends NoorAudioHandler {
+  SilentAudioHandler() : super(silent: true);
+
+  @override
+  Future<void> playTracks(List<AudioTrack> tracks, {int index = 0}) async {}
+
+  @override
+  Future<void> play() async {}
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> seek(Duration position) async {}
+
+  @override
+  Future<void> skipToNext() async {}
+
+  @override
+  Future<void> skipToPrevious() async {}
+
+  @override
+  Future<void> fastForward() async {}
+
+  @override
+  Future<void> rewind() async {}
+
+  @override
+  Future<void> setSpeed(double speed) async {}
+
+  @override
+  Future<void> setLoopMode(LoopMode mode) async {}
+
+  @override
+  Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) async {}
 }
 
 Future<NoorAudioHandler> initAudioHandler() => AudioService.init(
