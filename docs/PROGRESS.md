@@ -72,6 +72,42 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - risky: NASA/IMO data is a fixed snapshot, so newly announced events can be absent; Meeus ch. 36 phenomena are mean events, not definitive observation times; ad-hoc notification delivery itself has not been verified on a physical device.
 - verified: `dart format .`, `flutter analyze` (No issues found!), full `flutter test` (154/154), `flutter build apk --debug`, Worker `npm test` (5/5), `npm run typecheck` and `wrangler deploy --dry-run`; targeted year/notification/UI tests also passed during implementation.
 
+### Dependency verification (done, committed as `34cb363`)
+
+- done: `astronomia` latest release confirmed as `1.1.1` (published 2026-08-04, SDK `^3.11.1`) from the pub.dev API; `LICENSE` fetched from the actual upstream repository is MIT, `Copyright (c) 2026 Daniel Vilela`.
+- done: cloned at tag `1.1.1`; `dart analyze lib` reported `No issues found!` and `dart test` passed **222/222**. The only full-analysis notes are in the upstream package's own tests, with zero issues in `lib/`.
+- done: `docs/ASTRONOMY.md` records the version, license URL, analysis and test results; the license is unambiguous, so no clarification stop was needed. This app pins `astronomia: 1.1.1` exactly and imports only public `lib/<module>.dart` files, never `src/`.
+
+### Publishable `noor_sky` package (done, committed as `0bd886f`)
+
+- done: `packages/noor_sky/` is a pure-Dart MIT package with Gregorian↔Coptic↔ancient Egyptian civil conversion, documented Sirius heliacal criteria (`arcus visionis`, proper motion, precession, explicit uncertainty), IAU boundary lookup, geometric aspects with documented orbs, a full API catalogue in `README.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, an example and docstrings carrying reference/equation/example.
+- done: the app now delegates Coptic/ancient-Egyptian dates, IAU lookup, heliacal criteria and aspect geometry to this package instead of duplicating them.
+- verified: `dart analyze` `No issues found!`; `dart test -r compact` **14/14**; `dart pub publish --dry-run` produced a 45 KB archive with **one warning**: add a public `homepage` or `repository` field.
+- risky: the configured remote `https://github.com/Gthruworldwide/noor.git` currently returns 404, so no public URL was invented. Publication should wait until a reachable public repository URL exists.
+
+### Single app facade (done, committed as `d3c466a`)
+
+- done: `lib/features/astronomy/engine/sky_engine.dart` is the only app-facing entry point for body position, angular separation, elongation, conjunction/quadrature/opposition search, Moon phase and phase times, equinoxes/solstices, rise/set/transit and IAU constellation; `engine.dart` remains a compatibility barrel.
+- done: `sky_calculator.dart`, `astro_time.dart`, `astronomy_repository.dart`, `year_event_builder.dart` and `egyptian_heritage_screen.dart` now consume `SkyEngine` only; `SkyBodyId` gained Uranus/Neptune for the nine-body sky while `kClassicalBodies` keeps naked-eye aspect searches to the five ancient planets.
+- done: `test/astronomy/sky_engine_facade_test.dart` asserts facade coverage and that presentation/domain code never imports `package:astronomia/...` directly.
+- verified: targeted facade/engine tests and `flutter analyze` passed.
+
+### Expanded cross-check fixture (done, committed as `d814b60`)
+
+- done: `generate-fixtures.ts` now emits 756 positions (9 bodies × 21 years × 4 months), 60 separations, 40 phase/season events and 80 Sun/Moon rise/transit/set rows at Cairo, Alexandria, London and Sydney; the fixture records library, version `2.1.19`, MIT license, generation time and tolerances.
+- done: the generator filters `SearchHourAngle` to the requested UTC date so transit uses the same day window as rise/set and as the Dart facade. Test tolerances remain **1 arcminute** for positions/separations and **120 s** for events.
+- verified: targeted cross-check tests passed; the checked-in fixture is read from disk only, with no npm or network access during Flutter tests.
+
+### UTC-day rise/set fix (done, committed as `124ae8c`)
+
+- done: a wider fixture exposed two real engine defects — a post-midnight moonset was wrapped onto the same UTC date, and a single hour-angle correction left a ~63-minute moonrise error. Neither was hidden by changing the fixture or the tolerance.
+- done: public rise/set APIs now bracket and bisect true-altitude and hour-angle crossings on the absolute UTC timeline, matching the Worker's one-day `SearchRiseSet`/`SearchHourAngle` window; a transit just after midnight is excluded and a moonset just after midnight stays on the day it is seen. The Meeus example 15.a helper is retained for the published golden test.
+- done: `test/astronomy/engine_bodies_test.dart` gained a regression test for the post-midnight moonset.
+- verified: `engine_crosscheck_test.dart`, `engine_bodies_test.dart` and `sky_engine_facade_test.dart` passed together; no tolerance was weakened.
+
 ### Remaining milestones
 
-- [x] Final gates: format, analyze, full test (154/154), debug APK, Worker tests (5/5), typecheck and dry-run all passed; no push or deploy was performed.
+- [x] Final gates: `dart format .` (136 files, 0 changed), `flutter analyze` (No issues found!), full `flutter test` (**161/161**), `flutter build apk --debug`, Worker `npm test` (**5/5**), `npm run typecheck` and `npx wrangler deploy --dry-run` all passed; no push or deploy was performed.
+- [x] `noor_sky` package gates: `dart analyze` (No issues found!), `dart test` (**14/14**), `dart pub publish --dry-run` (one warning: public `homepage`/`repository` missing).
+- [ ] Publish `noor_sky` to pub.dev once a reachable public repository URL is available for the `homepage`/`repository` field.
+- [ ] iOS build/device verification remains untested: no Xcode or iOS device in this environment. Cloudflare rate limiting, the final model ID and notification delivery on a physical device still need release-time verification.
