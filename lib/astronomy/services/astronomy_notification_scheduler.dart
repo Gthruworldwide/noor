@@ -8,8 +8,20 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/prefs.dart';
 import '../data/astronomy_repository.dart';
+import '../models/sky_models.dart';
 import 'astronomy_notification_planner.dart';
 import 'astronomy_notification_types.dart';
+
+const NotificationDetails _kAstroNotificationDetails = NotificationDetails(
+  android: AndroidNotificationDetails(
+    'noor_astronomy',
+    'إشعارات الفلك',
+    channelDescription: 'تنبيهات أحداث الرصد الموثّقة',
+    importance: Importance.defaultImportance,
+    priority: Priority.defaultPriority,
+  ),
+  iOS: DarwinNotificationDetails(),
+);
 
 class AstronomyNotificationScheduler {
   AstronomyNotificationScheduler({
@@ -79,20 +91,35 @@ class AstronomyNotificationScheduler {
         title: notice.titleAr,
         body: notice.bodyAr,
         scheduledDate: tz.TZDateTime.from(notice.remindAtLocal, tz.local),
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'noor_astronomy',
-            'إشعارات الفلك',
-            channelDescription: 'تنبيهات أحداث الرصد الموثّقة',
-            importance: Importance.defaultImportance,
-            priority: Priority.defaultPriority,
-          ),
-          iOS: DarwinNotificationDetails(),
-        ),
+        notificationDetails: _kAstroNotificationDetails,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         payload: notice.eventId,
       );
     }
     return notices;
+  }
+
+  /// تذكير حدث واحد من متصفح السنة. يستخدم معرّفًا محجوزًا للتذكيرات الفردية
+  /// ولا يُلغي الجدولة الجماعية ولا تنبيهات الأذان أو الاكتشاف.
+  Future<AstroNotice?> remind({required SkyEvent event, DateTime? now}) async {
+    final notice = _planner.noticeFor(
+      event: event,
+      now: now ?? DateTime.now(),
+      notificationId: _planner.adHocIdFor(event.id),
+    );
+    if (notice == null) return null;
+    await init();
+    // إعادة الضغط على «ذكّرني» تُحدّث نفس المعرّف فقط؛ لا cancelAll هنا.
+    await _plugin.cancel(id: notice.notificationId);
+    await _plugin.zonedSchedule(
+      id: notice.notificationId,
+      title: notice.titleAr,
+      body: notice.bodyAr,
+      scheduledDate: tz.TZDateTime.from(notice.remindAtLocal, tz.local),
+      notificationDetails: _kAstroNotificationDetails,
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      payload: notice.eventId,
+    );
+    return notice;
   }
 }

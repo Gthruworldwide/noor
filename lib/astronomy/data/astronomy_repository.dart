@@ -11,6 +11,7 @@ import '../models/sky_models.dart';
 import 'astro_store.dart';
 import 'horizons_client.dart';
 import 'nasa_event_catalog.dart';
+import 'year_event_builder.dart';
 
 const Map<String, String> kHorizonsCommandIds = {
   'sun': '10',
@@ -123,6 +124,77 @@ class AstronomyRepository {
     ].where((e) => e.hasVerifiedSource).where((e) => seen.add(e.id)).toList();
     all.sort((a, b) => a.startsAtLocal.compareTo(b.startsAtLocal));
     return all;
+  }
+
+  static const int minYear = 1900;
+  static const int maxYear = 2100;
+  static const String _monthPrefix = 'astro_year_v1';
+
+  String monthCacheKey({
+    required int year,
+    required int month,
+    required double latitude,
+    required double longitude,
+  }) =>
+      '$_monthPrefix:$year-$month:'
+      '${latitude.toStringAsFixed(3)}:${longitude.toStringAsFixed(3)}';
+
+  /// أحداث شهر واحد من السنة: أطوار وفصول وظواهر كوكبية وشروق/غروب محسوبة
+  /// محليًا، والكسوف والشهب من لقطة ناسا الثابتة فقط.
+  ///
+  /// النطاق 1900–2100 هو نطاق التحقق الموثّق في `docs/ASTRONOMY.md`؛ خارجهما
+  /// يُرفض الطلب بدل عرض أرقام غير محقّقة. يُخزَّن الشهر مؤقتًا بمفتاح يشمل
+  /// الإحداثيات حتى لا يُعرض توقيت موقع آخر.
+  Future<List<SkyEvent>> eventsForMonth({
+    required int year,
+    required int month,
+    required double latitude,
+    required double longitude,
+  }) async {
+    if (year < minYear || year > maxYear) {
+      throw ArgumentError.value(
+        year,
+        'year',
+        'Supported astronomy years are $minYear..$maxYear',
+      );
+    }
+    if (month < 1 || month > 12) {
+      throw ArgumentError.value(month, 'month', 'Month must be 1..12');
+    }
+    final key = monthCacheKey(
+      year: year,
+      month: month,
+      latitude: latitude,
+      longitude: longitude,
+    );
+    final cached = await store.read(key);
+    if (cached != null && cached.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(cached);
+        if (decoded is List) {
+          final events = decoded
+              .whereType<Map<String, Object?>>()
+              .map(SkyEvent.fromJson)
+              .where((event) => event.hasVerifiedSource)
+              .toList(growable: false);
+          if (events.isNotEmpty) return events;
+        }
+      } on Object {
+        // لقطة تالفة: نحسب الشهر من جديد ولا نعرض بيانات مزعومة.
+      }
+    }
+
+    final events = const YearEventBuilder().buildMonth(
+      year: year,
+      month: month,
+      latitude: latitude,
+      longitude: longitude,
+    );
+    await store.write(
+      key,
+      jsonEncode(events.map((event) => event.toJson()).toList()),
+    );
+    return events;
   }
 
   /// سماء تاريخ الميلاد: مواضع وطور وأحداث موثّقة في ذلك اليوم فقط.

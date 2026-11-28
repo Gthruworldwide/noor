@@ -17,4 +17,9 @@ String astroCategoryKey(SkyEventCategory category) => switch (category) {
   SkyEventCategory.eclipse => 'eclipse',
   SkyEventCategory.conjunction => 'conjunction',
   SkyEventCategory.observation => 'opportunity',
+  // الأحداث المحسوبة تُعامل كتنبيهات داخل فئة فرص الرصد؛ لا تُضاف فئة سادسة
+  // إلى إعدادات التنبيهات، ولا تُجدول خارج النطاق المحجوز للفلك.
+  SkyEventCategory.season => 'opportunity',
+  SkyEventCategory.planetPhenomenon => 'opportunity',
+  SkyEventCategory.riseSet => 'opportunity',
 };

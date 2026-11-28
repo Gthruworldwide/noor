@@ -106,6 +106,28 @@ void main() {
       expect(notice.bodyAr, contains('21:30 (توقيت محلي)'));
     });
 
+    test('معرّف «ذكّرني» داخل النطاق المحجوز للتذكير الفردي', () {
+      const localPlanner = AstronomyNotificationPlanner();
+      final id = localPlanner.adHocIdFor('solar-annular-2027-02-06');
+      expect(id, inInclusiveRange(2060, 2099));
+      expect(id, localPlanner.adHocIdFor('solar-annular-2027-02-06'));
+      expect(
+        localPlanner
+            .noticeFor(
+              event: _event(
+                id: 'ad-hoc',
+                category: SkyEventCategory.season,
+                at: DateTime(2027, 3, 20, 15),
+                precision: SkyEventTimePrecision.exactLocal,
+              ),
+              now: DateTime(2026, 11, 28),
+              notificationId: id,
+            )!
+            .notificationId,
+        id,
+      );
+    });
+
     test('يتجاهل الأحداث الماضية وخارج النافذة', () {
       final notices = planner.plan(
         now: now,

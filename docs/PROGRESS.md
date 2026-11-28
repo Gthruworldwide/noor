@@ -55,7 +55,7 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - done: hub card and widget/data tests verify the licenses, links and absence of `ANTHROPIC_API_KEY`.
 - verified: `flutter analyze` and full `flutter test` (142/142) passed.
 
-### Cross-check fixtures (done, to be committed separately)
+### Cross-check fixtures (done, committed as `830a79b`)
 
 - done: dev-only `server/cloudflare-worker/scripts/generate-fixtures.ts` (`npm run generate:fixtures`) produced `test/fixtures/astronomy_engine_1900_2100.json` on 2026-11-28 from pinned `astronomy-engine@2.1.19`; the snapshot records library, MIT license, generator, generation time and tolerances.
 - done: `test/astronomy/engine_crosscheck_test.dart` compares 588 ecliptic-of-date positions (seven bodies, 1900–2100) within 1′, 40 Moon-phase/season instants and 10 Cairo rise/transit/set rows within 120 s. Tests read the checked-in file and never call npm or the network.
@@ -63,7 +63,15 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - verified: `npm test` 5/5, `npm run typecheck`, targeted Flutter engine tests, `dart format lib test`, `flutter analyze` (No issues found!) and full `flutter test` 146/146.
 - risky: the sample is every 10 years in four months plus five representative years for events, not a daily ephemeris; the Worker is still not deployed.
 
+### Year events (done, committed with the year-events changes)
+
+- done: `YearEventBuilder` converts engine output into sourced `SkyEvent`s: Moon phases (Meeus ch. 25), seasons (ch. 27), naked-eye planetary phenomena (ch. 36) and Sun/Moon rise/set (ch. 15); eclipses and meteor showers come only from the fixed NASA/IMO snapshot. No event is authored by the model or by prose.
+- done: `AstronomyRepository.eventsForMonth` caches one month at a time under `astro_year_v1:<year>-<month>:<lat>:<lon>`, rejects years outside 1900–2100, re-computes corrupt snapshots and never displays an event without a verified source.
+- done: Settings-only `AstronomyYearScreen` with month navigation, six category filters, explicit observing-location label, source/time-precision-aware cards and a local «ذكّرني» button. Bulk sync uses ids 2000–2059; ad-hoc reminder ids are 2060–2099; `cancelAll` is never called and other feature ids are untouched.
+- done: tests cover month coverage, unique/sorted sourced events, catalog-only eclipses/showers, coordinate-sensitive caching, rejected years, reminder id ranges, absence of `cancelAll(`, month navigation, filtering and reminder scheduling.
+- risky: NASA/IMO data is a fixed snapshot, so newly announced events can be absent; Meeus ch. 36 phenomena are mean events, not definitive observation times; ad-hoc notification delivery itself has not been verified on a physical device.
+- verified: `dart format .`, `flutter analyze` (No issues found!), full `flutter test` (154/154), `flutter build apk --debug`, Worker `npm test` (5/5), `npm run typecheck` and `wrangler deploy --dry-run`; targeted year/notification/UI tests also passed during implementation.
+
 ### Remaining milestones
 
-- [ ] Year events: monthly browser, type filter, local "ذكّرني" (notification IDs 2000–2099; never cancel other reminders)
-- [ ] Final gates: format, analyze, test, debug APK, Worker tests/typecheck/dry-run docs, `git status`
+- [x] Final gates: format, analyze, full test (154/154), debug APK, Worker tests (5/5), typecheck and dry-run all passed; no push or deploy was performed.

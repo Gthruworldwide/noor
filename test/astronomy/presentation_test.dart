@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:noor/astronomy/data/astro_store.dart';
 import 'package:noor/astronomy/data/astronomy_ai_result.dart';
 import 'package:noor/astronomy/data/astronomy_repository.dart';
 import 'package:noor/astronomy/domain/sky_calculator.dart';
+import 'package:noor/astronomy/models/sky_models.dart';
 import 'package:noor/astronomy/presentation/astronomy_ask_screen.dart';
 import 'package:noor/astronomy/presentation/astronomy_hub_screen.dart';
 import 'package:noor/astronomy/presentation/birth_sky_screen.dart';
@@ -12,8 +15,10 @@ import 'package:noor/astronomy/presentation/education_screen.dart';
 import 'package:noor/astronomy/presentation/egyptian_heritage_screen.dart';
 import 'package:noor/astronomy/presentation/notification_screen.dart';
 import 'package:noor/astronomy/presentation/astronomy_sources_screen.dart';
+import 'package:noor/astronomy/presentation/astronomy_year_screen.dart';
 import 'package:noor/astronomy/presentation/sky_map.dart';
 import 'package:noor/astronomy/services/astronomy_location.dart';
+import 'package:noor/astronomy/services/astronomy_notification_planner.dart';
 import 'package:noor/astronomy/services/astronomy_notification_scheduler.dart';
 import 'package:noor/core/prefs.dart';
 import 'package:noor/core/theme.dart';
@@ -38,6 +43,22 @@ Widget _app(Widget child) => MaterialApp(
   ),
   home: child,
 );
+
+class _RecordingYearScheduler extends AstronomyNotificationScheduler {
+  SkyEvent? reminded;
+
+  @override
+  Future<AstroNotice?> remind({required SkyEvent event, DateTime? now}) async {
+    reminded = event;
+    return AstroNotice(
+      notificationId: const AstronomyNotificationPlanner().adHocIdFor(event.id),
+      eventId: event.id,
+      titleAr: 'تنبيه تجريبي: ${event.nameAr}',
+      bodyAr: 'تذكير محلي',
+      remindAtLocal: event.startsAtLocal,
+    );
+  }
+}
 
 class _FakeAstronomyAiService extends AiService {
   _FakeAstronomyAiService(this._result);
@@ -71,6 +92,8 @@ void main() {
       expect(find.text('الفلك المصري القديم'), findsOneWidget);
       expect(find.text('اسأل الفلك بالأدوات'), findsOneWidget);
       expect(find.textContaining('لا تُستخدم للاستدلال'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('أحداث السنة'), 160);
+      expect(find.text('أحداث السنة'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('مصادر الفلك وتراخيصه'), 160);
       expect(find.text('مصادر الفلك وتراخيصه'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('إشعارات الفلك'), 160);
@@ -136,6 +159,63 @@ void main() {
         find.textContaining('لم يُحدد موقع؛ لذلك لا تُحسب أوقات الطلوع'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('أحداث السنة', () {
+    testWidgets('يتصفح الشهور ويُفلتر حسب النوع ويجدّل تذكيرًا محليًا', (
+      tester,
+    ) async {
+      final scheduler = _RecordingYearScheduler();
+      await tester.pumpWidget(
+        _app(
+          AstronomyYearScreen(
+            repository: _repository(),
+            scheduler: scheduler,
+            location: AstronomyLocation.cairo,
+            initialDate: DateTime(2027, 3, 1),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('سنة 2027'), findsOneWidget);
+      expect(find.textContaining('جارٍ حساب أحداث الشهر'), findsNothing);
+      expect(find.textContaining('تعذّر'), findsNothing);
+      expect(find.textContaining('المصدر ('), findsWidgets);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'الفصول'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('الاعتدال الربيعي'), findsOneWidget);
+      expect(find.textContaining('شروق الشمس'), findsNothing);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'الشهب والكسوف'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'فبراير'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('كسوف شمسي حلقي'), findsOneWidget);
+
+      await tester.drag(find.byType(ListView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'ذكّرني').first);
+      await tester.pumpAndSettle();
+      expect(scheduler.reminded, isNotNull);
+      expect(
+        const AstronomyNotificationPlanner().adHocIdFor(scheduler.reminded!.id),
+        inInclusiveRange(2060, 2099),
+      );
+      expect(find.textContaining('تم جدولة تذكير محلي'), findsOneWidget);
+    });
+
+    test('التذكير الفردي لا يستعمل إلغاءً شاملًا ولا معرّفات الأذان', () {
+      expect(AstronomyNotificationPlanner.syncFirstId, 2000);
+      expect(AstronomyNotificationPlanner.syncLastId, 2059);
+      expect(AstronomyNotificationPlanner.adHocFirstId, 2060);
+      expect(AstronomyNotificationPlanner.adHocLastId, 2099);
+      final schedulerSource = File(
+        'lib/astronomy/services/astronomy_notification_scheduler.dart',
+      ).readAsStringSync();
+      expect(schedulerSource.contains('cancelAll('), isFalse);
     });
   });
 

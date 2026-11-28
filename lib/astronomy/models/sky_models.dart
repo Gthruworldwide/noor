@@ -246,6 +246,9 @@ enum SkyEventCategory {
   eclipse,
   conjunction,
   observation,
+  season,
+  planetPhenomenon,
+  riseSet,
 }
 
 /// مصدر الحدث: كتالوج وكالة موثّق، أو حساب محلي موثّق الخوارزمية.

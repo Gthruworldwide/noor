@@ -40,6 +40,8 @@ For a release that markets the app as a trusted hadith reference, add an indepen
 
 - Calculations: the pinned `astronomia 1.1.1` package implements Meeus algorithms locally. No astronomical event is invented; missing rise/set times mean "does not occur on this date", not zero or an estimate. Longitude is passed west-positive as required by the package and azimuth is converted to compass bearing.
 - Events: a reviewed snapshot of NASA SkyCal pages is bundled as an HTTPS-sourced catalog. Each event records its source kind, source name, URL and time precision (`exactLocal`, `sourceNight`, `sourceDateOnly`). A date-only or night-only event never receives an invented hour.
+- Year browser: Moon phases, seasons, naked-eye planetary phenomena and Sun/Moon rise/set come from the local `astronomia 1.1.1` facade in `lib/features/astronomy/engine/`; eclipses and meteor showers come only from the fixed NASA/IMO catalog snapshot reviewed on 2026-11-27. Each month is cached under a key containing latitude and longitude, and years outside 1900–2100 are rejected rather than guessed.
+- Reminders: «ذكّرني» schedules a local notification with an id in 2060–2099; bulk astronomy sync uses 2000–2059. Neither path calls `cancelAll`, so Adhan (1..n) and discovery (3000–3099) ids are untouched.
 - Optional verification: NASA/JPL Horizons is queried over HTTPS only when configured; a failed or malformed response returns `null` instead of a made-up position.
 - Education: sources are attached per claim (Wikipedia for Egyptian astronomy topics, NIGMS for circadian rhythms, WHO for UV, NOAA for tides). Verified science, historical interpretation and unverified claims are separate enum values; unverified claims are prefixed with «ادعاء غير موثّق:».
 

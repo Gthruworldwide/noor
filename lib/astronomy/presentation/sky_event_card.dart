@@ -30,6 +30,9 @@ String skyEventCategoryAr(SkyEventCategory category) => switch (category) {
   SkyEventCategory.eclipse => 'كسوف',
   SkyEventCategory.conjunction => 'تقارب',
   SkyEventCategory.observation => 'فرصة رصد',
+  SkyEventCategory.season => 'فصل فلكي',
+  SkyEventCategory.planetPhenomenon => 'ظاهرة كوكبية',
+  SkyEventCategory.riseSet => 'شروق وغروب',
 };
 
 String skyEventSourceKindAr(SkyEventSourceKind kind) => switch (kind) {

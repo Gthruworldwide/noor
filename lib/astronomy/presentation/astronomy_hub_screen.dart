@@ -9,6 +9,7 @@ import '../services/astronomy_location.dart';
 import '../services/astronomy_notification_scheduler.dart';
 import 'astronomy_ask_screen.dart';
 import 'astronomy_sources_screen.dart';
+import 'astronomy_year_screen.dart';
 import 'birth_sky_screen.dart';
 import 'dashboard_screen.dart';
 import 'education_screen.dart';
@@ -150,6 +151,24 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen> {
               ),
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => _push(const EgyptianHeritageScreen()),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.event_note_outlined),
+              title: const Text('أحداث السنة'),
+              subtitle: const Text(
+                'تصفّح شهرًا بشهر: أطوار وفصول وظواهر وشروق/غروب محسوبة، '
+                'والكسوف والشهب من لقطة موثّقة',
+              ),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => _push(
+                AstronomyYearScreen(
+                  repository: widget.repository,
+                  scheduler: widget.scheduler,
+                  location: location,
+                ),
+              ),
             ),
           ),
           Card(
