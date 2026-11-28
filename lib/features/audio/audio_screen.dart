@@ -343,39 +343,81 @@ class _AudioScreenState extends State<AudioScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: DropdownButtonFormField<String>(
-            initialValue: _selectedKey,
-            decoration: const InputDecoration(labelText: 'القارئ'),
-            items: kReciterSeeds
-                .where((s) => _reciters.any((r) => s.matches(r.name)))
-                .map(
-                  (s) => DropdownMenuItem(
-                    value: s.key,
-                    child: Text(s.displayName),
-                  ),
-                )
-                .toList(),
-            onChanged: _selectReciter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('القارئ', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 4),
+              DropdownButtonFormField<String>(
+                initialValue: _selectedKey,
+                isExpanded: true,
+                decoration: const InputDecoration(border: OutlineInputBorder()),
+                items: kReciterSeeds
+                    .where((s) => _reciters.any((r) => s.matches(r.name)))
+                    .map(
+                      (s) => DropdownMenuItem(
+                        value: s.key,
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                s.displayName,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _selectReciter,
+              ),
+            ],
           ),
         ),
         if (hafs.length > 1)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: DropdownButtonFormField<int>(
-              initialValue: m?.id,
-              decoration: const InputDecoration(labelText: 'المصحف / الرواية'),
-              items: hafs
-                  .map(
-                    (x) => DropdownMenuItem(value: x.id, child: Text(x.name)),
-                  )
-                  .toList(),
-              onChanged: (id) async {
-                setState(
-                  () => _moshaf = hafs.where((x) => x.id == id).firstOrNull,
-                );
-                if (id != null) await AppPrefs.setLastMoshaf(id);
-                await _refreshDownloads();
-              },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'المصحف / الرواية',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const SizedBox(height: 4),
+                DropdownButtonFormField<int>(
+                  initialValue: m?.id,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                  ),
+                  items: hafs
+                      .map(
+                        (x) => DropdownMenuItem(
+                          value: x.id,
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  x.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (id) async {
+                    setState(
+                      () => _moshaf = hafs.where((x) => x.id == id).firstOrNull,
+                    );
+                    if (id != null) await AppPrefs.setLastMoshaf(id);
+                    await _refreshDownloads();
+                  },
+                ),
+              ],
             ),
           ),
         Padding(
@@ -455,85 +497,88 @@ class _AudioScreenState extends State<AudioScreen> {
   }
 
   Widget _miniPlayer() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Slider(
-            value: _duration == null || _duration!.inSeconds == 0
-                ? 0
-                : _position.inSeconds.toDouble().clamp(
-                    0,
-                    _duration!.inSeconds.toDouble(),
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Slider(
+              value: _duration == null || _duration!.inSeconds == 0
+                  ? 0
+                  : _position.inSeconds.toDouble().clamp(
+                      0,
+                      _duration!.inSeconds.toDouble(),
+                    ),
+              max: _duration == null ? 1 : _duration!.inSeconds.toDouble(),
+              onChanged: (v) => audioHandler.seek(Duration(seconds: v.toInt())),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                IconButton(
+                  tooltip: 'تأخير 10 ثوانٍ',
+                  onPressed: audioHandler.rewind,
+                  icon: const Icon(Icons.replay_10),
+                ),
+                IconButton(
+                  tooltip: 'السورة السابقة',
+                  onPressed: audioHandler.skipToPrevious,
+                  icon: const Icon(Icons.skip_previous),
+                ),
+                IconButton.filled(
+                  tooltip: _playing ? 'إيقاف مؤقت' : 'تشغيل',
+                  onPressed: () =>
+                      _playing ? audioHandler.pause() : audioHandler.play(),
+                  icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                ),
+                IconButton(
+                  tooltip: 'السورة التالية',
+                  onPressed: audioHandler.skipToNext,
+                  icon: const Icon(Icons.skip_next),
+                ),
+                IconButton(
+                  tooltip: 'تقديم 10 ثوانٍ',
+                  onPressed: audioHandler.fastForward,
+                  icon: const Icon(Icons.forward_10),
+                ),
+                IconButton(
+                  tooltip: 'سرعة التشغيل',
+                  onPressed: () {
+                    final next = _speed >= 2 ? 0.75 : _speed + 0.25;
+                    audioHandler.setSpeed(next);
+                  },
+                  icon: Text(
+                    '${_speed.toStringAsFixed(2)}×',
+                    style: const TextStyle(fontSize: 12),
                   ),
-            max: _duration == null ? 1 : _duration!.inSeconds.toDouble(),
-            onChanged: (v) => audioHandler.seek(Duration(seconds: v.toInt())),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              IconButton(
-                tooltip: 'تأخير 10 ثوانٍ',
-                onPressed: audioHandler.rewind,
-                icon: const Icon(Icons.replay_10),
-              ),
-              IconButton(
-                tooltip: 'السورة السابقة',
-                onPressed: audioHandler.skipToPrevious,
-                icon: const Icon(Icons.skip_previous),
-              ),
-              IconButton.filled(
-                tooltip: _playing ? 'إيقاف مؤقت' : 'تشغيل',
-                onPressed: () =>
-                    _playing ? audioHandler.pause() : audioHandler.play(),
-                icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
-              ),
-              IconButton(
-                tooltip: 'السورة التالية',
-                onPressed: audioHandler.skipToNext,
-                icon: const Icon(Icons.skip_next),
-              ),
-              IconButton(
-                tooltip: 'تقديم 10 ثوانٍ',
-                onPressed: audioHandler.fastForward,
-                icon: const Icon(Icons.forward_10),
-              ),
-              IconButton(
-                tooltip: 'سرعة التشغيل',
-                onPressed: () {
-                  final next = _speed >= 2 ? 0.75 : _speed + 0.25;
-                  audioHandler.setSpeed(next);
-                },
-                icon: Text(
-                  '${_speed.toStringAsFixed(2)}×',
-                  style: const TextStyle(fontSize: 12),
                 ),
-              ),
-              IconButton(
-                tooltip: 'تكرار',
-                onPressed: () {
-                  final next = _loop == LoopMode.off
-                      ? LoopMode.all
-                      : _loop == LoopMode.all
-                      ? LoopMode.one
-                      : LoopMode.off;
-                  audioHandler.setLoopMode(next);
-                },
-                icon: Icon(
-                  _loop == LoopMode.one ? Icons.repeat_one : Icons.repeat,
-                  color: _loop == LoopMode.off
-                      ? Theme.of(context).colorScheme.outline
-                      : null,
+                IconButton(
+                  tooltip: 'تكرار',
+                  onPressed: () {
+                    final next = _loop == LoopMode.off
+                        ? LoopMode.all
+                        : _loop == LoopMode.all
+                        ? LoopMode.one
+                        : LoopMode.off;
+                    audioHandler.setLoopMode(next);
+                  },
+                  icon: Icon(
+                    _loop == LoopMode.one ? Icons.repeat_one : Icons.repeat,
+                    color: _loop == LoopMode.off
+                        ? Theme.of(context).colorScheme.outline
+                        : null,
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

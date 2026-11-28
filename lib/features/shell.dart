@@ -51,8 +51,11 @@ class _AppShellState extends State<AppShell> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.mosque_outlined,
+            ImageIcon(
+              const AssetImage(
+                'assets/brand/icons/notification_icon_white_256.png',
+              ),
+              size: 24,
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(width: 8),
