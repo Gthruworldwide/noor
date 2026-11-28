@@ -77,7 +77,7 @@ class ApiClient {
   }
 
   /// يتكلم مع الخادم الوسيط فقط. لا توجد ترويسات سرية أو مفتاح API هنا؛
-  /// المفتاح واسم الطراز و`anthropic-version` موجودة على Cloudflare Worker.
+  /// مفتاح Gemini وترويسة `x-goog-api-key` موجودان على Cloudflare Worker فقط.
   Future<Map<String, dynamic>> aiRequest({
     required String endpoint,
     required String question,

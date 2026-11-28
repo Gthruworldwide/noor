@@ -8,14 +8,14 @@
 أنت تعمل على تطبيق Flutter عربي اسمه «نور» في المجلد D:\NOR.
 الهدف: صيانة/إكمال تطبيق إسلامي يعمل على Android و iOS من codebase واحد، ويوفّر:
 (1) مواقيت الصلاة والقبلة، (2) مصحفًا كاملًا للقراءة، (3) استماعًا لأعلى 5 قرّاء مصريين مع تنزيل كامل للمصحف لكل قارئ للعمل بدون إنترنت،
-(4) أحاديث من مصادرها كما وردت، (5) بحثًا شاملًا، (6) إجابات Claude للمعلومات العامة فقط عبر Cloudflare Worker.
+(4) أحاديث من مصادرها كما وردت، (5) بحثًا شاملًا، (6) إجابات Gemini للمعلومات العامة فقط عبر Cloudflare Worker.
 
 قواعد غير قابلة للكسر:
 - لا تكتب ولا تختلق ولا تُترجم أي آية أو حديث أو إسناد أو درجة. كل نص ديني يأتي من المصدر المذكور في هذا الملف ويُحفظ حرفيًا.
 - الذكاء الاصطناعي يُستخدم فقط: أ) شرح معلومات عامة، ب) إرجاع مراجع يتحقق التطبيق من وجودها محليًا قبل عرضها.
 - كل إجابة «اسأل» تعرض دائمًا: «هذه معلومات عامة وليست فتوى، وللحالات الخاصة راجع دار الإفتاء المصرية أو عالمًا مؤهلًا.»
-- لا يوجد مفتاح Anthropic داخل Flutter. المفتاح واسم الطراز وanthropic-version على Cloudflare Worker. التطبيق يعرف فقط NOOR_AI_ENDPOINT (غير حساس).
-- الطراز المُعدّ على الخادم: claude-sonnet-5-5. لا ترسل thinking، ولا ترويسة anthropic-dangerous-direct-browser-access من Flutter.
+- لا يوجد مفتاح Gemini داخل Flutter. المفتاح وترويسة `x-goog-api-key` على Cloudflare Worker فقط. التطبيق يعرف فقط NOOR_AI_ENDPOINT (غير حساس).
+- الطراز المُثبَّت على الخادم: `gemini-2.5-flash` في `server/cloudflare-worker/src/env.ts`. لا تُرسل أي ترويسة مفتاح من Flutter.
 - المشروع يستهدف Flutter 3.50+ / Dart 3.14+، وكل استيرادات Material تستخدم package:material_ui/material_ui.dart.
 - المواقيت عبر adhan_dart 2.0.2 بطريقة CalculationMethodParameters.egyptian()، مع إعداد مذهب العصر وتعديلات الدقائق.
 - الواجهة عربية RTL، Material 3، أهداف لمس ≥ 48dp، ألوان هادئة، وضع ليلي، شريط بحث ثابت أعلى التطبيق، وتبويبات سفلية: المواقيت، المصحف، الاستماع، الأحاديث، اسأل.
@@ -37,7 +37,7 @@
 | اللغة/الاتجاه | `ar`، RTL ثابت عبر `MaterialApp.builder` في `app.dart` |
 | قاعدة البيانات | `noor.db` داخل `getApplicationDocumentsDirectory` عبر sqflite |
 | الإعدادات | `shared_preferences` فقط (بدون أسرار) |
-| الخادم الوسيط | `server/cloudflare-worker/` — يحتفظ بـ `ANTHROPIC_API_KEY` |
+| الخادم الوسيط | `server/cloudflare-worker/` — يحتفظ بـ `GEMINI_API_KEY` |
 | حالة التحميل/الصوت | خدمات في `lib/services/`، لا حزمة DI خارجية (`lib/core/di.dart`) |
 
 ## 3) خريطة الملفات
@@ -126,7 +126,7 @@
 {"refs":[{"type":"ayah","value":"2:62"},{"type":"hadith","book":"bukhari","number":1}]}
 ```
 
-- الخادم يضيف `x-api-key` و`anthropic-version: 2023-06-01` و`model=claude-sonnet-5-5` عند مناشدة Anthropic.
+- الخادم يضيف `x-goog-api-key` عند مناشدة Gemini بالطراز `gemini-2.5-flash`؛ المفتاح Secret ولا يظهر في التطبيق أو المستودع.
 - الخادم يمنع non-POST، وOrigin غير المسموح، والسؤال الأقل من 5 أو الأطول من 1500 حرفًا، ولا يسجّل نص السؤال.
 - التطبيق يرفض أي مرجع غير موجود فعليًا في SQLite قبل عرضه، ويعرض التنبيه الثابت مع كل إجابة.
 
@@ -160,7 +160,7 @@
 - `flutter analyze` → `No issues found!`.
 - `flutter test` → 60 اختبارًا ناجحًا (وحدات + واجهة)، منها انتقال العدّاد إلى فجر الغد، مذهب العصر، تعديل الدقائق، اتجاه RTL وأحجام الأزرار، حساسيات الوقت والمناطق الزمنية، مصادر الأحداث، فصل الادعاءات، وتخطيط الإشعارات.
 - `flutter build apk --release` → `build\app\outputs\flutter-apk\app-release.apk` بحجم 57.0 MB (بعد كل التعديلات النهائية).
-- Worker: فحص `tsc --noEmit` لملف `server/cloudflare-worker/src/index.ts` نجح. لم يُنشر Worker ولم يُختبر ضد Anthropic فعليًا.
+- Worker: `npm test` (15/15)، `npm run typecheck` و`wrangler deploy --dry-run` نجحت. لم يُنشر Worker ولم يُختبر ضد Gemini فعليًا بعد.
 - **لم يُختبر على جهاز**: الأذونات، الإشعارات، التنزيل/الاستئناف، التشغيل دون إنترنت، البوصلة، وبناء iOS (يحتاج macOS/Xcode).
 
 ## 6) لا تلمس هذه دون سبب
@@ -170,7 +170,7 @@
 - `android/settings.gradle.kts`: AGP `9.3.1` وKotlin `2.4.20` — الحد الأدنى لـ Flutter 3.50. لا تُخفضهما.
 - `android/gradle/wrapper/gradle-wrapper.properties`: Gradle `9.5.0` (مطلوب مع AGP 9.3.1).
 - `android/gradle.properties`: `kotlin.incremental=false` و`execution.strategy=in-process` (المشروع على `D:` وPub Cache على `C:`).
-- `server/cloudflare-worker/wrangler.toml`: `ANTHROPIC_MODEL` قابل للتحديث؛ `ANTHROPIC_API_KEY` Secret فقط.
+- `server/cloudflare-worker/src/env.ts`: الطراز `gemini-2.5-flash` مُثبَّت؛ `GEMINI_API_KEY` Secret فقط في `wrangler.toml`/Cloudflare.
 - `core/arabic.dart`: لا تعدّل النص الأصلي، فقط النسخة الموازية. لا تُعيد قصّ السند آليًا؛ المصدر لا يوفر حقلًا موثوقًا.
 - `services/download_service.dart`: لا تخترع حجمًا عندما يغيب `Content-Length`، ولا تُعلن اكتمال ملف فارغ أو غير موجود.
 - `services/prayer_service.dart`: لا تحذف تحويل UTC→محلي ولا منطق اليوم+الغد.

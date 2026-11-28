@@ -23,6 +23,6 @@ void main() {
     expect(catalog.engineLicense, contains('MIT License'));
     expect(catalog.engineLicense, contains('astronomy-engine 2.1.19'));
     expect(catalog.engineLicense, contains('Don Cross'));
-    expect(catalog.engineLicense, isNot(contains('ANTHROPIC_API_KEY')));
+    expect(catalog.engineLicense, isNot(contains('GEMINI_API_KEY')));
   });
 }

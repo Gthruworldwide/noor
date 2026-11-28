@@ -29,13 +29,13 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 
 ### Astronomy tool-use Worker (done, committed separately; not deployed)
 
-- done: `astronomy-engine@2.1.19` (MIT) pinned in `server/cloudflare-worker/package.json`; 15 base validated tools with JSON schemas (later expanded to 26 with 11 generated `maadelat` formula tools), 12 curated reference notes in `docs/astro_reference/`, a bounded Anthropic tool-use loop (8 calls, 25 s) and a response table of raw calculation results plus Arabic explanation.
-- done: Worker tests cover whitelist rejection, the 8-call cap, out-of-range dates and library-produced values; `npm test`, `npm run typecheck` and `wrangler deploy --dry-run` passed.
-- risky: the Worker is not deployed and no Anthropic key is stored in the repository; Cloudflare rate limiting and the final model ID still need release-time verification.
+- done: `astronomy-engine@2.1.19` (MIT) pinned in `server/cloudflare-worker/package.json`; 15 base validated tools with JSON schemas (plus 10 verified generated `maadelat` formula tools, 25 total), 12 curated reference notes in `docs/astro_reference/`, a bounded Gemini `generateContent` function-calling loop (8 calls, 25 s) and a response table of raw calculation results plus Arabic explanation.
+- done: Worker tests cover whitelist rejection, the 8-call cap, out-of-range dates, library-produced values, the Gemini key header/model endpoint, `refs` JSON mode and `functionDeclarations`/`functionResponse` round trips; `npm test` (15/15), `npm run typecheck` and `wrangler deploy --dry-run` passed.
+- risky: no Gemini key is stored in the repository; Cloudflare deployment, the Worker Secret and edge rate limiting still need release-time verification.
 
 ### Flutter astronomy client (done, committed as `47d1e40`)
 
-- done: `AstronomyAiResult.fromJson` accepts only whitelisted tools (15 initially, 26 now with the generated formula tools), unique `callId`s, at most 8 rows and HTTPS reference URLs; parse failures are surfaced instead of silently dropping data.
+- done: `AstronomyAiResult.fromJson` accepts only whitelisted tools (15 initially, 25 now with the 10 verified generated formula tools), unique `callId`s, at most 8 rows and HTTPS reference URLs; parse failures are surfaced instead of silently dropping data.
 - done: `sanitizeAstronomyExplanation` allows only numeric leaves and ISO dates parsed from `raw`; model-supplied `params`, reference prose and arXiv/URL digits can no longer authorise a number in Arabic explanation text. Unmatched sentences are removed and the app shows «تم حذف أرقام أو تواريخ لم تأتِ من جدول الحساب.»
 - done: `AstronomyAskScreen` renders `params`/`raw`/reference per call, then the fixed `AppConstants.astronomyDisclaimer = 'معلومات فلكية تعليمية، وليست تنبؤًا'` under every result. The disclaimer is never read from the Worker response.
 - done: Settings-only hub entry and tests for strict parsing, `mode:"astronomy"` requests, sanitized numbers, warning text and app-rendered disclaimer.
@@ -52,7 +52,7 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 ### Sources screen (done, committed as `e82555e`)
 
 - done: Settings-only `AstronomySourcesScreen` reads bundled `NOTICE.md` (IAU/d3-celestial BSD-3-Clause) and a verbatim `ASTRONOMY_ENGINE_LICENSE.md` (astronomy-engine 2.1.19, MIT, Don Cross); every listed external URL is HTTPS and no secret is present.
-- done: hub card and widget/data tests verify the licenses, links and absence of `ANTHROPIC_API_KEY`.
+- done: hub card and widget/data tests verify the licenses, links and absence of `GEMINI_API_KEY`.
 - verified: `flutter analyze` and full `flutter test` (142/142) passed.
 
 ### Cross-check fixtures (done, committed as `830a79b`)

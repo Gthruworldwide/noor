@@ -2,7 +2,7 @@
 
 This proxy keeps the Gemini API key on the server. Never copy the key into Flutter source, a `.env` bundled with the app, or an OpenCode prompt. The model is pinned to `gemini-2.5-flash` in `src/env.ts`.
 
-Two modes are served from the same `/ask` endpoint:
+Three modes are served from the same `/ask` endpoint:
 
 | Request body | Response |
 |---|---|

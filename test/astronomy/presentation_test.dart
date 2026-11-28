@@ -320,7 +320,7 @@ void main() {
       await tester.pumpWidget(_app(const AstronomySourcesScreen()));
       await tester.pumpAndSettle();
       expect(find.text('مصادر الفلك وتراخيصه'), findsOneWidget);
-      expect(find.textContaining('ANTHROPIC_API_KEY'), findsNothing);
+      expect(find.textContaining('GEMINI_API_KEY'), findsNothing);
 
       await tester.scrollUntilVisible(
         find.text('ترخيص IAU وحدود الكوكبات (BSD-3-Clause)'),
