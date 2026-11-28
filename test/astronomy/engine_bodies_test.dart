@@ -67,6 +67,25 @@ void main() {
       expect(times.transitSeconds! / 3600, closeTo(19.69, 0.15));
       expect(times.setSeconds! / 3600, closeTo(2.9, 0.3));
     });
+
+    test('a moonset after midnight is not wrapped onto the same UTC date', () {
+      final date = DateTime.utc(1900, 1, 10);
+      final times = riseSetTransitForUtcDate(
+        utcDate: date,
+        body: SkyBodyId.moon,
+        latitudeDeg: 30.0444,
+        longitudeEastDeg: 31.2357,
+      );
+      expect(times.riseUtc?.day, 10);
+      expect(times.setUtc, isNull);
+      final lunar = lunarDaySecondsAt(
+        jd0: SkyEngine.julianDay(date),
+        latitudeDeg: 30.0444,
+        longitudeEastDeg: 31.2357,
+      );
+      expect(lunar.riseSeconds, isNotNull);
+      expect(lunar.setSeconds, isNull);
+    });
   });
 
   group('Astronomy engine — one-time JPL Horizons fixture', () {
