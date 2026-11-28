@@ -124,6 +124,15 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - risky: no real pub.dev publish, Worker deploy, push, Android/iOS build or physical-device run was performed. The repository URL is still 404, so `repository`/`issue_tracker` remain TODO and one publish-dry-run warning is expected.
 - next: publish `maadelat` only after a reachable public repository exists; keep the AI runtime read-only with respect to the approved catalogue.
 
+### Gemini 2.5 Flash AI proxy (done, committed as `3ca15ea` and docs `8c1c619`; not deployed)
+
+- done: the Worker now calls Gemini `generateContent` with the model pinned once in `src/env.ts` (`GEMINI_MODEL = 'gemini-2.5-flash'`). The key is read from the Worker Secret `GEMINI_API_KEY` and sent only in the `x-goog-api-key` header; neither the key nor a model override exists in Flutter, `.env` or `wrangler.toml`.
+- done: `ask` and `refs` modes map to `systemInstruction`/`contents`, and `refs` sets `responseMimeType: "application/json"` before the existing local reference sanitising. Astronomy mode runs Gemini function calling over the unchanged 25-tool whitelist with the eight-call and 25-second caps; every number still comes from the deterministic tool row, never from the model.
+- done: `README.md`, `AGENTS.md`, `OPENCODE_TASK.md`, `docs/ASTRONOMY.md`, `docs/CONTENT_RULES.md`, the Worker README and app copy were reconciled; a repository-wide search finds no remaining Anthropic/Claude reference, and `.gitignore` now excludes stray `GoogleService-Info.plist`/`google-services.json` files.
+- verified: Worker `npm test` (**15/15**), `npm run typecheck` and `npx wrangler deploy --dry-run`; app `dart format .` (0 changed), `flutter analyze` (No issues found!) and full `flutter test` (**164/164**) on Flutter 3.50.1 / Dart 3.14.0.
+- risky: the Worker is still undeployed, so no request has reached the real Gemini endpoint; live model behaviour, edge rate limiting, quota/budget alerts and provider terms remain release-time checks.
+- next: deploy with `npx wrangler secret put GEMINI_API_KEY`, then exercise `ask`, `refs` and `astronomy` against the live endpoint.
+
 ### Remaining milestones
 
 - [x] Final gates for the numerics milestone: `/verify` (`dart format .`, `flutter analyze` No issues found!, full `flutter test` **164/164**), Worker `npm test` (**11/11**) and `npm run typecheck`, `npx wrangler deploy --dry-run` and `git diff --check` all passed. An APK debug build was verified in an earlier milestone; no new native build was requested here. No push or deploy was performed.
