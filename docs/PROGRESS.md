@@ -133,6 +133,21 @@ Append here after each reviewed milestone. Format: **done / risky / next**.
 - risky: the Worker is still undeployed, so no request has reached the real Gemini endpoint; live model behaviour, edge rate limiting, quota/budget alerts and provider terms remain release-time checks.
 - next: deploy with `npx wrangler secret put GEMINI_API_KEY`, then exercise `ask`, `refs` and `astronomy` against the live endpoint.
 
+### Worker abuse hardening (done, committed as `e2d2292`; not deployed)
+
+- done: the Worker now reads request bodies with a 12 KB cap, requires a 5–1500 character question with collapsed whitespace and no control characters, rejects unknown `mode` values, and bounds ayah/hadith reference arrays. Astronomy tool calls and the Gemini request share a 20-second abort deadline; astronomy quota exhaustion maps to 429 and provider deadline/quota failures map to explicit 504/429 instead of a generic 502.
+- done: `Cache-Control: no-store` and `X-Content-Type-Options: nosniff` are set on JSON responses. An optional `RATE_LIMITER` binding enforces 30 requests per 60 seconds per IP when configured; `wrangler deploy --dry-run` accepts the binding. The Flutter client treats 504 as `TimeoutFailure` and caps ask input at 1500 characters.
+- verified: Worker `npm test` (**24/24**), `npm run typecheck` and `npx wrangler deploy --dry-run --outdir dist` passed. App-side contract changes were re-verified with `dart format .`, `flutter analyze` (No issues found!) and full `flutter test` (**164/164**).
+- risky: no Worker deploy, real Gemini call or `GEMINI_API_KEY` secret was performed. Production rate-limit values, Cloudflare WAF/budget alerts and provider quota behaviour still need release-time verification.
+- next: deploy the Worker with the chosen rate-limit namespace, set the secret at the platform, then exercise `ask`, `refs` and `astronomy` against the live endpoint.
+
+### Noor brand identity (done; not deployed)
+
+- done: the dropped-in brand pack was integrated as local resources. `NoorTheme.light()/dark()` is applied in `lib/app.dart`, UI colours in screens now come from `Theme.of(context).colorScheme`, Quran glyphs use `NoorText.quran`, and Tajawal plus AmiriQuran are declared in `pubspec.yaml` with their OFL notice in `assets/fonts/FONTS_LICENSE.md`. The `icon/**` pack is excluded from the Dart analyzer; its theme file was copied into `lib/core/theme/noor_theme.dart` with the project's Material import.
+- done: launcher icons and native splash are generated from `assets/brand/` with `flutter_launcher_icons 0.14.4` and `flutter_native_splash 2.4.8`; Android/iOS display names are `نور`, and all three notification schedulers use the bundled `ic_stat_noor` drawable. Settings links to new About and Sources screens; sources show fonts, their licence and astronomy attributions.
+- verified: `dart format .` (0 changed), `flutter analyze` (No issues found!), full `flutter test` (**168/168**, including new branding contrast/logo/licence tests), Worker `npm test` (**24/24**), `npm run typecheck`, `wrangler deploy --dry-run` and `git diff --check` (exit 0). `flutter build apk --debug` succeeded after icon/splash generation.
+- risky: no physical-device or iOS/macOS verification; notification delivery, launcher/splash appearance and RTL typography on a real device still need release-time review. No deployment or secret was used.
+
 ### Remaining milestones
 
 - [x] Final gates for the numerics milestone: `/verify` (`dart format .`, `flutter analyze` No issues found!, full `flutter test` **164/164**), Worker `npm test` (**11/11**) and `npm run typecheck`, `npx wrangler deploy --dry-run` and `git diff --check` all passed. An APK debug build was verified in an earlier milestone; no new native build was requested here. No push or deploy was performed.
