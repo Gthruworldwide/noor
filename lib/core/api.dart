@@ -112,6 +112,7 @@ class ApiClient {
     }
 
     if (res.statusCode == 503) throw const MissingEndpointFailure();
+    if (res.statusCode == 504) throw const TimeoutFailure();
     if (res.statusCode == 429) {
       throw const MessageFailure(
         'وصلت للحد المسموح به من الطلبات. انتظر قليلًا وحاول مجددًا.',

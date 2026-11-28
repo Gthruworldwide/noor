@@ -1,4 +1,5 @@
 import { geminiGenerateUrl } from '../env';
+import { ProviderBusyError } from '../errors';
 import { executeTool, TOOL_DEFINITIONS } from './tools';
 import {
   DEFAULT_TIMEOUT_MS,
@@ -139,10 +140,15 @@ export async function runAstronomyLoop(options: AstroLoopOptions): Promise<Astro
           generationConfig: { maxOutputTokens: 1600 },
         }),
       });
+    } catch (error) {
+      // A deadline abort must surface as a tool-limit (429), not a provider failure.
+      if (controller.signal.aborted) throw new ToolLimitError('انتهت مهلة الحساب الفلكي.');
+      throw error;
     } finally {
       clearTimeout(timer);
     }
 
+    if (response.status === 429) throw new ProviderBusyError();
     if (!response.ok) throw new Error(`Gemini request failed with ${response.status}`);
     const data = await response.json() as GeminiResponse;
     const parts = data.candidates?.[0]?.content?.parts ?? [];

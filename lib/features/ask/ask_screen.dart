@@ -86,6 +86,7 @@ class _AskScreenState extends State<AskScreen> {
           controller: _controller,
           maxLines: 5,
           textAlign: TextAlign.right,
+          inputFormatters: const [LengthLimitingTextInputFormatter(1500)],
           decoration: const InputDecoration(
             hintText: 'مثال: عليّ دين وأنا مش قادر أدفع، إيه الحكم؟',
             alignLabelWithHint: true,

@@ -1,6 +1,8 @@
 export interface Env {
   GEMINI_API_KEY: string;
   ALLOWED_ORIGINS?: string;
+  /** Optional Cloudflare Rate Limiting binding; enforced only when configured. */
+  RATE_LIMITER?: RateLimit;
 }
 
 /** Model pinned by this proxy. Change it deliberately together with tests/docs. */

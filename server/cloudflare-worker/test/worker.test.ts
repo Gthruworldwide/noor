@@ -234,3 +234,170 @@ test('deterministic tool results return to Gemini as functionResponse parts', as
   assert.equal(body.results[0]?.callId, 'fc-1');
   assert.equal(body.results[0]?.tool, 'lookup_reference');
 });
+
+test('rejects a body over the byte cap even without a Content-Length header', async () => {
+  let upstreamCalls = 0;
+  const handler = createHandler({
+    fetchImpl: async () => {
+      upstreamCalls += 1;
+      return gemini([textPart('x')]);
+    },
+  });
+  const chunk = new TextEncoder().encode('{"question":"' + 'ا'.repeat(4_000) + '"}');
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (let index = 0; index < 4; index += 1) controller.enqueue(chunk);
+      controller.close();
+    },
+  });
+  const oversized = new Request('https://example.test/ask', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body,
+    duplex: 'half',
+  } as RequestInit);
+  const response = await handler.fetch(oversized, env);
+  assert.equal(response.status, 413);
+  assert.equal(upstreamCalls, 0);
+});
+
+test('rejects an unknown mode instead of silently charging ask mode', async () => {
+  let upstreamCalls = 0;
+  const handler = createHandler({
+    fetchImpl: async () => {
+      upstreamCalls += 1;
+      return gemini([textPart('x')]);
+    },
+  });
+  const response = await handler.fetch(request({ question: 'سؤال صالح الطول', mode: 'fatwa' }), env);
+  assert.equal(response.status, 400);
+  assert.equal((await response.json() as { error: string }).error, 'Unknown mode');
+  assert.equal(upstreamCalls, 0);
+});
+
+test('rejects control characters and whitespace-padded questions', async () => {
+  let upstreamCalls = 0;
+  const handler = createHandler({
+    fetchImpl: async () => {
+      upstreamCalls += 1;
+      return gemini([textPart('x')]);
+    },
+  });
+  const control = await handler.fetch(request({ question: 'سؤال\u0000فيه تحكم' }), env);
+  assert.equal(control.status, 400);
+  const padded = await handler.fetch(request({ question: `${' '.repeat(2_000)}ح${' '.repeat(2_000)}` }), env);
+  assert.equal(padded.status, 400);
+  assert.equal(upstreamCalls, 0);
+});
+
+test('drops references outside the structural ayah/hadith bounds', async () => {
+  const handler = createHandler({
+    fetchImpl: async () => gemini([textPart(JSON.stringify({
+      refs: [
+        { type: 'ayah', value: '114:6' },
+        { type: 'ayah', value: '115:1' },
+        { type: 'ayah', value: '2:287' },
+        { type: 'ayah', value: '0:1' },
+        { type: 'hadith', book: 'bukhari', number: 1 },
+        { type: 'hadith', book: 'bukhari', number: 0 },
+        { type: 'hadith', book: 'bukhari', number: 100_001 },
+        { type: 'hadith', book: 'unknown', number: 1 },
+      ],
+    }))]),
+  });
+  const response = await handler.fetch(request({ question: 'دلّني على مرجع', mode: 'refs' }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json() as { refs: unknown[] }).refs, [
+    { type: 'ayah', value: '114:6' },
+    { type: 'hadith', book: 'bukhari', number: 1 },
+  ]);
+});
+
+test('returns 504 when the provider does not answer before the deadline', async () => {
+  const handler = createHandler({
+    upstreamTimeoutMs: 5,
+    fetchImpl: (_url, init) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    }),
+  });
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
+  assert.equal(response.status, 504);
+  assert.match((await response.json() as { error: string }).error, /مهلة/);
+});
+
+test('maps a provider 429 to a retryable 429 without exposing the body', async () => {
+  const handler = createHandler({
+    fetchImpl: async () => new Response('quota details', { status: 429 }),
+  });
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get('retry-after'), '30');
+  assert.equal((await response.text()).includes('quota details'), false);
+});
+
+test('maps an astronomy deadline abort to a tool-limit 429', async () => {
+  const handler = createHandler({
+    references,
+    timeoutMs: 5,
+    fetchImpl: (_url, init) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    }),
+  });
+  const response = await handler.fetch(request({
+    question: 'متى الاعتدال الربيعي؟',
+    mode: 'astronomy',
+  }), env);
+  assert.equal(response.status, 429);
+  assert.match((await response.json() as { error: string }).error, /حد الأدوات/);
+});
+
+test('enforces the per-IP rate limiter when the binding is configured', async () => {
+  let upstreamCalls = 0;
+  let seenKey = '';
+  const handler = createHandler({
+    fetchImpl: async () => {
+      upstreamCalls += 1;
+      return gemini([textPart('معلومات عامة.')]);
+    },
+  });
+  const blockedEnv = {
+    ...env,
+    RATE_LIMITER: {
+      limit: async ({ key }: { key: string }) => {
+        seenKey = key;
+        return { success: false };
+      },
+    },
+  };
+  const blocked = await handler.fetch(new Request('https://example.test/ask', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'CF-Connecting-IP': '203.0.113.7' },
+    body: JSON.stringify({ question: 'ما حكم الصوم؟' }),
+  }), blockedEnv);
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get('retry-after'), '60');
+  assert.equal(seenKey, '203.0.113.7');
+  assert.equal(upstreamCalls, 0);
+
+  const allowedEnv = { ...env, RATE_LIMITER: { limit: async () => ({ success: true }) } };
+  const allowed = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), allowedEnv);
+  assert.equal(allowed.status, 200);
+  assert.equal(upstreamCalls, 1);
+});
+
+test('sets no-store on successful answers and keeps disallowed origins blocked', async () => {
+  const handler = createHandler({
+    fetchImpl: async () => gemini([textPart('معلومات عامة.')]),
+  });
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+
+  const foreign = await handler.fetch(new Request('https://example.test/ask', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', Origin: 'https://evil.example' },
+    body: JSON.stringify({ question: 'ما حكم الصوم؟' }),
+  }), { ...env, ALLOWED_ORIGINS: 'https://app.example' });
+  assert.equal(foreign.status, 403);
+});

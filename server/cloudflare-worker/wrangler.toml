@@ -9,6 +9,14 @@ compatibility_date = "2026-11-27"
 # Native app requests may not include Origin.
 ALLOWED_ORIGINS = ""
 
+# Per-IP rate limiting (Cloudflare Rate Limiting binding).
+# The handler enforces it only when this binding exists; tune limit/period to your
+# budget. 30 requests per minute per IP is a starting point, not a final value.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
 # Curated astronomy term/equation references are bundled as text at build time.
 [[rules]]
 type = "Text"
