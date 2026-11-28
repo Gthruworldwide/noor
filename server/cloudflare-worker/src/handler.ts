@@ -4,7 +4,12 @@ import {
   UnknownToolError,
   type ReferenceStore,
 } from './astro/types';
-import { ASTRO_DISCLAIMER, type Env } from './env';
+import {
+  ASTRO_DISCLAIMER,
+  GEMINI_MODEL,
+  geminiGenerateUrl,
+  type Env,
+} from './env';
 
 const DISCLAIMER = 'هذه معلومات عامة وليست فتوى، وللحالات الخاصة راجع دار الإفتاء المصرية أو عالمًا مؤهلًا.';
 
@@ -82,32 +87,41 @@ function sanitizeRefs(value: unknown): Array<Record<string, unknown>> {
   return clean;
 }
 
-async function anthropicText(
+interface GeminiTextResponse {
+  candidates?: Array<{
+    content?: { parts?: Array<{ text?: unknown }> };
+  }>;
+}
+
+async function geminiText(
   system: string,
   question: string,
-  env: Env,
-  maxTokens: number,
+  apiKey: string,
+  maxOutputTokens: number,
+  json: boolean,
   fetchImpl: typeof fetch,
 ): Promise<string> {
-  const upstream = await fetchImpl('https://api.anthropic.com/v1/messages', {
+  const upstream = await fetchImpl(geminiGenerateUrl(GEMINI_MODEL), {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      'x-api-key': env.ANTHROPIC_API_KEY,
-      'anthropic-version': '2023-06-01',
+      'x-goog-api-key': apiKey,
     },
     body: JSON.stringify({
-      model: env.ANTHROPIC_MODEL,
-      max_tokens: maxTokens,
-      system,
-      messages: [{ role: 'user', content: question }],
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: question }] }],
+      generationConfig: {
+        maxOutputTokens,
+        ...(json ? { responseMimeType: 'application/json' } : {}),
+      },
     }),
   });
   if (!upstream.ok) throw new Error('upstream');
-  const data = await upstream.json() as { content?: Array<{ type?: string; text?: string }> };
-  return (data.content ?? [])
-    .filter((item) => item.type === 'text')
-    .map((item) => item.text ?? '')
+  const data = await upstream.json() as GeminiTextResponse;
+  const parts = data.candidates?.[0]?.content?.parts ?? [];
+  return parts
+    .filter((part): part is { text: string } => typeof part.text === 'string')
+    .map((part) => part.text)
     .join('\n')
     .trim();
 }
@@ -122,7 +136,7 @@ export function createHandler(deps: HandlerDeps = {}) {
       const headers = corsHeaders(origin);
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
       if (request.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405, headers });
-      if (!env.ANTHROPIC_API_KEY || !env.ANTHROPIC_MODEL) {
+      if (!env.GEMINI_API_KEY) {
         return Response.json({ error: 'AI service is not configured' }, { status: 503, headers });
       }
 
@@ -154,8 +168,8 @@ export function createHandler(deps: HandlerDeps = {}) {
           }
           const loop = await runAstronomyLoop({
             question: cleanQuestion,
-            apiKey: env.ANTHROPIC_API_KEY,
-            model: env.ANTHROPIC_MODEL,
+            apiKey: env.GEMINI_API_KEY,
+            model: GEMINI_MODEL,
             references: deps.references,
             fetchImpl,
             timeoutMs: deps.timeoutMs,
@@ -170,7 +184,14 @@ export function createHandler(deps: HandlerDeps = {}) {
         }
 
         const system = mode === 'refs' ? REFS_SYSTEM_PROMPT : ASK_SYSTEM_PROMPT;
-        const text = await anthropicText(system, cleanQuestion, env, mode === 'refs' ? 400 : 1200, fetchImpl);
+        const text = await geminiText(
+          system,
+          cleanQuestion,
+          env.GEMINI_API_KEY,
+          mode === 'refs' ? 400 : 1200,
+          mode === 'refs',
+          fetchImpl,
+        );
         if (!text) return Response.json({ error: 'لم تصل إجابة نصية صالحة.' }, { status: 502, headers });
 
         if (mode === 'refs') {

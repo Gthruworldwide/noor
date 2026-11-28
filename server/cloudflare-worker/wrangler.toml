@@ -3,8 +3,8 @@ main = "src/index.ts"
 compatibility_date = "2026-11-27"
 
 [vars]
-# Verify this model ID against Anthropic's current docs before public release.
-ANTHROPIC_MODEL = "claude-sonnet-5-5"
+# Model is pinned as gemini-2.5-flash in src/env.ts.
+# GEMINI_API_KEY is a Worker Secret; never put it in this file.
 # Add production origins separated by commas if your client needs CORS.
 # Native app requests may not include Origin.
 ALLOWED_ORIGINS = ""

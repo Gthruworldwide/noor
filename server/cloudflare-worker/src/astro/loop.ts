@@ -1,3 +1,4 @@
+import { geminiGenerateUrl } from '../env';
 import { executeTool, TOOL_DEFINITIONS } from './tools';
 import {
   DEFAULT_TIMEOUT_MS,
@@ -11,19 +12,36 @@ import {
 
 export const ASTRO_SYSTEM_PROMPT = `استخدم الأدوات لكل رقم أو تاريخ. لا تحسب ولا تقدّر ولا تتذكر أي قيمة فلكية بنفسك. ابحث عن المعادلة المناسبة بـ lookup_reference ثم نفّذ بالأدوات، وربط عدة أدوات إذا لزم. إذا لم تكفِ الأدوات قل ذلك. اشرح المعنى الفلكي الفيزيائي فقط (مثل: تربيع المريخ = مريخ يبعد 90° عن الشمس في السماء)، ولا تفسيرًا تنجيميًا أو شخصيًا أو توقعًا.`;
 
-type ContentBlock =
-  | { type: 'text'; text: string }
-  | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
-  | { type: 'tool_result'; tool_use_id: string; content: string; is_error?: boolean };
-
-interface Message {
-  role: 'user' | 'assistant';
-  content: string | ContentBlock[];
+interface GeminiFunctionCall {
+  name?: unknown;
+  args?: unknown;
+  id?: unknown;
 }
 
-interface AnthropicResponse {
-  content?: ContentBlock[];
-  stop_reason?: string;
+interface GeminiFunctionResponse {
+  name: string;
+  response: Record<string, unknown>;
+  id?: string;
+}
+
+interface GeminiPart {
+  text?: unknown;
+  thought?: unknown;
+  functionCall?: GeminiFunctionCall;
+  functionResponse?: GeminiFunctionResponse;
+  [key: string]: unknown;
+}
+
+interface GeminiContent {
+  role: 'user' | 'model' | 'function';
+  parts: GeminiPart[];
+}
+
+interface GeminiResponse {
+  candidates?: Array<{
+    content?: { parts?: GeminiPart[] };
+    finishReason?: string;
+  }>;
 }
 
 export interface AstroLoopResult {
@@ -41,10 +59,50 @@ export interface AstroLoopOptions {
   timeoutMs?: number;
 }
 
-const finalText = (blocks: ContentBlock[]): string =>
-  blocks
-    .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
-    .map((block) => block.text)
+/** Gemini accepts a subset of OpenAPI Schema, not every JSON Schema keyword. */
+const GEMINI_SCHEMA_FIELDS = new Set([
+  'type', 'format', 'title', 'description', 'nullable', 'enum', 'items',
+  'maxItems', 'minItems', 'properties', 'required', 'minProperties',
+  'maxProperties', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern',
+  'example', 'anyOf', 'propertyOrdering', 'default',
+]);
+
+function geminiSchema(schema: unknown): Record<string, unknown> {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return {};
+  const source = schema as Record<string, unknown>;
+  const result: Record<string, unknown> = {};
+  for (const field of GEMINI_SCHEMA_FIELDS) {
+    if (field in source) result[field] = source[field];
+  }
+  // Gemini's `enum` is a string array; numeric choices stay enforced by executeTool.
+  if (Array.isArray(source.enum) && source.enum.some((value) => typeof value !== 'string')) {
+    delete result.enum;
+  }
+  if (source.properties && typeof source.properties === 'object' && !Array.isArray(source.properties)) {
+    result.properties = Object.fromEntries(
+      Object.entries(source.properties as Record<string, unknown>)
+        .map(([name, property]) => [name, geminiSchema(property)]),
+    );
+  }
+  if (source.items) result.items = geminiSchema(source.items);
+  if (Array.isArray(source.anyOf)) result.anyOf = source.anyOf.map(geminiSchema);
+  return result;
+}
+
+/** The same 25 verified tools, expressed as Gemini function declarations. */
+export const GEMINI_TOOLS = Object.freeze([{
+  functionDeclarations: TOOL_DEFINITIONS.map((tool) => ({
+    name: tool.name,
+    description: tool.description,
+    parameters: geminiSchema(tool.input_schema),
+  })),
+}]);
+
+const finalText = (parts: GeminiPart[]): string =>
+  parts
+    .filter((part): part is { text: string } =>
+      typeof part.text === 'string' && part.thought !== true)
+    .map((part) => part.text)
     .join('\n')
     .trim();
 
@@ -56,7 +114,7 @@ export async function runAstronomyLoop(options: AstroLoopOptions): Promise<Astro
     timeoutMs = DEFAULT_TIMEOUT_MS,
   } = options;
   const deadline = Date.now() + timeoutMs;
-  const messages: Message[] = [{ role: 'user', content: question }];
+  const contents: GeminiContent[] = [{ role: 'user', parts: [{ text: question }] }];
   const results: ToolRow[] = [];
   let toolCallCount = 0;
 
@@ -67,58 +125,66 @@ export async function runAstronomyLoop(options: AstroLoopOptions): Promise<Astro
     const timer = setTimeout(() => controller.abort(), remaining);
     let response: Response;
     try {
-      response = await fetchImpl('https://api.anthropic.com/v1/messages', {
+      response = await fetchImpl(geminiGenerateUrl(model), {
         method: 'POST',
         signal: controller.signal,
         headers: {
           'content-type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
+          'x-goog-api-key': apiKey,
         },
         body: JSON.stringify({
-          model,
-          max_tokens: 1600,
-          system: ASTRO_SYSTEM_PROMPT,
-          tools: TOOL_DEFINITIONS,
-          tool_choice: { type: 'auto' },
-          messages,
+          systemInstruction: { parts: [{ text: ASTRO_SYSTEM_PROMPT }] },
+          contents,
+          tools: GEMINI_TOOLS,
+          generationConfig: { maxOutputTokens: 1600 },
         }),
       });
     } finally {
       clearTimeout(timer);
     }
 
-    if (!response.ok) throw new Error(`Anthropic request failed with ${response.status}`);
-    const data = await response.json() as AnthropicResponse;
-    const blocks = Array.isArray(data.content) ? data.content : [];
-    const assistantBlocks = blocks.filter(
-      (block): block is ContentBlock => block.type === 'text' || block.type === 'tool_use',
-    );
-    if (assistantBlocks.length === 0) {
+    if (!response.ok) throw new Error(`Gemini request failed with ${response.status}`);
+    const data = await response.json() as GeminiResponse;
+    const parts = data.candidates?.[0]?.content?.parts ?? [];
+    if (parts.length === 0) {
       return { results, explanation: '', toolCallCount };
     }
-    messages.push({ role: 'assistant', content: assistantBlocks });
+    // Echo model parts unchanged: Gemini 2.5 thought signatures must survive the round trip.
+    contents.push({ role: 'model', parts });
 
-    const requested = assistantBlocks.filter(
-      (block): block is { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> } =>
-        block.type === 'tool_use',
+    const requested = parts.filter(
+      (part): part is GeminiPart & { functionCall: GeminiFunctionCall } =>
+        part.functionCall !== undefined && typeof part.functionCall.name === 'string',
     );
-    if (requested.length === 0 || data.stop_reason !== 'tool_use') {
-      return { results, explanation: finalText(assistantBlocks), toolCallCount };
+    if (requested.length === 0) {
+      return { results, explanation: finalText(parts), toolCallCount };
     }
 
-    const toolResults: ContentBlock[] = [];
-    for (const call of requested) {
+    const functionResponses: GeminiPart[] = [];
+    for (const part of requested) {
       if (toolCallCount >= MAX_TOOL_CALLS) throw new ToolLimitError('تم تجاوز حد استدعاءات الأدوات.');
-      if (!(TOOL_DEFINITIONS as readonly { name: string }[]).some((tool) => tool.name === call.name)) {
-        throw new UnknownToolError(`Unknown tool: ${call.name}`);
+      const name = part.functionCall.name as string;
+      if (!TOOL_DEFINITIONS.some((tool) => tool.name === name)) {
+        throw new UnknownToolError(`Unknown tool: ${name}`);
       }
-      const input = call.input && typeof call.input === 'object' && !Array.isArray(call.input)
-        ? call.input as Record<string, unknown>
+      const input = part.functionCall.args && typeof part.functionCall.args === 'object' && !Array.isArray(part.functionCall.args)
+        ? part.functionCall.args as Record<string, unknown>
         : {};
-      const typedCall: ToolCall = { id: call.id, name: call.name, input };
+      const hasCallId = typeof part.functionCall.id === 'string' && part.functionCall.id.length > 0;
+      const callId = hasCallId ? part.functionCall.id as string : `gemini-${toolCallCount + 1}`;
+      const typedCall: ToolCall = { id: callId, name, input };
       const outcome = executeTool(typedCall.name, typedCall.input, references);
       toolCallCount += 1;
+
+      functionResponses.push({
+        functionResponse: {
+          name,
+          response: outcome.ok
+            ? { raw: outcome.raw, reference: outcome.reference }
+            : { error: outcome.error },
+          ...(hasCallId ? { id: part.functionCall.id as string } : {}),
+        },
+      });
       if (outcome.ok) {
         results.push({
           callId: typedCall.id,
@@ -127,20 +193,8 @@ export async function runAstronomyLoop(options: AstroLoopOptions): Promise<Astro
           raw: outcome.raw,
           reference: outcome.reference,
         });
-        toolResults.push({
-          type: 'tool_result',
-          tool_use_id: typedCall.id,
-          content: JSON.stringify({ raw: outcome.raw, reference: outcome.reference }),
-        });
-      } else {
-        toolResults.push({
-          type: 'tool_result',
-          tool_use_id: typedCall.id,
-          content: outcome.error,
-          is_error: true,
-        });
       }
     }
-    messages.push({ role: 'user', content: toolResults });
+    contents.push({ role: 'function', parts: functionResponses });
   }
 }

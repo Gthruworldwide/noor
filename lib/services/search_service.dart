@@ -19,7 +19,7 @@ class SearchResults {
   bool get isEmpty => ayahs.isEmpty && hadiths.isEmpty && surahs.isEmpty;
 }
 
-/// بحث فوري في كل البيانات المخزّنة محليًا، مع بحث بالمعنى عبر Claude
+/// بحث فوري في كل البيانات المخزّنة محليًا، مع بحث بالمعنى عبر Gemini
 /// يُستخدم فيه الذكاء الاصطناعي للمراجع فقط، ثم تُجلب النصوص من المصدر المحلي.
 class SearchService {
   SearchService({AppDatabase? db, AiService? ai, ApiClient? api})

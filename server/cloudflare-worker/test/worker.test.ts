@@ -6,8 +6,7 @@ import { executeTool } from '../src/astro/tools';
 import { MAX_TOOL_CALLS } from '../src/astro/types';
 
 const env = {
-  ANTHROPIC_API_KEY: 'test-key',
-  ANTHROPIC_MODEL: 'test-model',
+  GEMINI_API_KEY: 'test-key',
   ALLOWED_ORIGINS: '',
 };
 
@@ -22,9 +21,30 @@ const request = (body: unknown) => new Request('https://example.test/ask', {
   body: JSON.stringify(body),
 });
 
-const anthropic = (content: unknown[], stopReason = 'end_turn') => new Response(JSON.stringify({
-  content,
-  stop_reason: stopReason,
+interface GeminiRequestBody {
+  systemInstruction?: { parts?: Array<{ text?: string }> };
+  contents?: Array<{ role?: string; parts?: Array<Record<string, unknown>> }>;
+  generationConfig?: { responseMimeType?: string; maxOutputTokens?: number };
+  tools?: Array<{
+    functionDeclarations?: Array<{
+      name: string;
+      description?: string;
+      parameters?: Record<string, unknown>;
+    }>;
+  }>;
+}
+
+const bodyOf = (init?: RequestInit): GeminiRequestBody =>
+  JSON.parse(String(init?.body ?? '{}')) as GeminiRequestBody;
+
+const textPart = (text: string) => ({ text });
+
+const functionCall = (name: string, args: Record<string, unknown> = {}, id?: string) => ({
+  functionCall: { name, args, ...(id ? { id } : {}) },
+});
+
+const gemini = (parts: unknown[], finishReason = 'STOP') => new Response(JSON.stringify({
+  candidates: [{ content: { role: 'model', parts }, finishReason }],
 }), { status: 200, headers: { 'content-type': 'application/json' } });
 
 test('rejects a tool that is not on the whitelist without executing it', async () => {
@@ -33,7 +53,7 @@ test('rejects a tool that is not on the whitelist without executing it', async (
     references,
     fetchImpl: async () => {
       calls += 1;
-      return anthropic([{ type: 'tool_use', id: 'u1', name: 'delete_file', input: {} }], 'tool_use');
+      return gemini([functionCall('delete_file', {}, 'u1')]);
     },
   });
   const response = await handler.fetch(request({ question: 'أين المريخ اليوم؟', mode: 'astronomy' }), env);
@@ -48,12 +68,7 @@ test('never executes more than eight tools per question', async () => {
     references,
     fetchImpl: async () => {
       calls += 1;
-      return anthropic([{
-        type: 'tool_use',
-        id: `u${calls}`,
-        name: 'lookup_reference',
-        input: { topic: 'pair-longitude' },
-      }], 'tool_use');
+      return gemini([functionCall('lookup_reference', { topic: 'pair-longitude' }, `u${calls}`)]);
     },
   });
   const response = await handler.fetch(request({ question: 'اشرح الاستطالة', mode: 'astronomy' }), env);
@@ -85,23 +100,17 @@ test('rejects dates outside 1900–2100 before calling the calculation library',
     fetchImpl: async (_url, init) => {
       requests += 1;
       if (requests === 1) {
-        return anthropic([{
-          type: 'tool_use',
-          id: 'bad-date',
-          name: 'body_position',
-          input: { body: 'Mars', date: '1899-12-31' },
-        }], 'tool_use');
+        return gemini([functionCall('body_position', { body: 'Mars', date: '1899-12-31' }, 'bad-date')]);
       }
-      const body = JSON.parse(String(init?.body ?? '{}')) as {
-        messages?: Array<{ content?: unknown }>;
-      };
-      const last = body.messages?.at(-1)?.content;
-      const toolResults = Array.isArray(last) ? last : [];
-      if (toolResults.some((item) => (
-        item && typeof item === 'object' && 'content' in item &&
-        String((item as { content?: unknown }).content).includes('1900 and 2100')
-      ))) sawError = true;
-      return anthropic([{ type: 'text', text: 'لا أعلم' }]);
+      const last = bodyOf(init).contents?.at(-1);
+      const responseParts = last?.role === 'function' ? (last.parts ?? []) : [];
+      if (responseParts.some((part) => {
+        const functionResponse = part.functionResponse as {
+          response?: { error?: unknown };
+        } | undefined;
+        return String(functionResponse?.response?.error ?? '').includes('1900 and 2100');
+      })) sawError = true;
+      return gemini([textPart('لا أعلم')]);
     },
   });
   const response = await handler.fetch(request({
@@ -117,7 +126,7 @@ test('rejects dates outside 1900–2100 before calling the calculation library',
 test('returns a calculation table whose numbers come from astronomy-engine', async () => {
   const handler = createHandler({
     references,
-    fetchImpl: async () => anthropic([{ type: 'text', text: 'هذه أربعة فصول.' }]),
+    fetchImpl: async () => gemini([textPart('هذه أربعة فصول.')]),
   });
   // Drive one real tool through the same registry used by the loop.
   const seasons = executeTool('seasons', { year: 2027 }, references);
@@ -129,4 +138,99 @@ test('returns a calculation table whose numbers come from astronomy-engine', asy
   const response = await handler.fetch(request({ question: 'متى الاعتدال الربيعي؟', mode: 'astronomy' }), env);
   const body = await response.json() as { disclaimer: string };
   assert.equal(body.disclaimer, 'معلومات فلكية تعليمية، وليست تنبؤًا');
+});
+
+test('uses the Gemini key header and pinned gemini-2.5-flash endpoint in ask mode', async () => {
+  let url = '';
+  let init: RequestInit | undefined;
+  const handler = createHandler({
+    fetchImpl: async (input, requestInit) => {
+      url = String(input);
+      init = requestInit;
+      return gemini([textPart('معلومات عامة.')]);
+    },
+  });
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
+  assert.equal(response.status, 200);
+  assert.equal(
+    url,
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+  );
+  assert.equal(new Headers(init?.headers).get('x-goog-api-key'), 'test-key');
+  const body = bodyOf(init);
+  assert.match(body.systemInstruction?.parts?.[0]?.text ?? '', /لا تصدر فتوى/);
+  assert.equal(body.generationConfig?.responseMimeType, undefined);
+});
+
+test('refs mode enables JSON MIME and still sanitizes suggested references', async () => {
+  let init: RequestInit | undefined;
+  const handler = createHandler({
+    fetchImpl: async (_url, requestInit) => {
+      init = requestInit;
+      return gemini([textPart(JSON.stringify({
+        refs: [
+          { type: 'ayah', value: '2:62' },
+          { type: 'hadith', book: 'bukhari', number: 1 },
+          { type: 'ayah', value: 'not-a-reference' },
+        ],
+      }))]);
+    },
+  });
+  const response = await handler.fetch(request({ question: 'دلّني على مرجع', mode: 'refs' }), env);
+  assert.equal(response.status, 200);
+  assert.equal(bodyOf(init).generationConfig?.responseMimeType, 'application/json');
+  assert.deepEqual((await response.json() as { refs: unknown[] }).refs, [
+    { type: 'ayah', value: '2:62' },
+    { type: 'hadith', book: 'bukhari', number: 1 },
+  ]);
+});
+
+test('astronomy mode exposes all 25 verified tools as Gemini function declarations', async () => {
+  let init: RequestInit | undefined;
+  const handler = createHandler({
+    references,
+    fetchImpl: async (_url, requestInit) => {
+      init = requestInit;
+      return gemini([textPart('حسنت.')]);
+    },
+  });
+  const response = await handler.fetch(request({ question: 'اشرح الاستطالة', mode: 'astronomy' }), env);
+  assert.equal(response.status, 200);
+  const declarations = bodyOf(init).tools?.[0]?.functionDeclarations ?? [];
+  assert.equal(declarations.length, 25);
+  assert.ok(declarations.some((tool) => tool.name === 'formula_islamic_qibla_bearing'));
+  assert.ok(!declarations.some((tool) => tool.name === 'formula_astronomy_greatest_elongation'));
+  const qibla = declarations.find((tool) => tool.name === 'formula_islamic_qibla_bearing');
+  assert.ok(qibla);
+  assert.equal(JSON.stringify(qibla.parameters).includes('additionalProperties'), false);
+});
+
+test('deterministic tool results return to Gemini as functionResponse parts', async () => {
+  const bodies: GeminiRequestBody[] = [];
+  const handler = createHandler({
+    references,
+    fetchImpl: async (_url, init) => {
+      bodies.push(bodyOf(init));
+      if (bodies.length === 1) {
+        return gemini([functionCall('lookup_reference', { topic: 'elongation' }, 'fc-1')]);
+      }
+      return gemini([textPart('تمّت القراءة.')]);
+    },
+  });
+  const response = await handler.fetch(request({ question: 'اشرح الاستطالة', mode: 'astronomy' }), env);
+  assert.equal(response.status, 200);
+  assert.equal(bodies[1].contents?.[1]?.role, 'model');
+  const roundTrip = bodies[1].contents?.at(-1);
+  assert.equal(roundTrip?.role, 'function');
+  const functionResponse = roundTrip?.parts?.[0]?.functionResponse as {
+    name?: string;
+    id?: string;
+    response?: { raw?: Record<string, unknown> };
+  } | undefined;
+  assert.equal(functionResponse?.name, 'lookup_reference');
+  assert.equal(functionResponse?.id, 'fc-1');
+  assert.equal(functionResponse?.response?.raw?.topic, 'elongation');
+  const body = await response.json() as { results: Array<{ callId: string; tool: string }> };
+  assert.equal(body.results[0]?.callId, 'fc-1');
+  assert.equal(body.results[0]?.tool, 'lookup_reference');
 });

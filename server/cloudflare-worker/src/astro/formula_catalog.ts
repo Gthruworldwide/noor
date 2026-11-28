@@ -176,7 +176,7 @@ if (new Set(ALL_FORMULA_ROWS.map((row) => row.id)).size !== ALL_FORMULA_ROWS.len
   throw new Error('Generated formula catalogue has duplicate ids');
 }
 
-/** Anthropic-compatible tool name derived from a stable formula id. */
+/** Provider-neutral tool name derived from a stable formula id. */
 export const formulaToolName = (id: string): string => {
   const name = `formula_${id.replace(/[^A-Za-z0-9_-]/g, '_')}`;
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(name)) {

@@ -3,8 +3,8 @@ description: >-
   Pure-Dart formula registry with deterministic astronomy, ancient Egyptian
   civil calendar and qibla geometry helpers, documented by published sources.
 version: 0.1.0
-# TODO(repository): add the verified public repository and issue tracker URLs
-# supplied by the project owner before any pub.dev submission.
+repository: https://github.com/Gthruworldwide/maadelat
+issue_tracker: https://github.com/Gthruworldwide/maadelat/issues
 environment:
   sdk: ^3.14.0
 

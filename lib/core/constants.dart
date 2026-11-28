@@ -13,7 +13,7 @@ class AppConstants {
   static const cairoLatitude = 30.0444;
   static const cairoLongitude = 31.2357;
 
-  // مصادر البيانات (كلها مجانية بدون مفاتيح، عدا Claude API)
+  // مصادر البيانات (كلها مجانية بدون مفاتيح، عدا Gemini عبر Worker)
   static const quranCloudBase = 'https://api.alquran.cloud/v1';
   static const aladhanBase = 'https://api.aladhan.com/v1';
   static const mp3QuranReciters =
@@ -22,14 +22,13 @@ class AppConstants {
       'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1';
 
   /// العنوان العام للخدمة الوسيطة (Cloudflare Worker). لا يوجد أي مفتاح API
-  /// داخل التطبيق؛ المفتاح واسم الطراز و`anthropic-version` كلها على الخادم.
+  /// داخل التطبيق؛ مفتاح Gemini وترويسة `x-goog-api-key` على الخادم فقط.
   /// يُضبط عند البناء: --dart-define=NOOR_AI_ENDPOINT=https://YOUR-WORKER/ask
   /// ويمكن للمستخدم تغييره لاحقًا من الإعدادات (قيمة غير حساسة).
   static const aiEndpoint = String.fromEnvironment('NOOR_AI_ENDPOINT');
 
-  /// للتوثيق فقط: الطراز المُتحقق منه في 2026-11-27. القيمة الفعلية
-  /// تُضبط في server/cloudflare-worker/wrangler.toml.
-  static const claudeModel = 'claude-sonnet-5-5';
+  /// للتوثيق فقط: القيمة الفعلية مُثبَّتة في server/cloudflare-worker/src/env.ts.
+  static const aiModel = 'gemini-2.5-flash';
 
   /// تُعرض دائمًا مع كل إجابة، حتى لو تعذّر وصول الخادم الوسيط.
   static const askDisclaimer =
