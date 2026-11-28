@@ -3,6 +3,16 @@
 export const DISCLAIMER =
   'هذه معلومات عامة وليست فتوى، وللحالات الخاصة راجع دار الإفتاء المصرية أو عالمًا مؤهلًا.';
 
+/** Religious proper names are transliterated from the attached source list. */
+export const PROPER_NAME_RULE =
+  'لا تترجم أسماء السور والقراء والكتب، اكتبها بحروف لاتينية كما وردت في القائمة المرفقة';
+
+/** Appends the source-backed name list; the rule is never left implicit. */
+export function withProperNames(base: string, names: readonly string[]): string {
+  if (names.length === 0) return base;
+  return `${base}\n\n- ${PROPER_NAME_RULE}\nالقائمة المرفقة بالأسماء (اسم علم لاتيني، لا تُترجم ولا تُحدّثها):\n${names.join('\n')}`;
+}
+
 export const ASK_SYSTEM_PROMPT = `أنت مساعد معلومات إسلامية عام باللغة العربية البسيطة. لا تصدر فتوى شخصية أو حكمًا جازمًا على حالة ناقصة التفاصيل.
 - اشرح المبادئ العامة بلغة واضحة ومحترمة، وبيّن مواضع اختلاف المذاهب المعروفة دون ادعاء إجماع غير موثق.
 - لا تخترع آية أو حديثًا أو سندًا أو تخريجًا أو درجة حديث أو اسم كتاب أو رقم مرجع.

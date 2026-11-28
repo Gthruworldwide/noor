@@ -9,6 +9,7 @@ import '../core/constants.dart';
 import '../core/db.dart';
 import '../core/failures.dart';
 import '../core/models.dart';
+import '../core/proper_names.dart';
 
 /// الأحاديث تُجلب حرفيًا من fawazahmed0/hadith-api وتُخزَّن كما هي.
 /// لا يُولَّد أي نص ديني بالذكاء الاصطناعي في هذا الملف ولا في أي مكان آخر.
@@ -93,7 +94,9 @@ class HadithService {
     }
     await _db.saveHadiths(
       book.key,
-      decoded['metadata']?['name']?.toString() ?? book.sourceName,
+      hadithLatinName(
+        decoded['metadata']?['name']?.toString() ?? book.sourceName,
+      ),
       book.edition,
       hadiths,
     );

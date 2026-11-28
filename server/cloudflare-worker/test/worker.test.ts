@@ -171,6 +171,10 @@ test('uses the Gemini key header and pinned gemini-2.5-flash endpoint in ask mod
   assert.equal(new Headers(init?.headers).get('x-goog-api-key'), 'test-key');
   const body = bodyOf(init);
   assert.match(body.systemInstruction?.parts?.[0]?.text ?? '', /لا تصدر فتوى/);
+  const system = body.systemInstruction?.parts?.[0]?.text ?? '';
+  assert.match(system, /لا تترجم أسماء السور والقراء والكتب، اكتبها بحروف لاتينية كما وردت في القائمة المرفقة/);
+  assert.match(system, /Al-Baqarah/);
+  assert.doesNotMatch(system, /The Cow/);
   assert.equal(body.generationConfig?.responseMimeType, undefined);
 });
 
@@ -594,7 +598,7 @@ test('identical normalized questions reuse a 24-hour hashed cache entry', async 
   assert.equal((await first.json() as { answer: string }).answer, 'إجابة 1');
   assert.equal((await second.json() as { answer: string }).answer, 'إجابة 1');
   assert.equal(calls, 1);
-  assert.ok([...kv.data.keys()].some((key) => key.startsWith('ai:answer:v1:')));
+  assert.ok([...kv.data.keys()].some((key) => key.startsWith('ai:answer:v2:')));
   assert.equal([...kv.data.values()].some((value) => value.includes('ما حكم الصوم؟')), false);
 });
 

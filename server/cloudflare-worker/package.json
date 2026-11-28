@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
-    "generate:fixtures": "tsx scripts/generate-fixtures.ts"
+    "generate:fixtures": "tsx scripts/generate-fixtures.ts",
+    "generate:names": "tsx scripts/generate-names.ts"
   },
   "dependencies": {
     "astronomy-engine": "2.1.19"

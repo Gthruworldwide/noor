@@ -14,10 +14,12 @@ import {
 import { LlmUnavailableError } from './errors';
 import { createLlmOrchestrator, createProviders } from './llm/orchestrator';
 import { REFS_SCHEMA } from './llm/schema';
+import { PROPER_NAMES } from './llm/proper_names';
 import {
   ASK_SYSTEM_PROMPT,
   DISCLAIMER,
   REFS_SYSTEM_PROMPT,
+  withProperNames,
 } from './llm/prompts';
 import {
   createCounterStore,
@@ -265,7 +267,7 @@ export function createHandler(deps: HandlerDeps = {}) {
         );
       }
 
-      const cacheKey = `ai:answer:v1:${await hashKey([
+      const cacheKey = `ai:answer:v2:${await hashKey([
         mode, cleanQuestion,
         env.GEMINI_MODEL ?? GEMINI_MODEL,
         env.WORKERS_AI_MODEL ?? WORKERS_AI_MODEL,
@@ -303,7 +305,10 @@ export function createHandler(deps: HandlerDeps = {}) {
             disclaimer: ASTRO_DISCLAIMER,
           };
         } else {
-          const system = mode === 'refs' ? REFS_SYSTEM_PROMPT : ASK_SYSTEM_PROMPT;
+          const system = withProperNames(
+            mode === 'refs' ? REFS_SYSTEM_PROMPT : ASK_SYSTEM_PROMPT,
+            PROPER_NAMES,
+          );
           const generation = await orchestrator.generate({
             messages: [
               { role: 'system', text: system },
