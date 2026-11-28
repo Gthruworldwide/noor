@@ -54,9 +54,21 @@
 
 ## المحرك المحلي
 
-- المسار: `lib/features/astronomy/engine/`، واجهة عامة واحدة في `engine.dart`.
+- المسار: `lib/features/astronomy/engine/`، واجهة عامة واحدة في `sky_engine.dart` (`engine.dart` يبقى تصديرًا توافقيًا فقط).
 - التنفيذ: حزمة `astronomia 1.1.1` مُثبّتة بالإصدار، تعتمد خوارزميات Meeus، Dart خالص، بلا شبكة وبلا قراءة ساعة النظام داخل المحرك.
-- الطبقات: `presentation → data/domain → engine → astronomia`. لا يستدعي المحرك قاعدة بيانات ولا إعدادات ولا خدمة خارجية.
+- الطبقات: `presentation → data/domain → sky_engine → astronomia`. لا يستدعي المحرك قاعدة بيانات ولا إعدادات ولا خدمة خارجية، ولا تستورد الشاشات أو الـ domain حزمة `astronomia` مباشرةً.
+
+### التحقق من `astronomia` قبل الاعتماد (2026-11-28)
+
+| البند | النتيجة | المصدر |
+|---|---|---|
+| أحدث إصدار | `1.1.1`، نُشر 2026-08-04، يتطلب SDK `^3.11.1` | `https://pub.dev/api/packages/astronomia` |
+| الترخيص الفعلي | **MIT**، `Copyright (c) 2026 Daniel Vilela`؛ نص كامل في مستودع الحزمة | `https://raw.githubusercontent.com/dmvvilela/astronomia/main/LICENSE` |
+| `dart analyze lib` | `No issues found!` | مستنسخ من `https://github.com/dmvvilela/astronomia.git` بالإصدار `1.1.1` |
+| `dart analyze` كامل | 3 ملاحظات غير حرجة في **اختبارات الحزمة نفسها** (تحذيران `unused_import` في `eqtime_test.dart` و`solardisk_test.dart`، وملاحظة `prefer_function_declarations_over_variables` في `nutation_test.dart`)؛ صفر أخطاء، وصفر ملاحظات في `lib/` | نفس المستنسخ |
+| `dart test` | **222/222** نجحت | نفس المستنسخ |
+
+الترخيص واضح ومتوافق مع الاستخدام التجاري/التطبيقي، لذلك لم يكن هناك سبب للتوقف للسؤال. الاستيراد يتم فقط من ملفات `package:astronomia/<module>.dart` العامة؛ لا يوجد أي استيراد من `src/` في هذا المشروع. النسخة مُثبّتة في `pubspec.yaml` وليست نطاقًا متحركًا.
 - توثيق كل دالة: كل دالة عامة تحمل في تعليقها المرجع والفصل والمعادلة والدقة المتوقعة، وهذا الملف يجمع التحملات والقيود.
 - الحتمية: نفس الإدخال يعطي نفس الإخراج دائمًا؛ لا عشوائية ولا زمن حالي ولا اعتماد على لغة الجهاز.
 - الفشل الصريح: الكوكب غير الخمسي أو السنة خارج نطاق Meeus ch. 27 يُرفض باستثناء، وغياب الشروق/الغروب يعني «لا يحدث في هذا التاريخ» لا صفرًا ولا تقديرًا.
