@@ -45,6 +45,9 @@ server/cloudflare-worker/dist/
 # Dropped-in brand source pack. The integrated assets live under assets/brand/.
 /icon/
 
+# Local API-key scratch files must never enter Git.
+/api.txt
+
 # Agent skill installs are local tooling, not app source.
 /.agents/
 /skills-lock.json

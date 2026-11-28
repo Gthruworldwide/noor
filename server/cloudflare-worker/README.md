@@ -6,8 +6,8 @@ Providers are tried in order and each receives the **same prompts and the same s
 
 | Order | Provider | Model | Configuration |
 |---|---|---|---|
-| 1 | Gemini REST | `gemini-3.5-flash-lite` | Secret `GEMINI_API_KEY` |
-| 2 | Workers AI | `@cf/zai-org/glm-4.7-flash` | `AI` binding in `wrangler.toml` |
+| 1 | Gemini REST | `gemini-2.5-flash` | Secret `GEMINI_API_KEY` |
+| 2 | Workers AI | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | `AI` binding in `wrangler.toml` |
 | 3 | Anthropic (optional) | `claude-haiku-5-5` | Secret `ANTHROPIC_API_KEY` only when present |
 
 A 429/quota response, a timeout, or output that fails validation moves to the next provider. If all configured providers fail, the Worker returns `503 {"code":"AI_UNAVAILABLE"}` and the app shows the fixed message `ميزة الذكاء الاصطناعي غير متاحة الآن، حاول لاحقًا`. With no provider configured it returns `503 {"code":"AI_NOT_CONFIGURED"}`. Provider response bodies are never forwarded.

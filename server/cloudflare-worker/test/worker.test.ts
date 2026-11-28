@@ -152,7 +152,7 @@ test('returns a calculation table whose numbers come from astronomy-engine', asy
   assert.equal(body.disclaimer, 'معلومات فلكية تعليمية، وليست تنبؤًا');
 });
 
-test('uses the Gemini key header and pinned gemini-3.5-flash-lite endpoint in ask mode', async () => {
+test('uses the Gemini key header and pinned gemini-2.5-flash endpoint in ask mode', async () => {
   let url = '';
   let init: RequestInit | undefined;
   const handler = createHandler({
@@ -166,7 +166,7 @@ test('uses the Gemini key header and pinned gemini-3.5-flash-lite endpoint in as
   assert.equal(response.status, 200);
   assert.equal(
     url,
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
   );
   assert.equal(new Headers(init?.headers).get('x-goog-api-key'), 'test-key');
   const body = bodyOf(init);
@@ -534,7 +534,7 @@ test('a Gemini 429 falls back to the Workers AI binding', async () => {
   let aiCalls = 0;
   const handler = createHandler({
     fetchImpl: async (input) => {
-      assert.match(String(input), /gemini-3\.5-flash-lite/);
+      assert.match(String(input), /gemini-2\.5-flash/);
       return new Response('quota', { status: 429 });
     },
   });
@@ -543,7 +543,7 @@ test('a Gemini 429 falls back to the Workers AI binding', async () => {
     AI: {
       run: async (model: string, input: Record<string, unknown>) => {
         aiCalls += 1;
-        assert.equal(model, '@cf/zai-org/glm-4.7-flash');
+        assert.equal(model, '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
         assert.match(JSON.stringify(input.messages), /لا تصدر فتوى/);
         return { response: 'إجابة من Workers AI.' };
       },

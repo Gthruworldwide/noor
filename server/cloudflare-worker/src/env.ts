@@ -26,10 +26,10 @@ export interface Env {
   AI_GLOBAL_DAILY_LIMIT?: string | number;
 }
 
-/** Verified live Gemini model: free tier, function calling and structured output. */
-export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
-/** Verified live Workers AI catalog model with function calling. */
-export const WORKERS_AI_MODEL = '@cf/zai-org/glm-4.7-flash';
+/** Configured Gemini model (primary provider). */
+export const GEMINI_MODEL = 'gemini-2.5-flash';
+/** Configured Workers AI model (fallback provider). */
+export const WORKERS_AI_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 /** Verified live Anthropic model ID (optional third provider only). */
 export const ANTHROPIC_MODEL = 'claude-haiku-5-5';
 
