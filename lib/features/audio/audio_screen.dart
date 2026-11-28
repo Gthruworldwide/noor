@@ -2,12 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/constants.dart';
 import '../../core/di.dart';
 import '../../core/failures.dart';
+import '../../core/l10n.dart';
 import '../../core/models.dart';
 import '../../core/prefs.dart';
 import '../../core/surah_names.dart';
@@ -281,29 +282,36 @@ class _AudioScreenState extends State<AudioScreen> {
         .map((n) => (url: m.surahUrl(n), surah: n))
         .toList();
     final bytes = await downloadService.estimateTotalBytes(files);
-    final sizeLine = bytes == null
-        ? kUnknownSizeHint
-        : 'الحجم المتوقع: ${formatDownloadSize(bytes)}';
-    final showKeepOpenHint = kIsWeb || Platform.isIOS;
-    final lines = <String>[
-      sizeLine,
-      'سيُحمَّل ${m.surahList.length} سورة تسلسليًا، ويمكن الاستماع إليها بدون إنترنت.',
-      if (showKeepOpenHint) 'على iPhone أبقِ التطبيق مفتوحًا أثناء التحميل، وثبّته على الشاشة الرئيسية.',
-    ];
     if (!mounted) return;
+    final l10n = NoorL10n.of(context);
+    final isIOS = !kIsWeb && Platform.isIOS;
+    final isAndroid = !kIsWeb && Platform.isAndroid;
+    final lines = <String>[
+      bytes == null
+          ? kUnknownSizeHint
+          : l10n.downloadEstimatedSize(formatDownloadSize(bytes)),
+      l10n.downloadSequential(m.surahList.length),
+      if (isIOS) l10n.downloadKeepOpenIos,
+      if (isAndroid) l10n.downloadAndroidBackground,
+    ];
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('تحميل المصحف كاملًا'),
+        title: Text(l10n.downloadMushafTitle),
         content: Text(lines.join('\n\n')),
         actions: [
+          if (isAndroid)
+            TextButton(
+              onPressed: () => unawaited(openAppSettings()),
+              child: Text(l10n.downloadBatterySettings),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('إلغاء'),
+            child: Text(l10n.downloadCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('ابدأ'),
+            child: Text(l10n.downloadStart),
           ),
         ],
       ),
