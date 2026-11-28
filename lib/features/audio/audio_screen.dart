@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants.dart';
@@ -8,10 +10,20 @@ import '../../core/di.dart';
 import '../../core/failures.dart';
 import '../../core/models.dart';
 import '../../core/prefs.dart';
+import '../../core/surah_names.dart';
 import '../../services/audio_handler.dart';
 import '../../widgets/common.dart';
 
 import 'package:just_audio/just_audio.dart';
+
+const String kUnknownSizeHint = 'الحجم يتحدد أثناء التحميل';
+
+String formatDownloadSize(int bytes) {
+  if (bytes >= 1024 * 1024 * 1024) {
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} جيجابايت';
+  }
+  return '${(bytes / (1024 * 1024)).round()} ميجابايت';
+}
 
 class AudioScreen extends StatefulWidget {
   const AudioScreen({super.key});
@@ -32,6 +44,7 @@ class _AudioScreenState extends State<AudioScreen> {
   double _speed = 1;
   LoopMode _loop = LoopMode.off;
   bool _playing = false;
+  final Set<int> _downloadingSurah = <int>{};
   Duration _position = Duration.zero;
   Duration? _duration;
 
@@ -182,7 +195,8 @@ class _AudioScreenState extends State<AudioScreen> {
           d.moshafId == m.id &&
           d.surahNumber == surah &&
           d.status == DownloadStatus.done &&
-          d.localPath.isNotEmpty,
+          d.localPath.isNotEmpty &&
+          File(d.localPath).existsSync(),
     );
   }
 
@@ -196,14 +210,17 @@ class _AudioScreenState extends State<AudioScreen> {
             (d) =>
                 d.moshafId == m.id &&
                 d.surahNumber == n &&
-                d.status == DownloadStatus.done,
+                d.status == DownloadStatus.done &&
+                d.localPath.isNotEmpty &&
+                File(d.localPath).existsSync(),
           )
           .firstOrNull;
       return AudioTrack(
         id: '${m.id}_$n',
-        title: 'سورة $n',
+        title: surahNameAr(n),
         subtitle: r.name,
         url: m.surahUrl(n),
+        // الملف المحلي أولًا إن وُجد على القرص؛ وإلا بثّ من الإنترنت.
         localPath: downloaded?.localPath ?? '',
       );
     }).toList();
@@ -217,6 +234,26 @@ class _AudioScreenState extends State<AudioScreen> {
     await audioHandler.playTracks(tracks, index: index < 0 ? 0 : index);
   }
 
+  Future<void> _downloadOneSurah(int n) async {
+    final m = _moshaf;
+    final r = _currentReciter;
+    if (m == null || r == null || _isDownloaded(n)) return;
+    if (!mounted) return;
+    setState(() => _downloadingSurah.add(n));
+    try {
+      await downloadService.downloadSurah(
+        reciterKey: _selectedKey ?? '',
+        reciterName: r.name,
+        moshafId: m.id,
+        surah: n,
+        url: m.surahUrl(n),
+      );
+    } catch (_) {}
+    await _refreshDownloads();
+    if (!mounted) return;
+    setState(() => _downloadingSurah.remove(n));
+  }
+
   Future<void> _downloadAll() async {
     final m = _moshaf;
     final r = _currentReciter;
@@ -226,21 +263,22 @@ class _AudioScreenState extends State<AudioScreen> {
         .map((n) => (url: m.surahUrl(n), surah: n))
         .toList();
     final bytes = await downloadService.estimateTotalBytes(files);
-    final sizeText = bytes == null
-        ? 'الحجم غير معروف (الخادم لم يرسل Content-Length)'
-        : bytes >= 1024 * 1024 * 1024
-        ? '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} جيجابايت'
-        : '${(bytes / (1024 * 1024)).round()} ميجابايت';
+    final sizeLine = bytes == null
+        ? kUnknownSizeHint
+        : 'الحجم المتوقع: ${formatDownloadSize(bytes)}';
+    final showKeepOpenHint = kIsWeb || Platform.isIOS;
+    final lines = <String>[
+      sizeLine,
+      'سيُحمَّل ${m.surahList.length} سورة تسلسليًا، ويمكن الاستماع إليها بدون إنترنت.',
+      if (showKeepOpenHint)
+        'على iPhone أبقِ التطبيق مفتوحًا أثناء التحميل، وثبّته على الشاشة الرئيسية.',
+    ];
     if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('تحميل المصحف كاملًا'),
-        content: Text(
-          'الحجم: $sizeText\nسيُحمَّل ${m.surahList.length} سورة في الخلفية، '
-          'ويمكن الاستماع إليها بدون إنترنت.\n\nعلى iPhone أبقِ التطبيق مفتوحًا أثناء التحميل، '
-          'وثبّته على الشاشة الرئيسية حتى لا تُمسح الملفات.',
-        ),
+        content: Text(lines.join('\n\n')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -359,8 +397,26 @@ class _AudioScreenState extends State<AudioScreen> {
                                 color: Theme.of(context).colorScheme.primary,
                               )
                             : const Icon(Icons.cloud_outlined),
-                        title: Text('سورة $n'),
+                        title: Text(surahNameAr(n)),
                         onTap: () => _play(n),
+                        // زر تحميل فردي بضغطة واحدة + علامة ✓ خضراء عند الحفظ.
+                        trailing: downloaded
+                            ? Icon(
+                                Icons.check_circle,
+                                color: Theme.of(context).colorScheme.primary,
+                                semanticLabel: 'محمّلة',
+                              )
+                            : _downloadingSurah.contains(n)
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : IconButton(
+                                tooltip: 'تحميل ${surahNameAr(n)}',
+                                icon: const Icon(Icons.download_outlined),
+                                onPressed: () => _downloadOneSurah(n),
+                              ),
                       ),
                     );
                   },
