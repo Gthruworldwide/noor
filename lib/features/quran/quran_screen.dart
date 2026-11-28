@@ -5,7 +5,7 @@ import '../../core/di.dart';
 import '../../core/failures.dart';
 import '../../core/models.dart';
 import '../../core/prefs.dart';
-import '../../core/theme.dart';
+import '../../core/theme/noor_theme.dart';
 import '../../widgets/common.dart';
 
 class QuranScreen extends StatefulWidget {
@@ -235,14 +235,8 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
                           ...ArabicText.highlightSpans(
                             a.text,
                             '',
-                            AppTheme.quranTextStyle(
-                              context: context,
-                              fontSize: _fontSize,
-                            ),
-                            AppTheme.quranTextStyle(
-                              context: context,
-                              fontSize: _fontSize,
-                            ),
+                            NoorText.quran(context, size: _fontSize),
+                            NoorText.quran(context, size: _fontSize),
                           ),
                           WidgetSpan(
                             alignment: PlaceholderAlignment.middle,

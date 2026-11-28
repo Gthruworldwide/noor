@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'core/prefs.dart';
-import 'core/theme.dart';
+import 'core/theme/noor_theme.dart';
 import 'features/shell.dart';
 
 class NoorApp extends StatefulWidget {
@@ -37,8 +37,8 @@ class _NoorAppState extends State<NoorApp> {
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: AppTheme.build(Brightness.light),
-      darkTheme: AppTheme.build(Brightness.dark),
+      theme: NoorTheme.light(),
+      darkTheme: NoorTheme.dark(),
       themeMode: _mode,
       // جسر مؤقت للحزم التي ما زالت تقرأ Theme من حزمة Flutter القديمة.
       // ignore: deprecated_member_use

@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/noor_theme.dart';
 import '../domain/visibility.dart';
 import '../models/sky_models.dart';
 
@@ -91,8 +92,9 @@ class _SkyMapState extends State<SkyMap> {
                           horizontal: hasHorizontal,
                           gridColor: scheme.outlineVariant,
                           textColor: scheme.onSurfaceVariant,
-                          sunColor: const Color(0xFFE3B341),
-                          moonColor: const Color(0xFFF2EAD5),
+                          // ألوان دلالية للشمس والقمر من لوحة الهوية، لا ألوان واجهة.
+                          sunColor: NoorColors.gold,
+                          moonColor: NoorColors.parchment,
                           planetColor: scheme.primary,
                         ),
                       ),

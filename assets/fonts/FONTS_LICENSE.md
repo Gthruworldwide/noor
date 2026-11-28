@@ -1,0 +1,1 @@
+Tajawal and Amiri Quran are distributed under the SIL Open Font License 1.1 (source: github.com/google/fonts, ofl/tajawal and ofl/amiriquran). Keep this notice and add both fonts to the app's "Sources / About" screen. Verify the OFL.txt files in the upstream folders before publishing.

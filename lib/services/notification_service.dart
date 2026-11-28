@@ -20,7 +20,7 @@ class NotificationService {
     tzdata.initializeTimeZones();
     _safeSetLocalZone();
 
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings('@drawable/ic_stat_noor');
     const darwin = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: false,
@@ -87,6 +87,7 @@ class NotificationService {
             channelDescription: 'تنبيهات الأذان',
             importance: Importance.max,
             priority: Priority.high,
+            icon: 'ic_stat_noor',
           ),
           iOS: const DarwinNotificationDetails(),
         ),

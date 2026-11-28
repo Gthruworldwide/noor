@@ -14,6 +14,10 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # The dropped-in brand pack is a resource, not part of the app's Dart sources.
+    # Its theme file is copied into lib/core/theme/noor_theme.dart with the
+    # project's Material import.
+    - icon/**
 
 linter:
   # The lint rules applied to this project can be customized in the

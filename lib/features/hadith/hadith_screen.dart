@@ -107,7 +107,7 @@ class _HadithScreenState extends State<HadithScreen> {
               minTileHeight: 68,
               leading: Icon(
                 cached ? Icons.check_circle : Icons.download_outlined,
-                color: cached ? Colors.green : null,
+                color: cached ? Theme.of(context).colorScheme.primary : null,
               ),
               title: Text(b.arabicName, style: const TextStyle(fontSize: 18)),
               subtitle: downloading
@@ -265,7 +265,10 @@ class _HadithCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(
                   'الدرجة: ${hadith.grades.join(' | ')}',
-                  style: const TextStyle(fontSize: 13, color: Colors.teal),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
               ),
             const Divider(),
@@ -293,7 +296,9 @@ class _HadithCard extends StatelessWidget {
                   onPressed: onFavorite,
                   icon: Icon(
                     isFavorite ? Icons.favorite : Icons.favorite_border,
-                    color: isFavorite ? Colors.red : null,
+                    color: isFavorite
+                        ? Theme.of(context).colorScheme.error
+                        : null,
                   ),
                 ),
               ],

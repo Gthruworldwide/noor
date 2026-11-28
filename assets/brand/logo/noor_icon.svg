@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6D98A"/><stop offset=".5" stop-color="#D9A441"/><stop offset="1" stop-color="#B07B1F"/></linearGradient>
+  <radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#16346A"/><stop offset=".55" stop-color="#0B1B3A"/><stop offset="1" stop-color="#060F25"/></radialGradient>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+    <circle cx="512" cy="512" r="440" fill="none" stroke="url(#gold)" stroke-width="3" opacity=".55"/>
+    <line x1="952.0" y1="512.0" x2="930.0" y2="512.0" stroke="url(#gold)" stroke-width="4" opacity="0.7"/>
+    <line x1="950.3" y1="550.3" x2="938.4" y2="549.3" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="945.3" y1="588.4" x2="933.5" y2="586.3" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="937.0" y1="625.9" x2="925.4" y2="622.8" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="925.5" y1="662.5" x2="914.2" y2="658.4" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="910.8" y1="698.0" x2="899.9" y2="692.9" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="893.1" y1="732.0" x2="882.7" y2="726.0" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="872.4" y1="764.4" x2="862.6" y2="757.5" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="849.1" y1="794.8" x2="839.9" y2="787.1" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="823.1" y1="823.1" x2="807.6" y2="807.6" stroke="url(#gold)" stroke-width="4" opacity="0.7"/>
+    <line x1="794.8" y1="849.1" x2="787.1" y2="839.9" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="764.4" y1="872.4" x2="757.5" y2="862.6" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="732.0" y1="893.1" x2="726.0" y2="882.7" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="698.0" y1="910.8" x2="692.9" y2="899.9" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="662.5" y1="925.5" x2="658.4" y2="914.2" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="625.9" y1="937.0" x2="622.8" y2="925.4" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="588.4" y1="945.3" x2="586.3" y2="933.5" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="550.3" y1="950.3" x2="549.3" y2="938.4" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="512.0" y1="952.0" x2="512.0" y2="930.0" stroke="url(#gold)" stroke-width="4" opacity="0.7"/>
+    <line x1="473.7" y1="950.3" x2="474.7" y2="938.4" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="435.6" y1="945.3" x2="437.7" y2="933.5" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="398.1" y1="937.0" x2="401.2" y2="925.4" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="361.5" y1="925.5" x2="365.6" y2="914.2" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="326.0" y1="910.8" x2="331.1" y2="899.9" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="292.0" y1="893.1" x2="298.0" y2="882.7" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="259.6" y1="872.4" x2="266.5" y2="862.6" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="229.2" y1="849.1" x2="236.9" y2="839.9" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="200.9" y1="823.1" x2="216.4" y2="807.6" stroke="url(#gold)" stroke-width="4" opacity="0.7"/>
+    <line x1="174.9" y1="794.8" x2="184.1" y2="787.1" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="151.6" y1="764.4" x2="161.4" y2="757.5" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="130.9" y1="732.0" x2="141.3" y2="726.0" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="113.2" y1="698.0" x2="124.1" y2="692.9" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="98.5" y1="662.5" x2="109.8" y2="658.4" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="87.0" y1="625.9" x2="98.6" y2="622.8" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="78.7" y1="588.4" x2="90.5" y2="586.3" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="73.7" y1="550.3" x2="85.6" y2="549.3" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="72.0" y1="512.0" x2="94.0" y2="512.0" stroke="url(#gold)" stroke-width="4" opacity="0.7"/>
+    <line x1="73.7" y1="473.7" x2="85.6" y2="474.7" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="78.7" y1="435.6" x2="90.5" y2="437.7" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="87.0" y1="398.1" x2="98.6" y2="401.2" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="98.5" y1="361.5" x2="109.8" y2="365.6" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="113.2" y1="326.0" x2="124.1" y2="331.1" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="130.9" y1="292.0" x2="141.3" y2="298.0" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="151.6" y1="259.6" x2="161.4" y2="266.5" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="174.9" y1="229.2" x2="184.1" y2="236.9" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="200.9" y1="200.9" x2="216.4" y2="216.4" stroke="url(#gold)" stroke-width="4" opacity="0.7"/>
+    <line x1="229.2" y1="174.9" x2="236.9" y2="184.1" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="259.6" y1="151.6" x2="266.5" y2="161.4" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="292.0" y1="130.9" x2="298.0" y2="141.3" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="326.0" y1="113.2" x2="331.1" y2="124.1" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="361.5" y1="98.5" x2="365.6" y2="109.8" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="398.1" y1="87.0" x2="401.2" y2="98.6" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="435.6" y1="78.7" x2="437.7" y2="90.5" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="473.7" y1="73.7" x2="474.7" y2="85.6" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="512.0" y1="72.0" x2="512.0" y2="94.0" stroke="url(#gold)" stroke-width="4" opacity="0.7"/>
+    <line x1="550.3" y1="73.7" x2="549.3" y2="85.6" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="588.4" y1="78.7" x2="586.3" y2="90.5" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="625.9" y1="87.0" x2="622.8" y2="98.6" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="662.5" y1="98.5" x2="658.4" y2="109.8" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="698.0" y1="113.2" x2="692.9" y2="124.1" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="732.0" y1="130.9" x2="726.0" y2="141.3" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="764.4" y1="151.6" x2="757.5" y2="161.4" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="794.8" y1="174.9" x2="787.1" y2="184.1" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="823.1" y1="200.9" x2="807.6" y2="216.4" stroke="url(#gold)" stroke-width="4" opacity="0.7"/>
+    <line x1="849.1" y1="229.2" x2="839.9" y2="236.9" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="872.4" y1="259.6" x2="862.6" y2="266.5" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="893.1" y1="292.0" x2="882.7" y2="298.0" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="910.8" y1="326.0" x2="899.9" y2="331.1" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="925.5" y1="361.5" x2="914.2" y2="365.6" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="937.0" y1="398.1" x2="925.4" y2="401.2" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="945.3" y1="435.6" x2="933.5" y2="437.7" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+    <line x1="950.3" y1="473.7" x2="938.4" y2="474.7" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+
+  <g>
+    <polygon points="745.35,745.35 278.65,745.35 278.65,278.65 745.35,278.65" fill="#2A5CB0" fill-opacity="0.1" stroke="url(#gold)" stroke-width="14" stroke-linejoin="round"/>
+    <polygon points="842.00,512.00 512.00,842.00 182.00,512.00 512.00,182.00" fill="#2A5CB0" fill-opacity="0.1" stroke="url(#gold)" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M523.91,366.36 A150,150 0 1 0 614.44,592.70 A124,124 0 1 1 523.91,366.36 Z" fill="url(#gold)"/>
+    <path d="M592,436 Q592,478 634,478 Q592,478 592,520 Q592,478 550,478 Q592,478 592,436 Z" fill="url(#gold)"/>
+  </g>
+</svg>

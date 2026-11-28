@@ -42,6 +42,9 @@ server/cloudflare-worker/dist/
 /ios/GoogleService-Info.plist
 /android/app/google-services.json
 
+# Dropped-in brand source pack. The integrated assets live under assets/brand/.
+/icon/
+
 # Symbolication related
 app.*.symbols
 

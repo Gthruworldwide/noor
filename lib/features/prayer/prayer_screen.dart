@@ -8,7 +8,6 @@ import '../../core/constants.dart';
 import '../../core/di.dart';
 import '../../core/failures.dart';
 import '../../core/prefs.dart';
-import '../../core/theme.dart';
 import '../../services/prayer_service.dart';
 import '../../widgets/common.dart';
 
@@ -150,7 +149,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
                   kPrayerNamesAr[_nextKey] ?? '',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.seed,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -228,10 +227,10 @@ class _PrayerScreenState extends State<PrayerScreen> {
                 else
                   Transform.rotate(
                     angle: ((qibla - _heading!) * 3.1415926535 / 180),
-                    child: const Icon(
+                    child: Icon(
                       Icons.navigation,
                       size: 92,
-                      color: AppTheme.seed,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 const SizedBox(height: 12),

@@ -73,12 +73,15 @@ class _AskScreenState extends State<AskScreen> {
           style: TextStyle(fontSize: 16),
         ),
         if (!_hasEndpoint)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 10),
             child: Text(
               'ميزة السؤال غير مفعّلة بعد. افتح الإعدادات وضبط عنوان خدمة الذكاء الاصطناعي '
               '(Cloudflare Worker)، ثم جرّب مجددًا.',
-              style: TextStyle(fontSize: 13, color: Colors.orange),
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.secondary,
+              ),
             ),
           ),
         const SizedBox(height: 16),
@@ -86,7 +89,7 @@ class _AskScreenState extends State<AskScreen> {
           controller: _controller,
           maxLines: 5,
           textAlign: TextAlign.right,
-          inputFormatters: const [LengthLimitingTextInputFormatter(1500)],
+          inputFormatters: [LengthLimitingTextInputFormatter(1500)],
           decoration: const InputDecoration(
             hintText: 'مثال: عليّ دين وأنا مش قادر أدفع، إيه الحكم؟',
             alignLabelWithHint: true,
@@ -147,13 +150,16 @@ class _AskScreenState extends State<AskScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          const Card(
-            color: Color(0xFFFFF4D6),
+          Card(
+            color: Theme.of(context).colorScheme.secondaryContainer,
             child: Padding(
-              padding: EdgeInsets.all(14),
+              padding: const EdgeInsets.all(14),
               child: Text(
                 AppConstants.askDisclaimer,
-                style: TextStyle(fontSize: 14, color: Color(0xFF7A5B00)),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Theme.of(context).colorScheme.onSecondaryContainer,
+                ),
               ),
             ),
           ),

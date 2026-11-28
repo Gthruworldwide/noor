@@ -10,6 +10,8 @@ flutter build apk --release
 
 > الناتج: `build/app/outputs/flutter-apk/app-release.apk`. على macOS لـ iOS: `open ios/Runner.xcworkspace` ثم Archive، أو `flutter build ipa --release`.
 
+> هوية التطبيق مضمّنة محليًا؛ لإعادة توليد أيقونات المشغّل وشاشة البدء الأصليتين بعد تغيير أصول `assets/brand/`: `dart run flutter_launcher_icons` ثم `dart run flutter_native_splash:create`. تراخيص الخطوط في `assets/fonts/FONTS_LICENSE.md` وتظهر داخل شاشة «المصادر والتراخيص» في التطبيق.
+
 ---
 
 ## ما الذي يوفّره المشروع؟

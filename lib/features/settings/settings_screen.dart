@@ -6,6 +6,8 @@ import '../../discovery/presentation/daily_discovery_screen.dart';
 import '../../discovery/presentation/sectioned_discovery_screen.dart';
 import '../../identity/presentation/identity_card_screen.dart';
 import '../../core/di.dart';
+import 'about_screen.dart';
+import 'sources_screen.dart';
 import '../../core/prefs.dart';
 import '../../widgets/common.dart';
 
@@ -177,6 +179,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     identityRepository: identityRepository,
                     sectionService: discoverySectionService,
                   ),
+                ),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.info_outlined),
+              title: const Text('عن التطبيق'),
+              subtitle: const Text('شعار نور، الهوية، والتراخيص'),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('المصادر والتراخيص'),
+              subtitle: const Text('الخطوط وإسناد الميزات'),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const AppSourcesScreen(),
                 ),
               ),
             ),

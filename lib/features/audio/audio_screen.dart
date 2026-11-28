@@ -333,9 +333,9 @@ class _AudioScreenState extends State<AudioScreen> {
                       child: ListTile(
                         minTileHeight: 60,
                         leading: downloaded
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check_circle,
-                                color: Colors.green,
+                                color: Theme.of(context).colorScheme.primary,
                               )
                             : const Icon(Icons.cloud_outlined),
                         title: Text('سورة $n'),
@@ -422,7 +422,9 @@ class _AudioScreenState extends State<AudioScreen> {
                 },
                 icon: Icon(
                   _loop == LoopMode.one ? Icons.repeat_one : Icons.repeat,
-                  color: _loop == LoopMode.off ? Colors.grey : null,
+                  color: _loop == LoopMode.off
+                      ? Theme.of(context).colorScheme.outline
+                      : null,
                 ),
               ),
             ],

@@ -88,8 +88,10 @@ void main() {
       expect(find.text('الفلك وأسرار السماء'), findsOneWidget);
       expect(find.text('سماء اليوم'), findsOneWidget);
       expect(find.text('سماء الميلاد'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('التعليم الفلكي المصري'), 160);
       expect(find.text('التعليم الفلكي المصري'), findsOneWidget);
       expect(find.text('الفلك المصري القديم'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('اسأل الفلك بالأدوات'), -160);
       expect(find.text('اسأل الفلك بالأدوات'), findsOneWidget);
       expect(find.textContaining('لا تُستخدم للاستدلال'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('أحداث السنة'), 160);
@@ -137,6 +139,8 @@ void main() {
       expect(find.textContaining('الوقت: غير محدد'), findsOneWidget);
       expect(find.textContaining('لا تُستخدم للاستدلال'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('اعرض سماء هذا التاريخ'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('اعرض سماء هذا التاريخ'));
       await tester.pumpAndSettle();
       expect(find.textContaining('طور القمر:'), findsOneWidget);
@@ -152,6 +156,8 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(_app(BirthSkyScreen(repository: _repository())));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('اعرض سماء هذا التاريخ'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('اعرض سماء هذا التاريخ'));
       await tester.pumpAndSettle();
@@ -197,7 +203,10 @@ void main() {
 
       await tester.drag(find.byType(ListView), const Offset(0, -500));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'ذكّرني').first);
+      final remindButton = find.widgetWithText(FilledButton, 'ذكّرني').first;
+      await tester.ensureVisible(remindButton);
+      await tester.pumpAndSettle();
+      await tester.tap(remindButton);
       await tester.pumpAndSettle();
       expect(scheduler.reminded, isNotNull);
       expect(

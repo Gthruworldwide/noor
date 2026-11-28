@@ -141,12 +141,15 @@ class _AstronomyAskScreenState extends State<AstronomyAskScreen> {
             'جدول الحساب فقط. لا تكتب تاريخ ميلادك أو إحداثياتك.',
           ),
           if (!_hasEndpoint)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
                 'ميزة السؤال غير مفعّلة بعد. افتح الإعدادات وضبط عنوان خدمة '
                 'الذكاء الاصطناعي، ثم جرّب مجددًا.',
-                style: TextStyle(fontSize: 13, color: Colors.orange),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.secondary,
+                ),
               ),
             ),
           const SizedBox(height: 14),

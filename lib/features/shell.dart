@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/theme.dart';
 import 'ask/ask_screen.dart';
 import 'audio/audio_screen.dart';
 import 'hadith/hadith_screen.dart';
@@ -52,7 +51,10 @@ class _AppShellState extends State<AppShell> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.mosque_outlined, color: AppTheme.seed),
+            Icon(
+              Icons.mosque_outlined,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             const SizedBox(width: 8),
             Text(_query.trim().isEmpty ? 'نور' : 'البحث'),
           ],

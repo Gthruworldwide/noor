@@ -19,6 +19,7 @@ const NotificationDetails _kAstroNotificationDetails = NotificationDetails(
     channelDescription: 'تنبيهات أحداث الرصد الموثّقة',
     importance: Importance.defaultImportance,
     priority: Priority.defaultPriority,
+    icon: 'ic_stat_noor',
   ),
   iOS: DarwinNotificationDetails(),
 );
@@ -37,7 +38,7 @@ class AstronomyNotificationScheduler {
     if (_ready) return;
     tzdata.initializeTimeZones();
     _safeSetLocalZone();
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings('@drawable/ic_stat_noor');
     const darwin = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: false,
