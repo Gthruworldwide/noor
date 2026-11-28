@@ -1,20 +1,21 @@
 {
-  "version": 1,
+  "version": 2,
   "source": {
     "library": "astronomy-engine",
     "version": "2.1.19",
     "license": "MIT",
     "url": "https://github.com/cosinekitty/astronomy#readme",
     "registryUrl": "https://registry.npmjs.org/astronomy-engine/latest",
-    "generatedAtUtc": "2026-11-28T00:11:27.209Z",
+    "generatedAtUtc": "2026-11-28T01:34:20.776Z",
     "generator": "server/cloudflare-worker/scripts/generate-fixtures.ts",
     "command": "npm run generate:fixtures"
   },
   "tolerance": {
     "eclipticPositionDeg": 0.016666666666666666,
+    "angularSeparationDeg": 0.016666666666666666,
     "eventSeconds": 120
   },
-  "note": "One-time generation only. Positions use apparent geocentric vectors rotated to the true ecliptic of date, matching the Worker body_position tool. Moon phase and season instants compare UTC; rise/set is for Cairo at 0 m.",
+  "note": "One-time generation only. Positions use apparent geocentric vectors rotated to the true ecliptic of date, matching the Worker body_position tool. Separations use frame-invariant geocentric vectors. Moon phase and season instants compare UTC; rise/transit/set covers Sun and Moon at four named sites at 0 m inside one UTC date, with SearchHourAngle filtered to that date.",
   "positions": [
     {
       "body": "Sun",
@@ -59,6 +60,18 @@
       "eclipticLatitudeDeg": 1.003390804328623
     },
     {
+      "body": "Uranus",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 250.6200903584204,
+      "eclipticLatitudeDeg": 0.06387865021853702
+    },
+    {
+      "body": "Neptune",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 84.98206846583297,
+      "eclipticLatitudeDeg": -1.2969917331654393
+    },
+    {
       "body": "Sun",
       "utc": "1900-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 19.672077451203403,
@@ -99,6 +112,18 @@
       "utc": "1900-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 275.02007593342506,
       "eclipticLatitudeDeg": 1.0178878981617843
+    },
+    {
+      "body": "Uranus",
+      "utc": "1900-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 252.25333626305758,
+      "eclipticLatitudeDeg": 0.05357440052709758
+    },
+    {
+      "body": "Neptune",
+      "utc": "1900-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 84.5585230481572,
+      "eclipticLatitudeDeg": -1.229029230317018
     },
     {
       "body": "Sun",
@@ -143,6 +168,18 @@
       "eclipticLatitudeDeg": 0.9715853306279282
     },
     {
+      "body": "Uranus",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 249.05304982607333,
+      "eclipticLatitudeDeg": 0.03868365599173036
+    },
+    {
+      "body": "Neptune",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 87.50912037673965,
+      "eclipticLatitudeDeg": -1.1952842068028644
+    },
+    {
       "body": "Sun",
       "utc": "1900-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.2261148887771,
@@ -183,6 +220,18 @@
       "utc": "1900-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 269.5428452106387,
       "eclipticLatitudeDeg": 0.7457472191868066
+    },
+    {
+      "body": "Uranus",
+      "utc": "1900-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 249.62872976004752,
+      "eclipticLatitudeDeg": 0.021460193513638884
+    },
+    {
+      "body": "Neptune",
+      "utc": "1900-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 89.24745780996837,
+      "eclipticLatitudeDeg": -1.2335036295938309
     },
     {
       "body": "Sun",
@@ -227,6 +276,18 @@
       "eclipticLatitudeDeg": -2.4971733820670234
     },
     {
+      "body": "Uranus",
+      "utc": "1910-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 291.0200100784253,
+      "eclipticLatitudeDeg": -0.45054204714976154
+    },
+    {
+      "body": "Neptune",
+      "utc": "1910-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 107.92654266386546,
+      "eclipticLatitudeDeg": -0.714289870887752
+    },
+    {
       "body": "Sun",
       "utc": "1910-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 19.244721145092914,
@@ -267,6 +328,18 @@
       "utc": "1910-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 25.336633877709836,
       "eclipticLatitudeDeg": -2.2481244675461234
+    },
+    {
+      "body": "Uranus",
+      "utc": "1910-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 295.0499514575572,
+      "eclipticLatitudeDeg": -0.48191447701836027
+    },
+    {
+      "body": "Neptune",
+      "utc": "1910-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 106.5831858419368,
+      "eclipticLatitudeDeg": -0.6746428664244546
     },
     {
       "body": "Sun",
@@ -311,6 +384,18 @@
       "eclipticLatitudeDeg": -2.4070445096572204
     },
     {
+      "body": "Uranus",
+      "utc": "1910-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 293.51116105700356,
+      "eclipticLatitudeDeg": -0.5212862983269856
+    },
+    {
+      "body": "Neptune",
+      "utc": "1910-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 108.97298170819414,
+      "eclipticLatitudeDeg": -0.6378001577735599
+    },
+    {
       "body": "Sun",
       "utc": "1910-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 195.8091938302587,
@@ -351,6 +436,18 @@
       "utc": "1910-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 34.46283128856743,
       "eclipticLatitudeDeg": -2.7390456845392106
+    },
+    {
+      "body": "Uranus",
+      "utc": "1910-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 291.2973256222527,
+      "eclipticLatitudeDeg": -0.5082946059519848
+    },
+    {
+      "body": "Neptune",
+      "utc": "1910-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 111.50756791435009,
+      "eclipticLatitudeDeg": -0.6415304155968992
     },
     {
       "body": "Sun",
@@ -395,6 +492,18 @@
       "eclipticLatitudeDeg": 1.839495384657697
     },
     {
+      "body": "Uranus",
+      "utc": "1920-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 329.3663171138893,
+      "eclipticLatitudeDeg": -0.7275581706032213
+    },
+    {
+      "body": "Neptune",
+      "utc": "1920-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 130.74619233527073,
+      "eclipticLatitudeDeg": -0.0273181218531834
+    },
+    {
       "body": "Sun",
       "utc": "1920-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 19.82014233377659,
@@ -435,6 +544,18 @@
       "utc": "1920-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 155.43951638055688,
       "eclipticLatitudeDeg": 1.9708351460162181
+    },
+    {
+      "body": "Uranus",
+      "utc": "1920-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 334.23306864578797,
+      "eclipticLatitudeDeg": -0.7315696581648844
+    },
+    {
+      "body": "Neptune",
+      "utc": "1920-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 128.77398379069612,
+      "eclipticLatitudeDeg": -0.00964700500599613
     },
     {
       "body": "Sun",
@@ -479,6 +600,18 @@
       "eclipticLatitudeDeg": 1.7889908786453854
     },
     {
+      "body": "Uranus",
+      "utc": "1920-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 335.32909867312486,
+      "eclipticLatitudeDeg": -0.7864006310430111
+    },
+    {
+      "body": "Neptune",
+      "utc": "1920-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 130.36741803349574,
+      "eclipticLatitudeDeg": 0.007187421792563947
+    },
+    {
       "body": "Sun",
       "utc": "1920-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.38045217233596,
@@ -519,6 +652,18 @@
       "utc": "1920-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 168.93441100632873,
       "eclipticLatitudeDeg": 1.8221400440518012
+    },
+    {
+      "body": "Uranus",
+      "utc": "1920-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 332.17097831639177,
+      "eclipticLatitudeDeg": -0.7901107212963296
+    },
+    {
+      "body": "Neptune",
+      "utc": "1920-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 133.375966781533,
+      "eclipticLatitudeDeg": 0.024187417098856065
     },
     {
       "body": "Sun",
@@ -563,6 +708,18 @@
       "eclipticLatitudeDeg": 0.7694692052354734
     },
     {
+      "body": "Uranus",
+      "utc": "1930-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 7.695414919616493,
+      "eclipticLatitudeDeg": -0.6827569971470626
+    },
+    {
+      "body": "Neptune",
+      "utc": "1930-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 153.26031751638993,
+      "eclipticLatitudeDeg": 0.6523509176399626
+    },
+    {
       "body": "Sun",
       "utc": "1930-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 19.39688415035863,
@@ -603,6 +760,18 @@
       "utc": "1930-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 281.7727387688788,
       "eclipticLatitudeDeg": 0.74361297945822
+    },
+    {
+      "body": "Uranus",
+      "utc": "1930-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 11.800691206311638,
+      "eclipticLatitudeDeg": -0.6503008960306514
+    },
+    {
+      "body": "Neptune",
+      "utc": "1930-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 151.0727042147402,
+      "eclipticLatitudeDeg": 0.6674768110834105
     },
     {
       "body": "Sun",
@@ -647,6 +816,18 @@
       "eclipticLatitudeDeg": 0.6836002215954575
     },
     {
+      "body": "Uranus",
+      "utc": "1930-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 15.32115541556035,
+      "eclipticLatitudeDeg": -0.6781502162297268
+    },
+    {
+      "body": "Neptune",
+      "utc": "1930-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 151.67495326760678,
+      "eclipticLatitudeDeg": 0.6526652459977017
+    },
+    {
       "body": "Sun",
       "utc": "1930-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 195.96182506509854,
@@ -687,6 +868,18 @@
       "utc": "1930-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 275.98767655689096,
       "eclipticLatitudeDeg": 0.49135365523542135
+    },
+    {
+      "body": "Uranus",
+      "utc": "1930-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 13.277940342198256,
+      "eclipticLatitudeDeg": -0.7049645666147711
+    },
+    {
+      "body": "Neptune",
+      "utc": "1930-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 154.83153382931621,
+      "eclipticLatitudeDeg": 0.667278020383951
     },
     {
       "body": "Sun",
@@ -731,6 +924,18 @@
       "eclipticLatitudeDeg": -2.5089094677861548
     },
     {
+      "body": "Uranus",
+      "utc": "1940-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 48.103178720475604,
+      "eclipticLatitudeDeg": -0.31047370707480226
+    },
+    {
+      "body": "Neptune",
+      "utc": "1940-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 175.47386468020363,
+      "eclipticLatitudeDeg": 1.2207067894183297
+    },
+    {
       "body": "Sun",
       "utc": "1940-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 19.974990715783598,
@@ -771,6 +976,18 @@
       "utc": "1940-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 32.50214930949607,
       "eclipticLatitudeDeg": -2.2119131267419205
+    },
+    {
+      "body": "Uranus",
+      "utc": "1940-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 50.1509785430838,
+      "eclipticLatitudeDeg": -0.27749688608537004
+    },
+    {
+      "body": "Neptune",
+      "utc": "1940-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 173.45296846692278,
+      "eclipticLatitudeDeg": 1.2542670911896747
     },
     {
       "body": "Sun",
@@ -815,6 +1032,18 @@
       "eclipticLatitudeDeg": -2.317336519848584
     },
     {
+      "body": "Uranus",
+      "utc": "1940-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 55.0177802241719,
+      "eclipticLatitudeDeg": -0.26844988580711654
+    },
+    {
+      "body": "Neptune",
+      "utc": "1940-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 173.08077833452947,
+      "eclipticLatitudeDeg": 1.212742863213267
+    },
+    {
       "body": "Sun",
       "utc": "1940-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.53565541676355,
@@ -855,6 +1084,18 @@
       "utc": "1940-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 43.196028513860135,
       "eclipticLatitudeDeg": -2.6342430876314658
+    },
+    {
+      "body": "Uranus",
+      "utc": "1940-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 55.54466194599602,
+      "eclipticLatitudeDeg": -0.27452705539566435
+    },
+    {
+      "body": "Neptune",
+      "utc": "1940-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 176.04017737204586,
+      "eclipticLatitudeDeg": 1.2038951057957432
     },
     {
       "body": "Sun",
@@ -899,6 +1140,18 @@
       "eclipticLatitudeDeg": 2.040926623448765
     },
     {
+      "body": "Uranus",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 92.30718560248826,
+      "eclipticLatitudeDeg": 0.2746765740405243
+    },
+    {
+      "body": "Neptune",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 197.33279400396498,
+      "eclipticLatitudeDeg": 1.6016360593473207
+    },
+    {
       "body": "Sun",
       "utc": "1950-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 19.556717488137057,
@@ -939,6 +1192,18 @@
       "utc": "1950-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 163.62379973424527,
       "eclipticLatitudeDeg": 2.2032167781620338
+    },
+    {
+      "body": "Uranus",
+      "utc": "1950-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 91.36643588439904,
+      "eclipticLatitudeDeg": 0.27067889496752445
+    },
+    {
+      "body": "Neptune",
+      "utc": "1950-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 195.8903328846025,
+      "eclipticLatitudeDeg": 1.6611328788000306
     },
     {
       "body": "Sun",
@@ -983,6 +1248,18 @@
       "eclipticLatitudeDeg": 1.9801025456022177
     },
     {
+      "body": "Uranus",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 95.94495589491041,
+      "eclipticLatitudeDeg": 0.27419612686497963
+    },
+    {
+      "body": "Neptune",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 194.6239534668709,
+      "eclipticLatitudeDeg": 1.611928335510363
+    },
+    {
       "body": "Sun",
       "utc": "1950-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.11736987043986,
@@ -1023,6 +1300,18 @@
       "utc": "1950-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 175.62317226724045,
       "eclipticLatitudeDeg": 1.9629947834912655
+    },
+    {
+      "body": "Uranus",
+      "utc": "1950-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 99.47383519728469,
+      "eclipticLatitudeDeg": 0.3048276351461122
+    },
+    {
+      "body": "Neptune",
+      "utc": "1950-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 197.05436473009186,
+      "eclipticLatitudeDeg": 1.568497104070449
     },
     {
       "body": "Sun",
@@ -1067,6 +1356,18 @@
       "eclipticLatitudeDeg": 0.5334792639461463
     },
     {
+      "body": "Uranus",
+      "utc": "1960-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 140.2475261009446,
+      "eclipticLatitudeDeg": 0.7340864237281746
+    },
+    {
+      "body": "Neptune",
+      "utc": "1960-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 218.86393026257807,
+      "eclipticLatitudeDeg": 1.7499499399704743
+    },
+    {
       "body": "Sun",
       "utc": "1960-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.12961969615106,
@@ -1107,6 +1408,18 @@
       "utc": "1960-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 288.1742376280007,
       "eclipticLatitudeDeg": 0.4723988476024226
+    },
+    {
+      "body": "Uranus",
+      "utc": "1960-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 137.02194632432085,
+      "eclipticLatitudeDeg": 0.725568331972604
+    },
+    {
+      "body": "Neptune",
+      "utc": "1960-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 218.25375026136004,
+      "eclipticLatitudeDeg": 1.8273141344680977
     },
     {
       "body": "Sun",
@@ -1151,6 +1464,18 @@
       "eclipticLatitudeDeg": 0.39017034176504634
     },
     {
+      "body": "Uranus",
+      "utc": "1960-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 139.30321883647446,
+      "eclipticLatitudeDeg": 0.6811141927152616
+    },
+    {
+      "body": "Neptune",
+      "utc": "1960-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 216.38024296704197,
+      "eclipticLatitudeDeg": 1.7911128679851995
+    },
+    {
       "body": "Sun",
       "utc": "1960-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.68162876707248,
@@ -1191,6 +1516,18 @@
       "utc": "1960-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 282.2924408816955,
       "eclipticLatitudeDeg": 0.2301885671052792
+    },
+    {
+      "body": "Uranus",
+      "utc": "1960-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 144.5959604263544,
+      "eclipticLatitudeDeg": 0.6961045239934532
+    },
+    {
+      "body": "Neptune",
+      "utc": "1960-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 218.050758840681,
+      "eclipticLatitudeDeg": 1.7191548937757157
     },
     {
       "body": "Sun",
@@ -1235,6 +1572,18 @@
       "eclipticLatitudeDeg": -2.4784244080498055
     },
     {
+      "body": "Uranus",
+      "utc": "1970-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 188.7861862204413,
+      "eclipticLatitudeDeg": 0.724736771706556
+    },
+    {
+      "body": "Neptune",
+      "utc": "1970-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 240.14106633889259,
+      "eclipticLatitudeDeg": 1.6574398697699215
+    },
+    {
       "body": "Sun",
       "utc": "1970-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 19.71179119433634,
@@ -1275,6 +1624,18 @@
       "utc": "1970-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 39.21157597706176,
       "eclipticLatitudeDeg": -2.147655421829316
+    },
+    {
+      "body": "Uranus",
+      "utc": "1970-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 186.1943726965431,
+      "eclipticLatitudeDeg": 0.7507741815763141
+    },
+    {
+      "body": "Neptune",
+      "utc": "1970-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 240.51300492147675,
+      "eclipticLatitudeDeg": 1.7308024548626593
     },
     {
       "body": "Sun",
@@ -1319,6 +1680,18 @@
       "eclipticLatitudeDeg": -2.1970901420930646
     },
     {
+      "body": "Uranus",
+      "utc": "1970-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 184.98948940148395,
+      "eclipticLatitudeDeg": 0.6973552374645309
+    },
+    {
+      "body": "Neptune",
+      "utc": "1970-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 238.36562625011487,
+      "eclipticLatitudeDeg": 1.72058074477408
+    },
+    {
       "body": "Sun",
       "utc": "1970-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.2747157980365,
@@ -1359,6 +1732,18 @@
       "utc": "1970-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 51.54631287396334,
       "eclipticLatitudeDeg": -2.4891046990635086
+    },
+    {
+      "body": "Uranus",
+      "utc": "1970-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 189.63935849303272,
+      "eclipticLatitudeDeg": 0.6621135447019508
+    },
+    {
+      "body": "Neptune",
+      "utc": "1970-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 239.07112589035705,
+      "eclipticLatitudeDeg": 1.637628394156353
     },
     {
       "body": "Sun",
@@ -1403,6 +1788,18 @@
       "eclipticLatitudeDeg": 2.204983761016587
     },
     {
+      "body": "Uranus",
+      "utc": "1980-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 234.45371146450935,
+      "eclipticLatitudeDeg": 0.2825958648915314
+    },
+    {
+      "body": "Neptune",
+      "utc": "1980-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 261.23711765671715,
+      "eclipticLatitudeDeg": 1.3417544216093173
+    },
+    {
       "body": "Sun",
       "utc": "1980-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.274208378595336,
@@ -1443,6 +1840,18 @@
       "utc": "1980-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 171.6539556787512,
       "eclipticLatitudeDeg": 2.4046758115162725
+    },
+    {
+      "body": "Uranus",
+      "utc": "1980-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 234.87527019219465,
+      "eclipticLatitudeDeg": 0.2897589298028038
+    },
+    {
+      "body": "Neptune",
+      "utc": "1980-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 262.60004650954284,
+      "eclipticLatitudeDeg": 1.3916474168878568
     },
     {
       "body": "Sun",
@@ -1487,6 +1896,18 @@
       "eclipticLatitudeDeg": 2.149628148551922
     },
     {
+      "body": "Uranus",
+      "utc": "1980-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 231.67411634699792,
+      "eclipticLatitudeDeg": 0.2711653639140965
+    },
+    {
+      "body": "Neptune",
+      "utc": "1980-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 260.5798343202163,
+      "eclipticLatitudeDeg": 1.40120129977236
+    },
+    {
       "body": "Sun",
       "utc": "1980-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.84006128045863,
@@ -1527,6 +1948,18 @@
       "utc": "1980-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 182.28711446805255,
       "eclipticLatitudeDeg": 2.0840564689300507
+    },
+    {
+      "body": "Uranus",
+      "utc": "1980-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 233.55748540930384,
+      "eclipticLatitudeDeg": 0.23824498578977685
+    },
+    {
+      "body": "Neptune",
+      "utc": "1980-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 260.3096409531821,
+      "eclipticLatitudeDeg": 1.329452301773109
     },
     {
       "body": "Sun",
@@ -1571,6 +2004,18 @@
       "eclipticLatitudeDeg": 0.2842717426532309
     },
     {
+      "body": "Uranus",
+      "utc": "1990-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 276.2906167691056,
+      "eclipticLatitudeDeg": -0.27294143806920457
+    },
+    {
+      "body": "Neptune",
+      "utc": "1990-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 282.3592793956117,
+      "eclipticLatitudeDeg": 0.8469326864140482
+    },
+    {
       "body": "Sun",
       "utc": "1990-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 19.86551928495129,
@@ -1611,6 +2056,18 @@
       "utc": "1990-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 294.83152488856535,
       "eclipticLatitudeDeg": 0.19352618375522823
+    },
+    {
+      "body": "Uranus",
+      "utc": "1990-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 279.58140914053115,
+      "eclipticLatitudeDeg": -0.30260742258975554
+    },
+    {
+      "body": "Neptune",
+      "utc": "1990-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 284.56247745594106,
+      "eclipticLatitudeDeg": 0.8629436048995102
     },
     {
       "body": "Sun",
@@ -1655,6 +2112,18 @@
       "eclipticLatitudeDeg": 0.08286975793237096
     },
     {
+      "body": "Uranus",
+      "utc": "1990-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 277.18078160453035,
+      "eclipticLatitudeDeg": -0.32951120555659563
+    },
+    {
+      "body": "Neptune",
+      "utc": "1990-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 283.06832540716556,
+      "eclipticLatitudeDeg": 0.8746466956583975
+    },
+    {
       "body": "Sun",
       "utc": "1990-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.4304916034556,
@@ -1695,6 +2164,18 @@
       "utc": "1990-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 288.9368700592827,
       "eclipticLatitudeDeg": -0.04739914044331911
+    },
+    {
+      "body": "Uranus",
+      "utc": "1990-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 275.8701115654338,
+      "eclipticLatitudeDeg": -0.32299035180052854
+    },
+    {
+      "body": "Neptune",
+      "utc": "1990-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 281.8701806123415,
+      "eclipticLatitudeDeg": 0.8287851380494925
     },
     {
       "body": "Sun",
@@ -1739,6 +2220,18 @@
       "eclipticLatitudeDeg": -2.403616834459418
     },
     {
+      "body": "Uranus",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 315.24876262277263,
+      "eclipticLatitudeDeg": -0.6578437460626003
+    },
+    {
+      "body": "Neptune",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 303.504585096913,
+      "eclipticLatitudeDeg": 0.23528043636979631
+    },
+    {
       "body": "Sun",
       "utc": "2000-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.4291395422786,
@@ -1779,6 +2272,18 @@
       "utc": "2000-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 46.5580917272556,
       "eclipticLatitudeDeg": -2.041928734892065
+    },
+    {
+      "body": "Uranus",
+      "utc": "2000-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 319.998221126753,
+      "eclipticLatitudeDeg": -0.6765810749040645
+    },
+    {
+      "body": "Neptune",
+      "utc": "2000-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 306.3542636326075,
+      "eclipticLatitudeDeg": 0.2241354125124498
     },
     {
       "body": "Sun",
@@ -1823,6 +2328,18 @@
       "eclipticLatitudeDeg": -2.037226855415425
     },
     {
+      "body": "Uranus",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 320.03918012598433,
+      "eclipticLatitudeDeg": -0.7303602030097923
+    },
+    {
+      "body": "Neptune",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 305.6586368686081,
+      "eclipticLatitudeDeg": 0.2164160889673944
+    },
+    {
       "body": "Sun",
       "utc": "2000-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.9898967991424,
@@ -1863,6 +2380,18 @@
       "utc": "2000-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 60.314008694128184,
       "eclipticLatitudeDeg": -2.2879745768650133
+    },
+    {
+      "body": "Uranus",
+      "utc": "2000-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 317.0065696658673,
+      "eclipticLatitudeDeg": -0.7230040054475091
+    },
+    {
+      "body": "Neptune",
+      "utc": "2000-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 303.8018440004971,
+      "eclipticLatitudeDeg": 0.19458571203138614
     },
     {
       "body": "Sun",
@@ -1907,6 +2436,18 @@
       "eclipticLatitudeDeg": 2.3257904656625117
     },
     {
+      "body": "Uranus",
+      "utc": "2010-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 353.3477315596358,
+      "eclipticLatitudeDeg": -0.7399944269048845
+    },
+    {
+      "body": "Neptune",
+      "utc": "2010-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 324.8645601025106,
+      "eclipticLatitudeDeg": -0.416079665716461
+    },
+    {
       "body": "Sun",
       "utc": "2010-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.020346551300115,
@@ -1947,6 +2488,18 @@
       "utc": "2010-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 179.83870072780581,
       "eclipticLatitudeDeg": 2.5588870546725606
+    },
+    {
+      "body": "Uranus",
+      "utc": "2010-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 357.9021383606614,
+      "eclipticLatitudeDeg": -0.7193580689014769
+    },
+    {
+      "body": "Neptune",
+      "utc": "2010-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 327.9999661792274,
+      "eclipticLatitudeDeg": -0.4344687173413167
     },
     {
       "body": "Sun",
@@ -1991,6 +2544,18 @@
       "eclipticLatitudeDeg": 2.2846693764021047
     },
     {
+      "body": "Uranus",
+      "utc": "2010-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 0.5840998028559032,
+      "eclipticLatitudeDeg": -0.7616088766786219
+    },
+    {
+      "body": "Neptune",
+      "utc": "2010-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 328.3155576666166,
+      "eclipticLatitudeDeg": -0.4717880212202067
+    },
+    {
       "body": "Sun",
       "utc": "2010-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.58673889039616,
@@ -2031,6 +2596,18 @@
       "utc": "2010-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 188.84802453043892,
       "eclipticLatitudeDeg": 2.1655359174362485
+    },
+    {
+      "body": "Uranus",
+      "utc": "2010-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 357.8900214415193,
+      "eclipticLatitudeDeg": -0.7832055792429967
+    },
+    {
+      "body": "Neptune",
+      "utc": "2010-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 326.1363955912631,
+      "eclipticLatitudeDeg": -0.48652515244243344
     },
     {
       "body": "Sun",
@@ -2075,6 +2652,18 @@
       "eclipticLatitudeDeg": 0.039240658167938
     },
     {
+      "body": "Uranus",
+      "utc": "2020-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 32.65122414181095,
+      "eclipticLatitudeDeg": -0.4891550881818323
+    },
+    {
+      "body": "Neptune",
+      "utc": "2020-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 346.46210033206853,
+      "eclipticLatitudeDeg": -1.0206768833369184
+    },
+    {
       "body": "Sun",
       "utc": "2020-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.58528026000345,
@@ -2115,6 +2704,18 @@
       "utc": "2020-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 301.1756251599399,
       "eclipticLatitudeDeg": -0.07573098546544496
+    },
+    {
+      "body": "Uranus",
+      "utc": "2020-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 35.659245253620334,
+      "eclipticLatitudeDeg": -0.4503140599762096
+    },
+    {
+      "body": "Neptune",
+      "utc": "2020-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 349.5851598279733,
+      "eclipticLatitudeDeg": -1.022748723416741
     },
     {
       "body": "Sun",
@@ -2159,6 +2760,18 @@
       "eclipticLatitudeDeg": -0.21845608010748357
     },
     {
+      "body": "Uranus",
+      "utc": "2020-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 40.152132379924645,
+      "eclipticLatitudeDeg": -0.45323772207764546
+    },
+    {
+      "body": "Neptune",
+      "utc": "2020-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 350.88856243441904,
+      "eclipticLatitudeDeg": -1.0828468544228325
+    },
+    {
       "body": "Sun",
       "utc": "2020-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 197.1430215259704,
@@ -2199,6 +2812,18 @@
       "utc": "2020-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 295.4336808226978,
       "eclipticLatitudeDeg": -0.32393172590653824
+    },
+    {
+      "body": "Uranus",
+      "utc": "2020-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 39.54745661037791,
+      "eclipticLatitudeDeg": -0.4725121485624085
+    },
+    {
+      "body": "Neptune",
+      "utc": "2020-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 348.81339596058865,
+      "eclipticLatitudeDeg": -1.1120323463461632
     },
     {
       "body": "Sun",
@@ -2243,6 +2868,18 @@
       "eclipticLatitudeDeg": -2.2838880177725
     },
     {
+      "body": "Uranus",
+      "utc": "2030-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 75.24093793877823,
+      "eclipticLatitudeDeg": 0.04176354301409109
+    },
+    {
+      "body": "Neptune",
+      "utc": "2030-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 8.469608623339559,
+      "eclipticLatitudeDeg": -1.4912296673181993
+    },
+    {
       "body": "Sun",
       "utc": "2030-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.178889231976328,
@@ -2283,6 +2920,18 @@
       "utc": "2030-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 53.4414505304832,
       "eclipticLatitudeDeg": -1.9098889391983007
+    },
+    {
+      "body": "Uranus",
+      "utc": "2030-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 75.49141300514529,
+      "eclipticLatitudeDeg": 0.052784384309998204
+    },
+    {
+      "body": "Neptune",
+      "utc": "2030-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 11.16625144920813,
+      "eclipticLatitudeDeg": -1.4603652562950462
     },
     {
       "body": "Sun",
@@ -2327,6 +2976,18 @@
       "eclipticLatitudeDeg": -1.8535903980175725
     },
     {
+      "body": "Uranus",
+      "utc": "2030-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 80.41413469933396,
+      "eclipticLatitudeDeg": 0.06570307081068201
+    },
+    {
+      "body": "Neptune",
+      "utc": "2030-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 13.372697925592071,
+      "eclipticLatitudeDeg": -1.5222879881362037
+    },
+    {
       "body": "Sun",
       "utc": "2030-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.7373707707441,
@@ -2367,6 +3028,18 @@
       "utc": "2030-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 68.61599549637312,
       "eclipticLatitudeDeg": -2.0560687153460533
+    },
+    {
+      "body": "Uranus",
+      "utc": "2030-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 82.83507329845388,
+      "eclipticLatitudeDeg": 0.08530878055098415
+    },
+    {
+      "body": "Neptune",
+      "utc": "2030-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 11.828006828575191,
+      "eclipticLatitudeDeg": -1.578903679593227
     },
     {
       "body": "Sun",
@@ -2411,6 +3084,18 @@
       "eclipticLatitudeDeg": 2.4105675028684392
     },
     {
+      "body": "Uranus",
+      "utc": "2040-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 121.88469455176272,
+      "eclipticLatitudeDeg": 0.6000968244622641
+    },
+    {
+      "body": "Neptune",
+      "utc": "2040-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 30.80799284374251,
+      "eclipticLatitudeDeg": -1.7531964311067585
+    },
+    {
       "body": "Sun",
       "utc": "2040-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.73502687139565,
@@ -2451,6 +3136,18 @@
       "utc": "2040-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 187.73228853275015,
       "eclipticLatitudeDeg": 2.676991542705536
+    },
+    {
+      "body": "Uranus",
+      "utc": "2040-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 119.3069556575347,
+      "eclipticLatitudeDeg": 0.5849358076112339
+    },
+    {
+      "body": "Neptune",
+      "utc": "2040-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 32.80775882885821,
+      "eclipticLatitudeDeg": -1.6879915436402844
     },
     {
       "body": "Sun",
@@ -2495,6 +3192,18 @@
       "eclipticLatitudeDeg": 2.393242582355332
     },
     {
+      "body": "Uranus",
+      "utc": "2040-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 122.7240060095873,
+      "eclipticLatitudeDeg": 0.5597603761258086
+    },
+    {
+      "body": "Neptune",
+      "utc": "2040-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 35.6384874592739,
+      "eclipticLatitudeDeg": -1.729230925964276
+    },
+    {
       "body": "Sun",
       "utc": "2040-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 197.30131691490465,
@@ -2535,6 +3244,18 @@
       "utc": "2040-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 195.33463927035362,
       "eclipticLatitudeDeg": 2.2267657859470673
+    },
+    {
+      "body": "Uranus",
+      "utc": "2040-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 127.55861953788819,
+      "eclipticLatitudeDeg": 0.5890405673852114
+    },
+    {
+      "body": "Neptune",
+      "utc": "2040-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 34.92123512010948,
+      "eclipticLatitudeDeg": -1.8061549843578502
     },
     {
       "body": "Sun",
@@ -2579,6 +3300,18 @@
       "eclipticLatitudeDeg": -0.21520046607896826
     },
     {
+      "body": "Uranus",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 170.6435511622657,
+      "eclipticLatitudeDeg": 0.7924144084820788
+    },
+    {
+      "body": "Neptune",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 53.46753869770706,
+      "eclipticLatitudeDeg": -1.7552425682620123
+    },
+    {
       "body": "Sun",
       "utc": "2050-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.32474937078281,
@@ -2619,6 +3352,18 @@
       "utc": "2050-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 307.73060891442634,
       "eclipticLatitudeDeg": -0.3457383618506414
+    },
+    {
+      "body": "Uranus",
+      "utc": "2050-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 167.41596543999566,
+      "eclipticLatitudeDeg": 0.8070908665490885
+    },
+    {
+      "body": "Neptune",
+      "utc": "2050-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 54.50472104742655,
+      "eclipticLatitudeDeg": -1.6725940725442265
     },
     {
       "body": "Sun",
@@ -2663,6 +3408,18 @@
       "eclipticLatitudeDeg": -0.5247192246378247
     },
     {
+      "body": "Uranus",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 167.5461264044426,
+      "eclipticLatitudeDeg": 0.7479209230966503
+    },
+    {
+      "body": "Neptune",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 57.649956795855495,
+      "eclipticLatitudeDeg": -1.6786102353450463
+    },
+    {
       "body": "Sun",
       "utc": "2050-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.89223656683544,
@@ -2703,6 +3460,18 @@
       "utc": "2050-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 302.2805373619944,
       "eclipticLatitudeDeg": -0.6127013213200149
+    },
+    {
+      "body": "Uranus",
+      "utc": "2050-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 172.7639160044292,
+      "eclipticLatitudeDeg": 0.7299615549729217
+    },
+    {
+      "body": "Neptune",
+      "utc": "2050-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 57.97817434827215,
+      "eclipticLatitudeDeg": -1.7551317729242755
     },
     {
       "body": "Sun",
@@ -2747,6 +3516,18 @@
       "eclipticLatitudeDeg": -2.115784772614418
     },
     {
+      "body": "Uranus",
+      "utc": "2060-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 217.77396887998873,
+      "eclipticLatitudeDeg": 0.48580196245216917
+    },
+    {
+      "body": "Neptune",
+      "utc": "2060-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 76.3416534445266,
+      "eclipticLatitudeDeg": -1.4894053731355072
+    },
+    {
       "body": "Sun",
       "utc": "2060-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.889925693553845,
@@ -2787,6 +3568,18 @@
       "utc": "2060-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 60.99915495404991,
       "eclipticLatitudeDeg": -1.735739738771026
+    },
+    {
+      "body": "Uranus",
+      "utc": "2060-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 216.8898615558166,
+      "eclipticLatitudeDeg": 0.507815391045891
+    },
+    {
+      "body": "Neptune",
+      "utc": "2060-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 76.33925133916581,
+      "eclipticLatitudeDeg": -1.4119938687964537
     },
     {
       "body": "Sun",
@@ -2831,6 +3624,18 @@
       "eclipticLatitudeDeg": -1.634983493856906
     },
     {
+      "body": "Uranus",
+      "utc": "2060-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 214.1486906627772,
+      "eclipticLatitudeDeg": 0.4769482018277993
+    },
+    {
+      "body": "Neptune",
+      "utc": "2060-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 79.42812979124103,
+      "eclipticLatitudeDeg": -1.3871146769691076
+    },
+    {
       "body": "Sun",
       "utc": "2060-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 197.4582514594333,
@@ -2871,6 +3676,18 @@
       "utc": "2060-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 77.3248188587064,
       "eclipticLatitudeDeg": -1.7793977917252655
+    },
+    {
+      "body": "Uranus",
+      "utc": "2060-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 217.28220422696447,
+      "eclipticLatitudeDeg": 0.4347714348103237
+    },
+    {
+      "body": "Neptune",
+      "utc": "2060-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 80.76225891603256,
+      "eclipticLatitudeDeg": -1.4402120080702696
     },
     {
       "body": "Sun",
@@ -2915,6 +3732,18 @@
       "eclipticLatitudeDeg": 2.4530670278537885
     },
     {
+      "body": "Uranus",
+      "utc": "2070-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 261.1320328748135,
+      "eclipticLatitudeDeg": -0.06772801989388466
+    },
+    {
+      "body": "Neptune",
+      "utc": "2070-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 99.29378413072256,
+      "eclipticLatitudeDeg": -0.9920820575152917
+    },
+    {
       "body": "Sun",
       "utc": "2070-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.482578166482167,
@@ -2955,6 +3784,18 @@
       "utc": "2070-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 195.81291870305137,
       "eclipticLatitudeDeg": 2.741965052575308
+    },
+    {
+      "body": "Uranus",
+      "utc": "2070-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 263.45136278867267,
+      "eclipticLatitudeDeg": -0.08735474733500996
+    },
+    {
+      "body": "Neptune",
+      "utc": "2070-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 98.31022226570596,
+      "eclipticLatitudeDeg": -0.9398432786000029
     },
     {
       "body": "Sun",
@@ -2999,6 +3840,18 @@
       "eclipticLatitudeDeg": 2.463915680853996
     },
     {
+      "body": "Uranus",
+      "utc": "2070-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 260.440820591809,
+      "eclipticLatitudeDeg": -0.10468158672067447
+    },
+    {
+      "body": "Neptune",
+      "utc": "2070-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 100.97725182400733,
+      "eclipticLatitudeDeg": -0.9011354578248125
+    },
+    {
       "body": "Sun",
       "utc": "2070-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 197.0475743192365,
@@ -3039,6 +3892,18 @@
       "utc": "2070-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 201.7720137304829,
       "eclipticLatitudeDeg": 2.2490731372476738
+    },
+    {
+      "body": "Uranus",
+      "utc": "2070-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 260.2650765134009,
+      "eclipticLatitudeDeg": -0.11185841983461083
+    },
+    {
+      "body": "Neptune",
+      "utc": "2070-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 103.20751780474325,
+      "eclipticLatitudeDeg": -0.9193780936242989
     },
     {
       "body": "Sun",
@@ -3083,6 +3948,18 @@
       "eclipticLatitudeDeg": -0.45993082053461143
     },
     {
+      "body": "Uranus",
+      "utc": "2080-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 300.9951256016099,
+      "eclipticLatitudeDeg": -0.5427715467496352
+    },
+    {
+      "body": "Neptune",
+      "utc": "2080-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 122.18772895354546,
+      "eclipticLatitudeDeg": -0.3449873808297658
+    },
+    {
       "body": "Sun",
       "utc": "2080-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 21.049919880094066,
@@ -3123,6 +4000,18 @@
       "utc": "2080-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 314.04320580331034,
       "eclipticLatitudeDeg": -0.6002701622214682
+    },
+    {
+      "body": "Uranus",
+      "utc": "2080-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 305.38930313796976,
+      "eclipticLatitudeDeg": -0.5718483571193677
+    },
+    {
+      "body": "Neptune",
+      "utc": "2080-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 120.43573367779537,
+      "eclipticLatitudeDeg": -0.3193172834559334
     },
     {
       "body": "Sun",
@@ -3167,6 +4056,18 @@
       "eclipticLatitudeDeg": -0.813850702994548
     },
     {
+      "body": "Uranus",
+      "utc": "2080-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 304.3896202212269,
+      "eclipticLatitudeDeg": -0.6179932935486944
+    },
+    {
+      "body": "Neptune",
+      "utc": "2080-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 122.40563767182952,
+      "eclipticLatitudeDeg": -0.29121092461912196
+    },
+    {
       "body": "Sun",
       "utc": "2080-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 197.60965753940786,
@@ -3207,6 +4108,18 @@
       "utc": "2080-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 309.0022500697102,
       "eclipticLatitudeDeg": -0.8910925703518904
+    },
+    {
+      "body": "Uranus",
+      "utc": "2080-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 301.8044056821042,
+      "eclipticLatitudeDeg": -0.6044831641810703
+    },
+    {
+      "body": "Neptune",
+      "utc": "2080-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 125.24172102166297,
+      "eclipticLatitudeDeg": -0.28125283113920074
     },
     {
       "body": "Sun",
@@ -3251,6 +4164,18 @@
       "eclipticLatitudeDeg": -1.9057973337527474
     },
     {
+      "body": "Uranus",
+      "utc": "2090-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 339.21889436678225,
+      "eclipticLatitudeDeg": -0.7481445592615956
+    },
+    {
+      "body": "Neptune",
+      "utc": "2090-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 144.84641472322244,
+      "eclipticLatitudeDeg": 0.34570100577748253
+    },
+    {
       "body": "Sun",
       "utc": "2090-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.634338837616326,
@@ -3291,6 +4216,18 @@
       "utc": "2090-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 68.02866506187978,
       "eclipticLatitudeDeg": -1.5391890388535916
+    },
+    {
+      "body": "Uranus",
+      "utc": "2090-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 344.0081588187018,
+      "eclipticLatitudeDeg": -0.7427114179825812
+    },
+    {
+      "body": "Neptune",
+      "utc": "2090-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 142.70533951735473,
+      "eclipticLatitudeDeg": 0.3591113721079565
     },
     {
       "body": "Sun",
@@ -3335,6 +4272,18 @@
       "eclipticLatitudeDeg": -1.4013711704619525
     },
     {
+      "body": "Uranus",
+      "utc": "2090-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 345.7329303860588,
+      "eclipticLatitudeDeg": -0.7948033122748668
+    },
+    {
+      "body": "Neptune",
+      "utc": "2090-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 143.7368372136448,
+      "eclipticLatitudeDeg": 0.3591803549006065
+    },
+    {
       "body": "Sun",
       "utc": "2090-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 197.1967441023539,
@@ -3375,6 +4324,18 @@
       "utc": "2090-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 85.41937785083098,
       "eclipticLatitudeDeg": -1.4868284628574044
+    },
+    {
+      "body": "Uranus",
+      "utc": "2090-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 342.66068206383136,
+      "eclipticLatitudeDeg": -0.8059680505300741
+    },
+    {
+      "body": "Neptune",
+      "utc": "2090-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 146.87294520125008,
+      "eclipticLatitudeDeg": 0.37758470122913323
     },
     {
       "body": "Sun",
@@ -3419,6 +4380,18 @@
       "eclipticLatitudeDeg": 2.464528856436547
     },
     {
+      "body": "Uranus",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 17.81803949594932,
+      "eclipticLatitudeDeg": -0.6243502069728306
+    },
+    {
+      "body": "Neptune",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 167.20827827658508,
+      "eclipticLatitudeDeg": 0.9706046835189218
+    },
+    {
       "body": "Sun",
       "utc": "2100-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 20.22172657097873,
@@ -3459,6 +4432,18 @@
       "utc": "2100-04-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 203.56277560473563,
       "eclipticLatitudeDeg": 2.7714143132050326
+    },
+    {
+      "body": "Uranus",
+      "utc": "2100-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 21.54254962212792,
+      "eclipticLatitudeDeg": -0.5873311813312255
+    },
+    {
+      "body": "Neptune",
+      "utc": "2100-04-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 165.08216868138828,
+      "eclipticLatitudeDeg": 0.9942489734535965
     },
     {
       "body": "Sun",
@@ -3503,6 +4488,18 @@
       "eclipticLatitudeDeg": 2.509562330636995
     },
     {
+      "body": "Uranus",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 25.496731726730058,
+      "eclipticLatitudeDeg": -0.6053489508615425
+    },
+    {
+      "body": "Neptune",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 165.09189179113187,
+      "eclipticLatitudeDeg": 0.9637826057919608
+    },
+    {
       "body": "Sun",
       "utc": "2100-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 196.7882809198202,
@@ -3543,6 +4540,380 @@
       "utc": "2100-10-10T00:00:00.000Z",
       "eclipticLongitudeDeg": 207.9788263858155,
       "eclipticLatitudeDeg": 2.2522789751115955
+    },
+    {
+      "body": "Uranus",
+      "utc": "2100-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 23.964436381720592,
+      "eclipticLatitudeDeg": -0.631755512727799
+    },
+    {
+      "body": "Neptune",
+      "utc": "2100-10-10T00:00:00.000Z",
+      "eclipticLongitudeDeg": 168.16809028608745,
+      "eclipticLatitudeDeg": 0.9667866049816614
+    }
+  ],
+  "separations": [
+    {
+      "first": "Sun",
+      "second": "Moon",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "separationDeg": 112.18223408949983
+    },
+    {
+      "first": "Sun",
+      "second": "Mercury",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "separationDeg": 18.027123670281103
+    },
+    {
+      "first": "Sun",
+      "second": "Venus",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "separationDeg": 28.266916206937314
+    },
+    {
+      "first": "Sun",
+      "second": "Mars",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "separationDeg": 1.7847364799193446
+    },
+    {
+      "first": "Moon",
+      "second": "Mars",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "separationDeg": 110.7447718996105
+    },
+    {
+      "first": "Venus",
+      "second": "Jupiter",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "separationDeg": 74.7355820213015
+    },
+    {
+      "first": "Sun",
+      "second": "Moon",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "separationDeg": 147.34738567851252
+    },
+    {
+      "first": "Sun",
+      "second": "Mercury",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "separationDeg": 25.213709045439007
+    },
+    {
+      "first": "Sun",
+      "second": "Venus",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "separationDeg": 5.176127778526804
+    },
+    {
+      "first": "Sun",
+      "second": "Mars",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "separationDeg": 38.37392030837172
+    },
+    {
+      "first": "Moon",
+      "second": "Mars",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "separationDeg": 174.2720162916876
+    },
+    {
+      "first": "Venus",
+      "second": "Jupiter",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "separationDeg": 136.62934352742803
+    },
+    {
+      "first": "Sun",
+      "second": "Moon",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "separationDeg": 108.67191696056757
+    },
+    {
+      "first": "Sun",
+      "second": "Mercury",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "separationDeg": 14.813959561930481
+    },
+    {
+      "first": "Sun",
+      "second": "Venus",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "separationDeg": 29.661512027148515
+    },
+    {
+      "first": "Sun",
+      "second": "Mars",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "separationDeg": 103.87130525830705
+    },
+    {
+      "first": "Moon",
+      "second": "Mars",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "separationDeg": 5.094407794058089
+    },
+    {
+      "first": "Venus",
+      "second": "Jupiter",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "separationDeg": 10.657264807281297
+    },
+    {
+      "first": "Sun",
+      "second": "Moon",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "separationDeg": 58.635061679958056
+    },
+    {
+      "first": "Sun",
+      "second": "Mercury",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "separationDeg": 1.9412761522244608
+    },
+    {
+      "first": "Sun",
+      "second": "Venus",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "separationDeg": 32.38920500491886
+    },
+    {
+      "first": "Sun",
+      "second": "Mars",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "separationDeg": 85.21698390898281
+    },
+    {
+      "first": "Moon",
+      "second": "Mars",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "separationDeg": 143.6362072723525
+    },
+    {
+      "first": "Venus",
+      "second": "Jupiter",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "separationDeg": 97.60211501541252
+    },
+    {
+      "first": "Sun",
+      "second": "Moon",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "separationDeg": 35.871147485367025
+    },
+    {
+      "first": "Sun",
+      "second": "Mercury",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "separationDeg": 4.0758465028296476
+    },
+    {
+      "first": "Sun",
+      "second": "Venus",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "separationDeg": 37.193285450709645
+    },
+    {
+      "first": "Sun",
+      "second": "Mars",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "separationDeg": 45.52900832092747
+    },
+    {
+      "first": "Moon",
+      "second": "Mars",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "separationDeg": 9.737912581641352
+    },
+    {
+      "first": "Venus",
+      "second": "Jupiter",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "separationDeg": 133.85553239584473
+    },
+    {
+      "first": "Sun",
+      "second": "Moon",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "separationDeg": 107.23396774255761
+    },
+    {
+      "first": "Sun",
+      "second": "Mercury",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "separationDeg": 7.283969767909935
+    },
+    {
+      "first": "Sun",
+      "second": "Venus",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "separationDeg": 7.926414311876936
+    },
+    {
+      "first": "Sun",
+      "second": "Mars",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "separationDeg": 2.613460072861904
+    },
+    {
+      "first": "Moon",
+      "second": "Mars",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "separationDeg": 109.57700518674184
+    },
+    {
+      "first": "Venus",
+      "second": "Jupiter",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "separationDeg": 53.96417714470031
+    },
+    {
+      "first": "Sun",
+      "second": "Moon",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "separationDeg": 158.31270819615585
+    },
+    {
+      "first": "Sun",
+      "second": "Mercury",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "separationDeg": 22.035525512964263
+    },
+    {
+      "first": "Sun",
+      "second": "Venus",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "separationDeg": 2.8039469386564315
+    },
+    {
+      "first": "Sun",
+      "second": "Mars",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "separationDeg": 56.491568478409796
+    },
+    {
+      "first": "Moon",
+      "second": "Mars",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "separationDeg": 102.36244813103221
+    },
+    {
+      "first": "Venus",
+      "second": "Jupiter",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "separationDeg": 171.99131689058913
+    },
+    {
+      "first": "Sun",
+      "second": "Moon",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "separationDeg": 108.45351053432869
+    },
+    {
+      "first": "Sun",
+      "second": "Mercury",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "separationDeg": 20.34887923641744
+    },
+    {
+      "first": "Sun",
+      "second": "Venus",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "separationDeg": 43.518489779450015
+    },
+    {
+      "first": "Sun",
+      "second": "Mars",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "separationDeg": 141.14463462025458
+    },
+    {
+      "first": "Moon",
+      "second": "Mars",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "separationDeg": 34.172000615399845
+    },
+    {
+      "first": "Venus",
+      "second": "Jupiter",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "separationDeg": 22.280336632977946
+    },
+    {
+      "first": "Sun",
+      "second": "Moon",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "separationDeg": 8.098003520339486
+    },
+    {
+      "first": "Sun",
+      "second": "Mercury",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "separationDeg": 13.056750194083003
+    },
+    {
+      "first": "Sun",
+      "second": "Venus",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "separationDeg": 41.090982259995315
+    },
+    {
+      "first": "Sun",
+      "second": "Mars",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "separationDeg": 103.60749365965856
+    },
+    {
+      "first": "Moon",
+      "second": "Mars",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "separationDeg": 110.2834801698207
+    },
+    {
+      "first": "Venus",
+      "second": "Jupiter",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "separationDeg": 128.80231381421348
+    },
+    {
+      "first": "Sun",
+      "second": "Moon",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "separationDeg": 30.641937930456503
+    },
+    {
+      "first": "Sun",
+      "second": "Mercury",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "separationDeg": 20.566640813985497
+    },
+    {
+      "first": "Sun",
+      "second": "Venus",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "separationDeg": 45.16505337498145
+    },
+    {
+      "first": "Sun",
+      "second": "Mars",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "separationDeg": 30.68452229748626
+    },
+    {
+      "first": "Moon",
+      "second": "Mars",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "separationDeg": 0.6234596880616328
+    },
+    {
+      "first": "Venus",
+      "second": "Jupiter",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "separationDeg": 131.76407673199293
     }
   ],
   "events": [
@@ -3790,6 +5161,7 @@
   "riseSets": [
     {
       "body": "Sun",
+      "location": "Cairo",
       "utc": "1900-01-10T00:00:00.000Z",
       "latitudeDeg": 30.0444,
       "longitudeEastDeg": 31.2357,
@@ -3798,7 +5170,18 @@
       "setUtc": "1900-01-10T15:13:05.222Z"
     },
     {
+      "body": "Moon",
+      "location": "Cairo",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "latitudeDeg": 30.0444,
+      "longitudeEastDeg": 31.2357,
+      "riseUtc": "1900-01-10T10:46:32.618Z",
+      "transitUtc": "1900-01-10T17:48:56.079Z",
+      "setUtc": null
+    },
+    {
       "body": "Sun",
+      "location": "Cairo",
       "utc": "1900-07-10T00:00:00.000Z",
       "latitudeDeg": 30.0444,
       "longitudeEastDeg": 31.2357,
@@ -3807,7 +5190,18 @@
       "setUtc": "1900-07-10T16:59:08.501Z"
     },
     {
+      "body": "Moon",
+      "location": "Cairo",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "latitudeDeg": 30.0444,
+      "longitudeEastDeg": 31.2357,
+      "riseUtc": "1900-07-10T15:07:45.865Z",
+      "transitUtc": "1900-07-10T20:24:37.337Z",
+      "setUtc": "1900-07-10T00:44:56.714Z"
+    },
+    {
       "body": "Sun",
+      "location": "Cairo",
       "utc": "1950-01-10T00:00:00.000Z",
       "latitudeDeg": 30.0444,
       "longitudeEastDeg": 31.2357,
@@ -3816,7 +5210,18 @@
       "setUtc": "1950-01-10T15:12:49.927Z"
     },
     {
+      "body": "Moon",
+      "location": "Cairo",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "latitudeDeg": 30.0444,
+      "longitudeEastDeg": 31.2357,
+      "riseUtc": "1950-01-10T21:36:41.458Z",
+      "transitUtc": "1950-01-10T02:47:52.519Z",
+      "setUtc": "1950-01-10T08:54:32.468Z"
+    },
+    {
       "body": "Sun",
+      "location": "Cairo",
       "utc": "1950-07-10T00:00:00.000Z",
       "latitudeDeg": 30.0444,
       "longitudeEastDeg": 31.2357,
@@ -3825,7 +5230,18 @@
       "setUtc": "1950-07-10T16:59:16.162Z"
     },
     {
+      "body": "Moon",
+      "location": "Cairo",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "latitudeDeg": 30.0444,
+      "longitudeEastDeg": 31.2357,
+      "riseUtc": "1950-07-10T23:29:39.469Z",
+      "transitUtc": "1950-07-10T05:56:50.659Z",
+      "setUtc": "1950-07-10T13:06:31.812Z"
+    },
+    {
       "body": "Sun",
+      "location": "Cairo",
       "utc": "2000-01-10T00:00:00.000Z",
       "latitudeDeg": 30.0444,
       "longitudeEastDeg": 31.2357,
@@ -3834,7 +5250,18 @@
       "setUtc": "2000-01-10T15:12:38.459Z"
     },
     {
+      "body": "Moon",
+      "location": "Cairo",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "latitudeDeg": 30.0444,
+      "longitudeEastDeg": 31.2357,
+      "riseUtc": "2000-01-10T07:18:34.019Z",
+      "transitUtc": "2000-01-10T12:55:21.459Z",
+      "setUtc": "2000-01-10T18:36:18.148Z"
+    },
+    {
       "body": "Sun",
+      "location": "Cairo",
       "utc": "2000-07-10T00:00:00.000Z",
       "latitudeDeg": 30.0444,
       "longitudeEastDeg": 31.2357,
@@ -3843,7 +5270,18 @@
       "setUtc": "2000-07-10T16:59:08.859Z"
     },
     {
+      "body": "Moon",
+      "location": "Cairo",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "latitudeDeg": 30.0444,
+      "longitudeEastDeg": 31.2357,
+      "riseUtc": "2000-07-10T11:47:49.234Z",
+      "transitUtc": "2000-07-10T17:33:16.995Z",
+      "setUtc": "2000-07-10T23:14:05.920Z"
+    },
+    {
       "body": "Sun",
+      "location": "Cairo",
       "utc": "2050-01-10T00:00:00.000Z",
       "latitudeDeg": 30.0444,
       "longitudeEastDeg": 31.2357,
@@ -3852,7 +5290,18 @@
       "setUtc": "2050-01-10T15:13:13.993Z"
     },
     {
+      "body": "Moon",
+      "location": "Cairo",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "latitudeDeg": 30.0444,
+      "longitudeEastDeg": 31.2357,
+      "riseUtc": "2050-01-10T17:32:21.551Z",
+      "transitUtc": null,
+      "setUtc": "2050-01-10T06:03:05.978Z"
+    },
+    {
       "body": "Sun",
+      "location": "Cairo",
       "utc": "2050-07-10T00:00:00.000Z",
       "latitudeDeg": 30.0444,
       "longitudeEastDeg": 31.2357,
@@ -3861,7 +5310,18 @@
       "setUtc": "2050-07-10T16:59:14.805Z"
     },
     {
+      "body": "Moon",
+      "location": "Cairo",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "latitudeDeg": 30.0444,
+      "longitudeEastDeg": 31.2357,
+      "riseUtc": "2050-07-10T21:01:10.499Z",
+      "transitUtc": "2050-07-10T02:40:00.902Z",
+      "setUtc": "2050-07-10T09:04:39.869Z"
+    },
+    {
       "body": "Sun",
+      "location": "Cairo",
       "utc": "2100-01-10T00:00:00.000Z",
       "latitudeDeg": 30.0444,
       "longitudeEastDeg": 31.2357,
@@ -3870,13 +5330,634 @@
       "setUtc": "2100-01-10T15:13:01.991Z"
     },
     {
+      "body": "Moon",
+      "location": "Cairo",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "latitudeDeg": 30.0444,
+      "longitudeEastDeg": 31.2357,
+      "riseUtc": "2100-01-10T04:56:18.859Z",
+      "transitUtc": "2100-01-10T09:58:39.166Z",
+      "setUtc": "2100-01-10T15:04:06.582Z"
+    },
+    {
       "body": "Sun",
+      "location": "Cairo",
       "utc": "2100-07-10T00:00:00.000Z",
       "latitudeDeg": 30.0444,
       "longitudeEastDeg": 31.2357,
       "riseUtc": "2100-07-10T03:01:41.690Z",
       "transitUtc": "2100-07-10T10:00:38.698Z",
       "setUtc": "2100-07-10T16:59:23.015Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Cairo",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "latitudeDeg": 30.0444,
+      "longitudeEastDeg": 31.2357,
+      "riseUtc": "2100-07-10T05:43:37.277Z",
+      "transitUtc": "2100-07-10T12:33:56.846Z",
+      "setUtc": "2100-07-10T19:15:52.213Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Alexandria",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "1900-01-10T05:00:16.186Z",
+      "transitUtc": "1900-01-10T10:07:57.471Z",
+      "setUtc": "1900-01-10T15:15:49.588Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Alexandria",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "1900-01-10T10:49:36.987Z",
+      "transitUtc": "1900-01-10T17:54:23.857Z",
+      "setUtc": "1900-01-10T00:02:13.948Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Alexandria",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "1900-07-10T03:03:24.691Z",
+      "transitUtc": "1900-07-10T10:05:21.992Z",
+      "setUtc": "1900-07-10T17:07:06.290Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Alexandria",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "1900-07-10T15:15:57.780Z",
+      "transitUtc": "1900-07-10T20:30:05.899Z",
+      "setUtc": "1900-07-10T00:47:40.604Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Alexandria",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "1950-01-10T05:00:07.154Z",
+      "transitUtc": "1950-01-10T10:07:45.268Z",
+      "setUtc": "1950-01-10T15:15:34.136Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Alexandria",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "1950-01-10T21:42:48.902Z",
+      "transitUtc": "1950-01-10T02:53:18.867Z",
+      "setUtc": "1950-01-10T08:59:42.479Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Alexandria",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "1950-07-10T03:03:29.588Z",
+      "transitUtc": "1950-07-10T10:05:28.281Z",
+      "setUtc": "1950-07-10T17:07:14.019Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Alexandria",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "1950-07-10T23:32:03.181Z",
+      "transitUtc": "1950-07-10T06:02:16.796Z",
+      "setUtc": "1950-07-10T13:14:50.830Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Alexandria",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2000-01-10T04:59:59.092Z",
+      "transitUtc": "2000-01-10T10:07:35.497Z",
+      "setUtc": "2000-01-10T15:15:22.581Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Alexandria",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2000-01-10T07:25:35.952Z",
+      "transitUtc": "2000-01-10T13:00:47.763Z",
+      "setUtc": "2000-01-10T18:40:19.947Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Alexandria",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2000-07-10T03:04:06.112Z",
+      "transitUtc": "2000-07-10T10:05:42.628Z",
+      "setUtc": "2000-07-10T17:07:05.632Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Alexandria",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2000-07-10T11:54:30.218Z",
+      "transitUtc": "2000-07-10T17:38:42.959Z",
+      "setUtc": "2000-07-10T23:18:04.732Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Alexandria",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2050-01-10T04:59:49.646Z",
+      "transitUtc": "2050-01-10T10:07:48.884Z",
+      "setUtc": "2050-01-10T15:15:59.233Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Alexandria",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2050-01-10T17:36:39.983Z",
+      "transitUtc": null,
+      "setUtc": "2050-01-10T06:09:50.420Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Alexandria",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2050-07-10T03:04:10.939Z",
+      "transitUtc": "2050-07-10T10:05:48.001Z",
+      "setUtc": "2050-07-10T17:07:11.607Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Alexandria",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2050-07-10T21:05:44.646Z",
+      "transitUtc": "2050-07-10T02:45:28.303Z",
+      "setUtc": "2050-07-10T09:10:45.182Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Alexandria",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2100-01-10T04:59:43.574Z",
+      "transitUtc": "2100-01-10T10:07:39.803Z",
+      "setUtc": "2100-01-10T15:15:47.082Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Alexandria",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2100-01-10T05:05:13.469Z",
+      "transitUtc": "2100-01-10T10:04:07.670Z",
+      "setUtc": "2100-01-10T15:06:17.480Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Alexandria",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2100-07-10T03:04:16.319Z",
+      "transitUtc": "2100-07-10T10:05:54.809Z",
+      "setUtc": "2100-07-10T17:07:19.886Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Alexandria",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "latitudeDeg": 31.2001,
+      "longitudeEastDeg": 29.9187,
+      "riseUtc": "2100-07-10T05:47:16.299Z",
+      "transitUtc": "2100-07-10T12:39:23.592Z",
+      "setUtc": "2100-07-10T19:22:40.634Z"
+    },
+    {
+      "body": "Sun",
+      "location": "London",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "1900-01-10T08:03:00.202Z",
+      "transitUtc": "1900-01-10T12:07:40.344Z",
+      "setUtc": "1900-01-10T16:12:40.533Z"
+    },
+    {
+      "body": "Moon",
+      "location": "London",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "1900-01-10T11:54:01.502Z",
+      "transitUtc": "1900-01-10T19:58:30.666Z",
+      "setUtc": "1900-01-10T03:02:47.847Z"
+    },
+    {
+      "body": "Sun",
+      "location": "London",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "1900-07-10T03:54:05.780Z",
+      "transitUtc": "1900-07-10T12:05:03.548Z",
+      "setUtc": "1900-07-10T20:15:25.434Z"
+    },
+    {
+      "body": "Moon",
+      "location": "London",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "1900-07-10T18:28:42.524Z",
+      "transitUtc": "1900-07-10T22:34:30.538Z",
+      "setUtc": "1900-07-10T01:42:48.994Z"
+    },
+    {
+      "body": "Sun",
+      "location": "London",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "1950-01-10T08:02:55.433Z",
+      "transitUtc": "1950-01-10T12:07:28.150Z",
+      "setUtc": "1950-01-10T16:12:20.767Z"
+    },
+    {
+      "body": "Moon",
+      "location": "London",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": null,
+      "transitUtc": "1950-01-10T04:56:53.280Z",
+      "setUtc": "1950-01-10T10:55:17.661Z"
+    },
+    {
+      "body": "Sun",
+      "location": "London",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "1950-07-10T03:54:08.845Z",
+      "transitUtc": "1950-07-10T12:05:09.853Z",
+      "setUtc": "1950-07-10T20:15:35.102Z"
+    },
+    {
+      "body": "Moon",
+      "location": "London",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": null,
+      "transitUtc": "1950-07-10T08:05:46.764Z",
+      "setUtc": "1950-07-10T16:33:10.295Z"
+    },
+    {
+      "body": "Sun",
+      "location": "London",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2000-01-10T08:02:49.726Z",
+      "transitUtc": "2000-01-10T12:07:18.391Z",
+      "setUtc": "2000-01-10T16:12:06.818Z"
+    },
+    {
+      "body": "Moon",
+      "location": "London",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2000-01-10T10:06:47.212Z",
+      "transitUtc": "2000-01-10T15:04:20.725Z",
+      "setUtc": "2000-01-10T20:10:23.584Z"
+    },
+    {
+      "body": "Sun",
+      "location": "London",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2000-07-10T03:55:15.542Z",
+      "transitUtc": "2000-07-10T12:05:24.158Z",
+      "setUtc": "2000-07-10T20:14:55.594Z"
+    },
+    {
+      "body": "Moon",
+      "location": "London",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2000-07-10T14:29:23.201Z",
+      "transitUtc": "2000-07-10T19:42:08.453Z",
+      "setUtc": "2000-07-10T00:23:14.960Z"
+    },
+    {
+      "body": "Sun",
+      "location": "London",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2050-01-10T08:02:09.750Z",
+      "transitUtc": "2050-01-10T12:07:31.723Z",
+      "setUtc": "2050-01-10T16:13:14.268Z"
+    },
+    {
+      "body": "Moon",
+      "location": "London",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2050-01-10T19:13:44.845Z",
+      "transitUtc": "2050-01-10T01:32:33.570Z",
+      "setUtc": "2050-01-10T08:43:42.695Z"
+    },
+    {
+      "body": "Sun",
+      "location": "London",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2050-07-10T03:55:19.636Z",
+      "transitUtc": "2050-07-10T12:05:29.536Z",
+      "setUtc": "2050-07-10T20:15:02.400Z"
+    },
+    {
+      "body": "Moon",
+      "location": "London",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2050-07-10T22:47:35.770Z",
+      "transitUtc": "2050-07-10T04:49:26.278Z",
+      "setUtc": "2050-07-10T11:31:04.135Z"
+    },
+    {
+      "body": "Sun",
+      "location": "London",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2100-01-10T08:02:07.771Z",
+      "transitUtc": "2100-01-10T12:07:22.664Z",
+      "setUtc": "2100-01-10T16:12:58.015Z"
+    },
+    {
+      "body": "Moon",
+      "location": "London",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2100-01-10T08:37:49.896Z",
+      "transitUtc": "2100-01-10T12:08:29.889Z",
+      "setUtc": "2100-01-10T15:45:30.487Z"
+    },
+    {
+      "body": "Sun",
+      "location": "London",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2100-07-10T03:55:23.111Z",
+      "transitUtc": "2100-07-10T12:05:36.353Z",
+      "setUtc": "2100-07-10T20:15:12.679Z"
+    },
+    {
+      "body": "Moon",
+      "location": "London",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "latitudeDeg": 51.4779,
+      "longitudeEastDeg": -0.0015,
+      "riseUtc": "2100-07-10T07:08:08.151Z",
+      "transitUtc": "2100-07-10T14:43:06.329Z",
+      "setUtc": "2100-07-10T21:57:23.957Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Sydney",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "1900-01-10T18:55:40.694Z",
+      "transitUtc": "1900-01-10T02:02:39.413Z",
+      "setUtc": "1900-01-10T09:10:14.641Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Sydney",
+      "utc": "1900-01-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "1900-01-10T04:14:07.103Z",
+      "transitUtc": "1900-01-10T09:31:19.830Z",
+      "setUtc": "1900-01-10T14:44:33.562Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Sydney",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "1900-07-10T20:59:29.157Z",
+      "transitUtc": "1900-07-10T02:00:09.290Z",
+      "setUtc": "1900-07-10T07:00:44.005Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Sydney",
+      "utc": "1900-07-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "1900-07-10T04:46:19.356Z",
+      "transitUtc": "1900-07-10T12:05:50.709Z",
+      "setUtc": "1900-07-10T19:24:48.110Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Sydney",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "1950-01-10T18:55:24.732Z",
+      "transitUtc": "1950-01-10T02:02:27.176Z",
+      "setUtc": "1950-01-10T09:10:06.147Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Sydney",
+      "utc": "1950-01-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "1950-01-10T13:00:04.512Z",
+      "transitUtc": "1950-01-10T19:19:20.737Z",
+      "setUtc": "1950-01-10T00:42:05.024Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Sydney",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "1950-07-10T20:59:37.053Z",
+      "transitUtc": "1950-07-10T02:00:15.516Z",
+      "setUtc": "1950-07-10T07:00:48.802Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Sydney",
+      "utc": "1950-07-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "1950-07-10T17:27:15.191Z",
+      "transitUtc": "1950-07-10T22:28:11.031Z",
+      "setUtc": "1950-07-10T02:49:47.452Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Sydney",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2000-01-10T18:55:12.896Z",
+      "transitUtc": "2000-01-10T02:02:17.356Z",
+      "setUtc": "2000-01-10T09:09:58.405Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Sydney",
+      "utc": "2000-01-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2000-01-10T22:42:11.701Z",
+      "transitUtc": "2000-01-10T04:39:53.815Z",
+      "setUtc": "2000-01-10T11:29:11.749Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Sydney",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2000-07-10T20:59:26.536Z",
+      "transitUtc": "2000-07-10T02:00:30.029Z",
+      "setUtc": "2000-07-10T07:01:27.248Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Sydney",
+      "utc": "2000-07-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2000-07-10T02:42:53.340Z",
+      "transitUtc": "2000-07-10T09:18:24.273Z",
+      "setUtc": "2000-07-10T16:00:30.119Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Sydney",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2050-01-10T18:55:53.156Z",
+      "transitUtc": "2050-01-10T02:02:30.964Z",
+      "setUtc": "2050-01-10T09:09:45.179Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Sydney",
+      "utc": "2050-01-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2050-01-10T10:14:06.452Z",
+      "transitUtc": "2050-01-10T15:52:50.302Z",
+      "setUtc": "2050-01-10T21:36:39.367Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Sydney",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2050-07-10T20:59:32.578Z",
+      "transitUtc": "2050-07-10T02:00:35.390Z",
+      "setUtc": "2050-07-10T07:01:32.029Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Sydney",
+      "utc": "2050-07-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2050-07-10T13:19:13.737Z",
+      "transitUtc": "2050-07-10T19:14:27.693Z",
+      "setUtc": "2050-07-10T00:25:27.994Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Sydney",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2100-01-10T18:55:40.553Z",
+      "transitUtc": "2100-01-10T02:02:21.792Z",
+      "setUtc": "2100-01-10T09:09:39.640Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Sydney",
+      "utc": "2100-01-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2100-01-10T19:05:20.387Z",
+      "transitUtc": "2100-01-10T01:39:40.250Z",
+      "setUtc": "2100-01-10T09:14:48.630Z"
+    },
+    {
+      "body": "Sun",
+      "location": "Sydney",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2100-07-10T20:59:41.020Z",
+      "transitUtc": "2100-07-10T02:00:42.156Z",
+      "setUtc": "2100-07-10T07:01:37.287Z"
+    },
+    {
+      "body": "Moon",
+      "location": "Sydney",
+      "utc": "2100-07-10T00:00:00.000Z",
+      "latitudeDeg": -33.8688,
+      "longitudeEastDeg": 151.2093,
+      "riseUtc": "2100-07-10T23:27:13.849Z",
+      "transitUtc": "2100-07-10T04:17:44.264Z",
+      "setUtc": "2100-07-10T09:47:04.427Z"
     }
   ]
 }

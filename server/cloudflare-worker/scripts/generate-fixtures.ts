@@ -1,16 +1,18 @@
 /**
- * Dev-only fixture generator for the Dart astronomy engine.
+ * Dev-only fixture generator for the Dart astronomy facade.
  *
  * Run from server/cloudflare-worker: `npm run generate:fixtures`.
  * The output is a one-time, checked-in snapshot; Flutter tests read it from
  * `test/fixtures/` and never call the network. Generation time is metadata
- * only and does not make the data non-deterministic.
+ * only and does not make the data non-deterministic. Tolerances live in the
+ * fixture and in docs/ASTRONOMY.md; they are never widened to hide a failure.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  AngleBetween,
   Body,
   Ecliptic,
   GeoVector,
@@ -23,7 +25,7 @@ import {
 
 import { iso } from '../src/astro/validate';
 
-const VERSION = 1;
+const VERSION = 2;
 const PACKAGE_VERSION = '2.1.19';
 const OUTPUT = resolve(
   fileURLToPath(new URL('../../../test/fixtures/astronomy_engine_1900_2100.json', import.meta.url)),
@@ -37,8 +39,29 @@ const BODIES = [
   'Mars',
   'Jupiter',
   'Saturn',
+  'Uranus',
+  'Neptune',
 ] as const;
 type BodyName = (typeof BODIES)[number];
+
+const LOCATIONS = [
+  { name: 'Cairo', latitudeDeg: 30.0444, longitudeEastDeg: 31.2357 },
+  { name: 'Alexandria', latitudeDeg: 31.2001, longitudeEastDeg: 29.9187 },
+  { name: 'London', latitudeDeg: 51.4779, longitudeEastDeg: -0.0015 },
+  { name: 'Sydney', latitudeDeg: -33.8688, longitudeEastDeg: 151.2093 },
+] as const;
+
+const PAIRS: ReadonlyArray<readonly [BodyName, BodyName]> = [
+  ['Sun', 'Moon'],
+  ['Sun', 'Mercury'],
+  ['Sun', 'Venus'],
+  ['Sun', 'Mars'],
+  ['Moon', 'Mars'],
+  ['Venus', 'Jupiter'],
+];
+
+const SAMPLE_YEARS = [1900, 1950, 2000, 2050, 2100] as const;
+const SAMPLE_MONTHS = [1, 7] as const;
 
 /** Apparent geocentric ecliptic longitude/latitude of date, as in the Worker tool. */
 const eclipticOfDate = (body: BodyName, date: Date) => {
@@ -71,13 +94,37 @@ for (let year = 1900; year <= 2100; year += 10) {
   }
 }
 
+/** Frame-invariant 3D angles; the facade compares them via apparent RA/Dec. */
+const separations: Array<{
+  first: BodyName;
+  second: BodyName;
+  utc: string;
+  separationDeg: number;
+}> = [];
+for (const year of SAMPLE_YEARS) {
+  for (const month of SAMPLE_MONTHS) {
+    const date = utcAt(year, month, 10);
+    for (const [first, second] of PAIRS) {
+      separations.push({
+        first,
+        second,
+        utc: iso(date),
+        separationDeg: AngleBetween(
+          GeoVector(first as Body, date, true),
+          GeoVector(second as Body, date, true),
+        ),
+      });
+    }
+  }
+}
+
 const events: Array<{
   year: number;
   kind: 'season' | 'moonPhase';
   name: string;
   utc: string;
 }> = [];
-for (const year of [1900, 1950, 2000, 2050, 2100]) {
+for (const year of SAMPLE_YEARS) {
   const seasons = Seasons(year);
   const seasonNames = {
     marchEquinox: seasons.mar_equinox,
@@ -101,31 +148,48 @@ for (const year of [1900, 1950, 2000, 2050, 2100]) {
   }
 }
 
-const cairo = new Observer(30.0444, 31.2357, 0);
 const riseSets: Array<{
-  body: 'Sun';
+  body: 'Sun' | 'Moon';
+  location: string;
   utc: string;
   latitudeDeg: number;
   longitudeEastDeg: number;
   riseUtc: string | null;
-  transitUtc: string;
+  transitUtc: string | null;
   setUtc: string | null;
 }> = [];
-for (const year of [1900, 1950, 2000, 2050, 2100]) {
-  for (const month of [1, 7]) {
-    const date = utcAt(year, month, 10);
-    const rise = SearchRiseSet(Body.Sun, cairo, 1, date, 1);
-    const transit = SearchHourAngle(Body.Sun, cairo, 0, date, 1);
-    const set = SearchRiseSet(Body.Sun, cairo, -1, date, 1);
-    riseSets.push({
-      body: 'Sun',
-      utc: iso(date),
-      latitudeDeg: cairo.latitude,
-      longitudeEastDeg: cairo.longitude,
-      riseUtc: rise ? iso(rise.date) : null,
-      transitUtc: iso(transit.time.date),
-      setUtc: set ? iso(set.date) : null,
-    });
+for (const location of LOCATIONS) {
+  const observer = new Observer(location.latitudeDeg, location.longitudeEastDeg, 0);
+  for (const year of SAMPLE_YEARS) {
+    for (const month of SAMPLE_MONTHS) {
+      const date = utcAt(year, month, 10);
+      for (const body of ['Sun', 'Moon'] as const) {
+        const bodyId = body === 'Sun' ? Body.Sun : Body.Moon;
+        const rise = SearchRiseSet(bodyId, observer, 1, date, 1);
+        // SearchHourAngle has no limitDays argument: its fifth parameter is
+        // the search direction. Filter to the requested UTC date so transit
+        // uses the same day window as rise/set and as the Dart facade.
+        const transitCandidate = SearchHourAngle(bodyId, observer, 0, date, 1);
+        const nextDay = new Date(date.getTime() + 86400000);
+        const transit =
+          transitCandidate !== null &&
+          transitCandidate.time.date >= date &&
+          transitCandidate.time.date < nextDay
+            ? transitCandidate.time.date
+            : null;
+        const set = SearchRiseSet(bodyId, observer, -1, date, 1);
+        riseSets.push({
+          body,
+          location: location.name,
+          utc: iso(date),
+          latitudeDeg: location.latitudeDeg,
+          longitudeEastDeg: location.longitudeEastDeg,
+          riseUtc: rise ? iso(rise.date) : null,
+          transitUtc: transit ? iso(transit) : null,
+          setUtc: set ? iso(set.date) : null,
+        });
+      }
+    }
   }
 }
 
@@ -143,13 +207,17 @@ const fixture = {
   },
   tolerance: {
     eclipticPositionDeg: 1 / 60,
+    angularSeparationDeg: 1 / 60,
     eventSeconds: 120,
   },
   note:
     'One-time generation only. Positions use apparent geocentric vectors rotated ' +
     'to the true ecliptic of date, matching the Worker body_position tool. ' +
-    'Moon phase and season instants compare UTC; rise/set is for Cairo at 0 m.',
+    'Separations use frame-invariant geocentric vectors. Moon phase and season ' +
+    'instants compare UTC; rise/transit/set covers Sun and Moon at four named ' +
+    'sites at 0 m inside one UTC date, with SearchHourAngle filtered to that date.',
   positions,
+  separations,
   events,
   riseSets,
 };
@@ -157,5 +225,6 @@ const fixture = {
 mkdirSync(dirname(OUTPUT), { recursive: true });
 writeFileSync(OUTPUT, `${JSON.stringify(fixture, null, 2)}\n`);
 console.log(
-  `Wrote ${OUTPUT}: ${positions.length} positions, ${events.length} events, ${riseSets.length} rise/set rows`,
+  `Wrote ${OUTPUT}: ${positions.length} positions, ${separations.length} ` +
+    `separations, ${events.length} events, ${riseSets.length} rise/set rows`,
 );
