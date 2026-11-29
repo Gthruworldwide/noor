@@ -389,16 +389,15 @@ C:\src\flutter350\bin\flutter.bat build apk --release --dart-define=NOOR_AI_ENDP
 
 ## 9. Verification (this phase)
 
-- lutter analyze -> **No issues found** (0 errors / 0 warnings / 0 infos; atal-infos + atal-warnings on).
-- lutter test -> **all tests passing**.
+- flutter analyze -> No issues found (0 errors / 0 warnings / 0 infos; fatal-infos + fatal-warnings on).
+- flutter test -> All tests passed (259 tests).
 - MaterialApp uses package:material_ui/material_ui.dart; NoorTheme returns material_ui.ThemeData; MaterialUiCompatibilityBridge removed.
 - AppShell matches LocaleController (locale, onSetLocale); no const on lists calling localization methods.
 - material_ui + cupertino_ui; package:flutter/material.dart replaced by package:material_ui/material_ui.dart.
-- MasterIndexRepository (concrete) ↔ GlobalIndexScreen ↔ tests unified: IndexSearchRequest, IndexCategory, ingerprint, IndexEntry.category: IndexCategory.
+- MasterIndexRepository (concrete) <-> GlobalIndexScreen <-> tests unified: IndexSearchRequest, IndexCategory, fingerprint, IndexEntry.category: IndexCategory.
 - GlobalIndexScreen is a proper StatefulWidget.
-- Hadith unified: HadithCollectionRef, HadithArchive, HadithManifest (+ collectionsFor), HadithLanguage, HadithService, AppFailure/MessageFailure, sync, 	itle.
-- Storage/sync: dart:io, path_provider, ecitation_storage_manager.dart path, UserBackupPayload.copyWith.
+- Hadith unified: HadithCollectionRef, HadithArchive, HadithManifest (+ collectionsFor), HadithLanguage, HadithService, AppFailure/MessageFailure, async, title.
+- Storage/sync: dart:io, path_provider, recitation_storage_manager.dart path, UserBackupPayload.copyWith.
 - Test imports use package:noor/... instead of relative ../../lib/....
 - Generated lib/l10n/** excluded from analysis.
-
 
