@@ -8,6 +8,7 @@ enum IndexCategory {
   quran('quran', 'القرآن الكريم'),
   hadith('hadith', 'الحديث الشريف'),
   adhkar('adhkar', 'الأذكار'),
+  event('event', 'أحداث السيرة'),
   astronomy('astronomy', 'الفلك'),
   screen('screen', 'شاشات التطبيق');
 
@@ -36,6 +37,7 @@ final class IndexEntry {
     required this.subtitleAr,
     required this.keywordsNormalized,
     required this.routeTarget,
+    this.metadata,
   });
 
   /// معرّف فريد ثابث لا يتغير بتغيير لغة الواجهة أو إعادة البناء.
@@ -59,6 +61,7 @@ final class IndexEntry {
   /// 4. إزالة المسافات المتعددة.
   /// لا تُستخدم هذه الكلمات لتغيير نص الآية/الحديث ever.
   final String keywordsNormalized;
+  final Map<String, Object?>? metadata;
 
   /// هدف تنقل داخلي مستقر، يفتتح الصفحة المقابلة مباشرة عند النقر.
   /// تنسيق: `noor://<kind>:<payload>`، مثال:

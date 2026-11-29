@@ -1,0 +1,1674 @@
+{
+  "schemaVersion": 1,
+  "source": "local_assets",
+  "generatedAt": "2026-11-29T00:00:00Z",
+  "entries": [
+    {
+      "id": "quran:1",
+      "category": "quran",
+      "titleAr": "سُورَةُ ٱلْفَاتِحَةِ",
+      "subtitleAr": "عدد آياته 7",
+      "keywordsNormalized": "سُورَةُ ٱلْفَاتِحَةِ",
+      "routeTarget": "noor://quran:1",
+      "metadata": {
+        "surahNumber": 1,
+        "ayahCount": 7,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:2",
+      "category": "quran",
+      "titleAr": "سُورَةُ البَقَرَةِ",
+      "subtitleAr": "عدد آياته 286",
+      "keywordsNormalized": "سُورَةُ البَقَرَةِ",
+      "routeTarget": "noor://quran:2",
+      "metadata": {
+        "surahNumber": 2,
+        "ayahCount": 286,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:3",
+      "category": "quran",
+      "titleAr": "سُورَةُ آلِ عِمۡرَانَ",
+      "subtitleAr": "عدد آياته 200",
+      "keywordsNormalized": "سُورَةُ آلِ عِمۡرَانَ",
+      "routeTarget": "noor://quran:3",
+      "metadata": {
+        "surahNumber": 3,
+        "ayahCount": 200,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:4",
+      "category": "quran",
+      "titleAr": "سُورَةُ النِّسَاءِ",
+      "subtitleAr": "عدد آياته 176",
+      "keywordsNormalized": "سُورَةُ النِّسَاءِ",
+      "routeTarget": "noor://quran:4",
+      "metadata": {
+        "surahNumber": 4,
+        "ayahCount": 176,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:5",
+      "category": "quran",
+      "titleAr": "سُورَةُ المَائـِدَةِ",
+      "subtitleAr": "عدد آياته 120",
+      "keywordsNormalized": "سُورَةُ المَائـِدَةِ",
+      "routeTarget": "noor://quran:5",
+      "metadata": {
+        "surahNumber": 5,
+        "ayahCount": 120,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:6",
+      "category": "quran",
+      "titleAr": "سُورَةُ الأَنۡعَامِ",
+      "subtitleAr": "عدد آياته 165",
+      "keywordsNormalized": "سُورَةُ الأَنۡعَامِ",
+      "routeTarget": "noor://quran:6",
+      "metadata": {
+        "surahNumber": 6,
+        "ayahCount": 165,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:7",
+      "category": "quran",
+      "titleAr": "سُورَةُ الأَعۡرَافِ",
+      "subtitleAr": "عدد آياته 206",
+      "keywordsNormalized": "سُورَةُ الأَعۡرَافِ",
+      "routeTarget": "noor://quran:7",
+      "metadata": {
+        "surahNumber": 7,
+        "ayahCount": 206,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:8",
+      "category": "quran",
+      "titleAr": "سُورَةُ الأَنفَالِ",
+      "subtitleAr": "عدد آياته 75",
+      "keywordsNormalized": "سُورَةُ الأَنفَالِ",
+      "routeTarget": "noor://quran:8",
+      "metadata": {
+        "surahNumber": 8,
+        "ayahCount": 75,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:9",
+      "category": "quran",
+      "titleAr": "سُورَةُ التَّوۡبَةِ",
+      "subtitleAr": "عدد آياته 129",
+      "keywordsNormalized": "سُورَةُ التَّوۡبَةِ",
+      "routeTarget": "noor://quran:9",
+      "metadata": {
+        "surahNumber": 9,
+        "ayahCount": 129,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:10",
+      "category": "quran",
+      "titleAr": "سُورَةُ يُونُسَ",
+      "subtitleAr": "عدد آياته 109",
+      "keywordsNormalized": "سُورَةُ يُونُسَ",
+      "routeTarget": "noor://quran:10",
+      "metadata": {
+        "surahNumber": 10,
+        "ayahCount": 109,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:11",
+      "category": "quran",
+      "titleAr": "سُورَةُ هُودٍ",
+      "subtitleAr": "عدد آياته 123",
+      "keywordsNormalized": "سُورَةُ هُودٍ",
+      "routeTarget": "noor://quran:11",
+      "metadata": {
+        "surahNumber": 11,
+        "ayahCount": 123,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:12",
+      "category": "quran",
+      "titleAr": "سُورَةُ يُوسُفَ",
+      "subtitleAr": "عدد آياته 111",
+      "keywordsNormalized": "سُورَةُ يُوسُفَ",
+      "routeTarget": "noor://quran:12",
+      "metadata": {
+        "surahNumber": 12,
+        "ayahCount": 111,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:13",
+      "category": "quran",
+      "titleAr": "سُورَةُ الرَّعۡدِ",
+      "subtitleAr": "عدد آياته 43",
+      "keywordsNormalized": "سُورَةُ الرَّعۡدِ",
+      "routeTarget": "noor://quran:13",
+      "metadata": {
+        "surahNumber": 13,
+        "ayahCount": 43,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:14",
+      "category": "quran",
+      "titleAr": "سُورَةُ إِبۡرَاهِيمَ",
+      "subtitleAr": "عدد آياته 52",
+      "keywordsNormalized": "سُورَةُ إِبۡرَاهِيمَ",
+      "routeTarget": "noor://quran:14",
+      "metadata": {
+        "surahNumber": 14,
+        "ayahCount": 52,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:15",
+      "category": "quran",
+      "titleAr": "سُورَةُ الحِجۡرِ",
+      "subtitleAr": "عدد آياته 99",
+      "keywordsNormalized": "سُورَةُ الحِجۡرِ",
+      "routeTarget": "noor://quran:15",
+      "metadata": {
+        "surahNumber": 15,
+        "ayahCount": 99,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:16",
+      "category": "quran",
+      "titleAr": "سُورَةُ النَّحۡلِ",
+      "subtitleAr": "عدد آياته 128",
+      "keywordsNormalized": "سُورَةُ النَّحۡلِ",
+      "routeTarget": "noor://quran:16",
+      "metadata": {
+        "surahNumber": 16,
+        "ayahCount": 128,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:17",
+      "category": "quran",
+      "titleAr": "سُورَةُ الإِسۡرَاءِ",
+      "subtitleAr": "عدد آياته 111",
+      "keywordsNormalized": "سُورَةُ الإِسۡرَاءِ",
+      "routeTarget": "noor://quran:17",
+      "metadata": {
+        "surahNumber": 17,
+        "ayahCount": 111,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:18",
+      "category": "quran",
+      "titleAr": "سُورَةُ الكَهۡفِ",
+      "subtitleAr": "عدد آياته 110",
+      "keywordsNormalized": "سُورَةُ الكَهۡفِ",
+      "routeTarget": "noor://quran:18",
+      "metadata": {
+        "surahNumber": 18,
+        "ayahCount": 110,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:19",
+      "category": "quran",
+      "titleAr": "سُورَةُ مَرۡيَمَ",
+      "subtitleAr": "عدد آياته 98",
+      "keywordsNormalized": "سُورَةُ مَرۡيَمَ",
+      "routeTarget": "noor://quran:19",
+      "metadata": {
+        "surahNumber": 19,
+        "ayahCount": 98,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:20",
+      "category": "quran",
+      "titleAr": "سُورَةُ طه",
+      "subtitleAr": "عدد آياته 135",
+      "keywordsNormalized": "سُورَةُ طه",
+      "routeTarget": "noor://quran:20",
+      "metadata": {
+        "surahNumber": 20,
+        "ayahCount": 135,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:21",
+      "category": "quran",
+      "titleAr": "سُورَةُ الأَنبِيَاءِ",
+      "subtitleAr": "عدد آياته 112",
+      "keywordsNormalized": "سُورَةُ الأَنبِيَاءِ",
+      "routeTarget": "noor://quran:21",
+      "metadata": {
+        "surahNumber": 21,
+        "ayahCount": 112,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:22",
+      "category": "quran",
+      "titleAr": "سُورَةُ الحَجِّ",
+      "subtitleAr": "عدد آياته 78",
+      "keywordsNormalized": "سُورَةُ الحَجِّ",
+      "routeTarget": "noor://quran:22",
+      "metadata": {
+        "surahNumber": 22,
+        "ayahCount": 78,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:23",
+      "category": "quran",
+      "titleAr": "سُورَةُ المُؤۡمِنُونَ",
+      "subtitleAr": "عدد آياته 118",
+      "keywordsNormalized": "سُورَةُ المُؤۡمِنُونَ",
+      "routeTarget": "noor://quran:23",
+      "metadata": {
+        "surahNumber": 23,
+        "ayahCount": 118,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:24",
+      "category": "quran",
+      "titleAr": "سُورَةُ النُّورِ",
+      "subtitleAr": "عدد آياته 64",
+      "keywordsNormalized": "سُورَةُ النُّورِ",
+      "routeTarget": "noor://quran:24",
+      "metadata": {
+        "surahNumber": 24,
+        "ayahCount": 64,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:25",
+      "category": "quran",
+      "titleAr": "سُورَةُ الفُرۡقَانِ",
+      "subtitleAr": "عدد آياته 77",
+      "keywordsNormalized": "سُورَةُ الفُرۡقَانِ",
+      "routeTarget": "noor://quran:25",
+      "metadata": {
+        "surahNumber": 25,
+        "ayahCount": 77,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:26",
+      "category": "quran",
+      "titleAr": "سُورَةُ الشُّعَرَاءِ",
+      "subtitleAr": "عدد آياته 227",
+      "keywordsNormalized": "سُورَةُ الشُّعَرَاءِ",
+      "routeTarget": "noor://quran:26",
+      "metadata": {
+        "surahNumber": 26,
+        "ayahCount": 227,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:27",
+      "category": "quran",
+      "titleAr": "سُورَةُ النَّمۡلِ",
+      "subtitleAr": "عدد آياته 93",
+      "keywordsNormalized": "سُورَةُ النَّمۡلِ",
+      "routeTarget": "noor://quran:27",
+      "metadata": {
+        "surahNumber": 27,
+        "ayahCount": 93,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:28",
+      "category": "quran",
+      "titleAr": "سُورَةُ القَصَصِ",
+      "subtitleAr": "عدد آياته 88",
+      "keywordsNormalized": "سُورَةُ القَصَصِ",
+      "routeTarget": "noor://quran:28",
+      "metadata": {
+        "surahNumber": 28,
+        "ayahCount": 88,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:29",
+      "category": "quran",
+      "titleAr": "سُورَةُ العَنكَبُوتِ",
+      "subtitleAr": "عدد آياته 69",
+      "keywordsNormalized": "سُورَةُ العَنكَبُوتِ",
+      "routeTarget": "noor://quran:29",
+      "metadata": {
+        "surahNumber": 29,
+        "ayahCount": 69,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:30",
+      "category": "quran",
+      "titleAr": "سُورَةُ الرُّومِ",
+      "subtitleAr": "عدد آياته 60",
+      "keywordsNormalized": "سُورَةُ الرُّومِ",
+      "routeTarget": "noor://quran:30",
+      "metadata": {
+        "surahNumber": 30,
+        "ayahCount": 60,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:31",
+      "category": "quran",
+      "titleAr": "سُورَةُ لُقۡمَانَ",
+      "subtitleAr": "عدد آياته 34",
+      "keywordsNormalized": "سُورَةُ لُقۡمَانَ",
+      "routeTarget": "noor://quran:31",
+      "metadata": {
+        "surahNumber": 31,
+        "ayahCount": 34,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:32",
+      "category": "quran",
+      "titleAr": "سُورَةُ السَّجۡدَةِ",
+      "subtitleAr": "عدد آياته 30",
+      "keywordsNormalized": "سُورَةُ السَّجۡدَةِ",
+      "routeTarget": "noor://quran:32",
+      "metadata": {
+        "surahNumber": 32,
+        "ayahCount": 30,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:33",
+      "category": "quran",
+      "titleAr": "سُورَةُ الأَحۡزَابِ",
+      "subtitleAr": "عدد آياته 73",
+      "keywordsNormalized": "سُورَةُ الأَحۡزَابِ",
+      "routeTarget": "noor://quran:33",
+      "metadata": {
+        "surahNumber": 33,
+        "ayahCount": 73,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:34",
+      "category": "quran",
+      "titleAr": "سُورَةُ سَبَإٍ",
+      "subtitleAr": "عدد آياته 54",
+      "keywordsNormalized": "سُورَةُ سَبَإٍ",
+      "routeTarget": "noor://quran:34",
+      "metadata": {
+        "surahNumber": 34,
+        "ayahCount": 54,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:35",
+      "category": "quran",
+      "titleAr": "سُورَةُ فَاطِرٍ",
+      "subtitleAr": "عدد آياته 45",
+      "keywordsNormalized": "سُورَةُ فَاطِرٍ",
+      "routeTarget": "noor://quran:35",
+      "metadata": {
+        "surahNumber": 35,
+        "ayahCount": 45,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:36",
+      "category": "quran",
+      "titleAr": "سُورَةُ يسٓ",
+      "subtitleAr": "عدد آياته 83",
+      "keywordsNormalized": "سُورَةُ يسٓ",
+      "routeTarget": "noor://quran:36",
+      "metadata": {
+        "surahNumber": 36,
+        "ayahCount": 83,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:37",
+      "category": "quran",
+      "titleAr": "سُورَةُ الصَّافَّاتِ",
+      "subtitleAr": "عدد آياته 182",
+      "keywordsNormalized": "سُورَةُ الصَّافَّاتِ",
+      "routeTarget": "noor://quran:37",
+      "metadata": {
+        "surahNumber": 37,
+        "ayahCount": 182,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:38",
+      "category": "quran",
+      "titleAr": "سُورَةُ صٓ",
+      "subtitleAr": "عدد آياته 88",
+      "keywordsNormalized": "سُورَةُ صٓ",
+      "routeTarget": "noor://quran:38",
+      "metadata": {
+        "surahNumber": 38,
+        "ayahCount": 88,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:39",
+      "category": "quran",
+      "titleAr": "سُورَةُ الزُّمَرِ",
+      "subtitleAr": "عدد آياته 75",
+      "keywordsNormalized": "سُورَةُ الزُّمَرِ",
+      "routeTarget": "noor://quran:39",
+      "metadata": {
+        "surahNumber": 39,
+        "ayahCount": 75,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:40",
+      "category": "quran",
+      "titleAr": "سُورَةُ غَافِرٍ",
+      "subtitleAr": "عدد آياته 85",
+      "keywordsNormalized": "سُورَةُ غَافِرٍ",
+      "routeTarget": "noor://quran:40",
+      "metadata": {
+        "surahNumber": 40,
+        "ayahCount": 85,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:41",
+      "category": "quran",
+      "titleAr": "سُورَةُ فُصِّلَتۡ",
+      "subtitleAr": "عدد آياته 54",
+      "keywordsNormalized": "سُورَةُ فُصِّلَتۡ",
+      "routeTarget": "noor://quran:41",
+      "metadata": {
+        "surahNumber": 41,
+        "ayahCount": 54,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:42",
+      "category": "quran",
+      "titleAr": "سُورَةُ الشُّورَىٰ",
+      "subtitleAr": "عدد آياته 53",
+      "keywordsNormalized": "سُورَةُ الشُّورَىٰ",
+      "routeTarget": "noor://quran:42",
+      "metadata": {
+        "surahNumber": 42,
+        "ayahCount": 53,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:43",
+      "category": "quran",
+      "titleAr": "سُورَةُ الزُّخۡرُفِ",
+      "subtitleAr": "عدد آياته 89",
+      "keywordsNormalized": "سُورَةُ الزُّخۡرُفِ",
+      "routeTarget": "noor://quran:43",
+      "metadata": {
+        "surahNumber": 43,
+        "ayahCount": 89,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:44",
+      "category": "quran",
+      "titleAr": "سُورَةُ الدُّخَانِ",
+      "subtitleAr": "عدد آياته 59",
+      "keywordsNormalized": "سُورَةُ الدُّخَانِ",
+      "routeTarget": "noor://quran:44",
+      "metadata": {
+        "surahNumber": 44,
+        "ayahCount": 59,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:45",
+      "category": "quran",
+      "titleAr": "سُورَةُ الجَاثِيَةِ",
+      "subtitleAr": "عدد آياته 37",
+      "keywordsNormalized": "سُورَةُ الجَاثِيَةِ",
+      "routeTarget": "noor://quran:45",
+      "metadata": {
+        "surahNumber": 45,
+        "ayahCount": 37,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:46",
+      "category": "quran",
+      "titleAr": "سُورَةُ الأَحۡقَافِ",
+      "subtitleAr": "عدد آياته 35",
+      "keywordsNormalized": "سُورَةُ الأَحۡقَافِ",
+      "routeTarget": "noor://quran:46",
+      "metadata": {
+        "surahNumber": 46,
+        "ayahCount": 35,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:47",
+      "category": "quran",
+      "titleAr": "سُورَةُ مُحَمَّدٍ",
+      "subtitleAr": "عدد آياته 38",
+      "keywordsNormalized": "سُورَةُ مُحَمَّدٍ",
+      "routeTarget": "noor://quran:47",
+      "metadata": {
+        "surahNumber": 47,
+        "ayahCount": 38,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:48",
+      "category": "quran",
+      "titleAr": "سُورَةُ الفَتۡحِ",
+      "subtitleAr": "عدد آياته 29",
+      "keywordsNormalized": "سُورَةُ الفَتۡحِ",
+      "routeTarget": "noor://quran:48",
+      "metadata": {
+        "surahNumber": 48,
+        "ayahCount": 29,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:49",
+      "category": "quran",
+      "titleAr": "سُورَةُ الحُجُرَاتِ",
+      "subtitleAr": "عدد آياته 18",
+      "keywordsNormalized": "سُورَةُ الحُجُرَاتِ",
+      "routeTarget": "noor://quran:49",
+      "metadata": {
+        "surahNumber": 49,
+        "ayahCount": 18,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:50",
+      "category": "quran",
+      "titleAr": "سُورَةُ قٓ",
+      "subtitleAr": "عدد آياته 45",
+      "keywordsNormalized": "سُورَةُ قٓ",
+      "routeTarget": "noor://quran:50",
+      "metadata": {
+        "surahNumber": 50,
+        "ayahCount": 45,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:51",
+      "category": "quran",
+      "titleAr": "سُورَةُ الذَّارِيَاتِ",
+      "subtitleAr": "عدد آياته 60",
+      "keywordsNormalized": "سُورَةُ الذَّارِيَاتِ",
+      "routeTarget": "noor://quran:51",
+      "metadata": {
+        "surahNumber": 51,
+        "ayahCount": 60,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:52",
+      "category": "quran",
+      "titleAr": "سُورَةُ الطُّورِ",
+      "subtitleAr": "عدد آياته 49",
+      "keywordsNormalized": "سُورَةُ الطُّورِ",
+      "routeTarget": "noor://quran:52",
+      "metadata": {
+        "surahNumber": 52,
+        "ayahCount": 49,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:53",
+      "category": "quran",
+      "titleAr": "سُورَةُ النَّجۡمِ",
+      "subtitleAr": "عدد آياته 62",
+      "keywordsNormalized": "سُورَةُ النَّجۡمِ",
+      "routeTarget": "noor://quran:53",
+      "metadata": {
+        "surahNumber": 53,
+        "ayahCount": 62,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:54",
+      "category": "quran",
+      "titleAr": "سُورَةُ القَمَرِ",
+      "subtitleAr": "عدد آياته 55",
+      "keywordsNormalized": "سُورَةُ القَمَرِ",
+      "routeTarget": "noor://quran:54",
+      "metadata": {
+        "surahNumber": 54,
+        "ayahCount": 55,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:55",
+      "category": "quran",
+      "titleAr": "سُورَةُ الرَّحۡمَٰن",
+      "subtitleAr": "عدد آياته 78",
+      "keywordsNormalized": "سُورَةُ الرَّحۡمَٰن",
+      "routeTarget": "noor://quran:55",
+      "metadata": {
+        "surahNumber": 55,
+        "ayahCount": 78,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:56",
+      "category": "quran",
+      "titleAr": "سُورَةُ الوَاقِعَةِ",
+      "subtitleAr": "عدد آياته 96",
+      "keywordsNormalized": "سُورَةُ الوَاقِعَةِ",
+      "routeTarget": "noor://quran:56",
+      "metadata": {
+        "surahNumber": 56,
+        "ayahCount": 96,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:57",
+      "category": "quran",
+      "titleAr": "سُورَةُ الحَدِيدِ",
+      "subtitleAr": "عدد آياته 29",
+      "keywordsNormalized": "سُورَةُ الحَدِيدِ",
+      "routeTarget": "noor://quran:57",
+      "metadata": {
+        "surahNumber": 57,
+        "ayahCount": 29,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:58",
+      "category": "quran",
+      "titleAr": "سُورَةُ المُجَادلَةِ",
+      "subtitleAr": "عدد آياته 22",
+      "keywordsNormalized": "سُورَةُ المُجَادلَةِ",
+      "routeTarget": "noor://quran:58",
+      "metadata": {
+        "surahNumber": 58,
+        "ayahCount": 22,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:59",
+      "category": "quran",
+      "titleAr": "سُورَةُ الحَشۡرِ",
+      "subtitleAr": "عدد آياته 24",
+      "keywordsNormalized": "سُورَةُ الحَشۡرِ",
+      "routeTarget": "noor://quran:59",
+      "metadata": {
+        "surahNumber": 59,
+        "ayahCount": 24,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:60",
+      "category": "quran",
+      "titleAr": "سُورَةُ المُمۡتَحنَةِ",
+      "subtitleAr": "عدد آياته 13",
+      "keywordsNormalized": "سُورَةُ المُمۡتَحنَةِ",
+      "routeTarget": "noor://quran:60",
+      "metadata": {
+        "surahNumber": 60,
+        "ayahCount": 13,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:61",
+      "category": "quran",
+      "titleAr": "سُورَةُ الصَّفِّ",
+      "subtitleAr": "عدد آياته 14",
+      "keywordsNormalized": "سُورَةُ الصَّفِّ",
+      "routeTarget": "noor://quran:61",
+      "metadata": {
+        "surahNumber": 61,
+        "ayahCount": 14,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:62",
+      "category": "quran",
+      "titleAr": "سُورَةُ الجُمُعَةِ",
+      "subtitleAr": "عدد آياته 11",
+      "keywordsNormalized": "سُورَةُ الجُمُعَةِ",
+      "routeTarget": "noor://quran:62",
+      "metadata": {
+        "surahNumber": 62,
+        "ayahCount": 11,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:63",
+      "category": "quran",
+      "titleAr": "سُورَةُ المُنَافِقُونَ",
+      "subtitleAr": "عدد آياته 11",
+      "keywordsNormalized": "سُورَةُ المُنَافِقُونَ",
+      "routeTarget": "noor://quran:63",
+      "metadata": {
+        "surahNumber": 63,
+        "ayahCount": 11,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:64",
+      "category": "quran",
+      "titleAr": "سُورَةُ التَّغَابُنِ",
+      "subtitleAr": "عدد آياته 18",
+      "keywordsNormalized": "سُورَةُ التَّغَابُنِ",
+      "routeTarget": "noor://quran:64",
+      "metadata": {
+        "surahNumber": 64,
+        "ayahCount": 18,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:65",
+      "category": "quran",
+      "titleAr": "سُورَةُ الطَّلَاقِ",
+      "subtitleAr": "عدد آياته 12",
+      "keywordsNormalized": "سُورَةُ الطَّلَاقِ",
+      "routeTarget": "noor://quran:65",
+      "metadata": {
+        "surahNumber": 65,
+        "ayahCount": 12,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:66",
+      "category": "quran",
+      "titleAr": "سُورَةُ التَّحۡرِيمِ",
+      "subtitleAr": "عدد آياته 12",
+      "keywordsNormalized": "سُورَةُ التَّحۡرِيمِ",
+      "routeTarget": "noor://quran:66",
+      "metadata": {
+        "surahNumber": 66,
+        "ayahCount": 12,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:67",
+      "category": "quran",
+      "titleAr": "سُورَةُ المُلۡكِ",
+      "subtitleAr": "عدد آياته 30",
+      "keywordsNormalized": "سُورَةُ المُلۡكِ",
+      "routeTarget": "noor://quran:67",
+      "metadata": {
+        "surahNumber": 67,
+        "ayahCount": 30,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:68",
+      "category": "quran",
+      "titleAr": "سُورَةُ القَلَمِ",
+      "subtitleAr": "عدد آياته 52",
+      "keywordsNormalized": "سُورَةُ القَلَمِ",
+      "routeTarget": "noor://quran:68",
+      "metadata": {
+        "surahNumber": 68,
+        "ayahCount": 52,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:69",
+      "category": "quran",
+      "titleAr": "سُورَةُ الحَاقَّةِ",
+      "subtitleAr": "عدد آياته 52",
+      "keywordsNormalized": "سُورَةُ الحَاقَّةِ",
+      "routeTarget": "noor://quran:69",
+      "metadata": {
+        "surahNumber": 69,
+        "ayahCount": 52,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:70",
+      "category": "quran",
+      "titleAr": "سُورَةُ المَعَارِجِ",
+      "subtitleAr": "عدد آياته 44",
+      "keywordsNormalized": "سُورَةُ المَعَارِجِ",
+      "routeTarget": "noor://quran:70",
+      "metadata": {
+        "surahNumber": 70,
+        "ayahCount": 44,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:71",
+      "category": "quran",
+      "titleAr": "سُورَةُ نُوحٍ",
+      "subtitleAr": "عدد آياته 28",
+      "keywordsNormalized": "سُورَةُ نُوحٍ",
+      "routeTarget": "noor://quran:71",
+      "metadata": {
+        "surahNumber": 71,
+        "ayahCount": 28,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:72",
+      "category": "quran",
+      "titleAr": "سُورَةُ الجِنِّ",
+      "subtitleAr": "عدد آياته 28",
+      "keywordsNormalized": "سُورَةُ الجِنِّ",
+      "routeTarget": "noor://quran:72",
+      "metadata": {
+        "surahNumber": 72,
+        "ayahCount": 28,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:73",
+      "category": "quran",
+      "titleAr": "سُورَةُ المُزَّمِّلِ",
+      "subtitleAr": "عدد آياته 20",
+      "keywordsNormalized": "سُورَةُ المُزَّمِّلِ",
+      "routeTarget": "noor://quran:73",
+      "metadata": {
+        "surahNumber": 73,
+        "ayahCount": 20,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:74",
+      "category": "quran",
+      "titleAr": "سُورَةُ المُدَّثِّرِ",
+      "subtitleAr": "عدد آياته 56",
+      "keywordsNormalized": "سُورَةُ المُدَّثِّرِ",
+      "routeTarget": "noor://quran:74",
+      "metadata": {
+        "surahNumber": 74,
+        "ayahCount": 56,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:75",
+      "category": "quran",
+      "titleAr": "سُورَةُ القِيَامَةِ",
+      "subtitleAr": "عدد آياته 40",
+      "keywordsNormalized": "سُورَةُ القِيَامَةِ",
+      "routeTarget": "noor://quran:75",
+      "metadata": {
+        "surahNumber": 75,
+        "ayahCount": 40,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:76",
+      "category": "quran",
+      "titleAr": "سُورَةُ الإِنسَانِ",
+      "subtitleAr": "عدد آياته 31",
+      "keywordsNormalized": "سُورَةُ الإِنسَانِ",
+      "routeTarget": "noor://quran:76",
+      "metadata": {
+        "surahNumber": 76,
+        "ayahCount": 31,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:77",
+      "category": "quran",
+      "titleAr": "سُورَةُ المُرۡسَلَاتِ",
+      "subtitleAr": "عدد آياته 50",
+      "keywordsNormalized": "سُورَةُ المُرۡسَلَاتِ",
+      "routeTarget": "noor://quran:77",
+      "metadata": {
+        "surahNumber": 77,
+        "ayahCount": 50,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:78",
+      "category": "quran",
+      "titleAr": "سُورَةُ النَّبَإِ",
+      "subtitleAr": "عدد آياته 40",
+      "keywordsNormalized": "سُورَةُ النَّبَإِ",
+      "routeTarget": "noor://quran:78",
+      "metadata": {
+        "surahNumber": 78,
+        "ayahCount": 40,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:79",
+      "category": "quran",
+      "titleAr": "سُورَةُ النَّازِعَاتِ",
+      "subtitleAr": "عدد آياته 46",
+      "keywordsNormalized": "سُورَةُ النَّازِعَاتِ",
+      "routeTarget": "noor://quran:79",
+      "metadata": {
+        "surahNumber": 79,
+        "ayahCount": 46,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:80",
+      "category": "quran",
+      "titleAr": "سُورَةُ عَبَسَ",
+      "subtitleAr": "عدد آياته 42",
+      "keywordsNormalized": "سُورَةُ عَبَسَ",
+      "routeTarget": "noor://quran:80",
+      "metadata": {
+        "surahNumber": 80,
+        "ayahCount": 42,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:81",
+      "category": "quran",
+      "titleAr": "سُورَةُ التَّكۡوِيرِ",
+      "subtitleAr": "عدد آياته 29",
+      "keywordsNormalized": "سُورَةُ التَّكۡوِيرِ",
+      "routeTarget": "noor://quran:81",
+      "metadata": {
+        "surahNumber": 81,
+        "ayahCount": 29,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:82",
+      "category": "quran",
+      "titleAr": "سُورَةُ الانفِطَارِ",
+      "subtitleAr": "عدد آياته 19",
+      "keywordsNormalized": "سُورَةُ الانفِطَارِ",
+      "routeTarget": "noor://quran:82",
+      "metadata": {
+        "surahNumber": 82,
+        "ayahCount": 19,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:83",
+      "category": "quran",
+      "titleAr": "سُورَةُ المُطَفِّفِينَ",
+      "subtitleAr": "عدد آياته 36",
+      "keywordsNormalized": "سُورَةُ المُطَفِّفِينَ",
+      "routeTarget": "noor://quran:83",
+      "metadata": {
+        "surahNumber": 83,
+        "ayahCount": 36,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:84",
+      "category": "quran",
+      "titleAr": "سُورَةُ الانشِقَاقِ",
+      "subtitleAr": "عدد آياته 25",
+      "keywordsNormalized": "سُورَةُ الانشِقَاقِ",
+      "routeTarget": "noor://quran:84",
+      "metadata": {
+        "surahNumber": 84,
+        "ayahCount": 25,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:85",
+      "category": "quran",
+      "titleAr": "سُورَةُ البُرُوجِ",
+      "subtitleAr": "عدد آياته 22",
+      "keywordsNormalized": "سُورَةُ البُرُوجِ",
+      "routeTarget": "noor://quran:85",
+      "metadata": {
+        "surahNumber": 85,
+        "ayahCount": 22,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:86",
+      "category": "quran",
+      "titleAr": "سُورَةُ الطَّارِقِ",
+      "subtitleAr": "عدد آياته 17",
+      "keywordsNormalized": "سُورَةُ الطَّارِقِ",
+      "routeTarget": "noor://quran:86",
+      "metadata": {
+        "surahNumber": 86,
+        "ayahCount": 17,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:87",
+      "category": "quran",
+      "titleAr": "سُورَةُ الأَعۡلَىٰ",
+      "subtitleAr": "عدد آياته 19",
+      "keywordsNormalized": "سُورَةُ الأَعۡلَىٰ",
+      "routeTarget": "noor://quran:87",
+      "metadata": {
+        "surahNumber": 87,
+        "ayahCount": 19,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:88",
+      "category": "quran",
+      "titleAr": "سُورَةُ الغَاشِيَةِ",
+      "subtitleAr": "عدد آياته 26",
+      "keywordsNormalized": "سُورَةُ الغَاشِيَةِ",
+      "routeTarget": "noor://quran:88",
+      "metadata": {
+        "surahNumber": 88,
+        "ayahCount": 26,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:89",
+      "category": "quran",
+      "titleAr": "سُورَةُ الفَجۡرِ",
+      "subtitleAr": "عدد آياته 30",
+      "keywordsNormalized": "سُورَةُ الفَجۡرِ",
+      "routeTarget": "noor://quran:89",
+      "metadata": {
+        "surahNumber": 89,
+        "ayahCount": 30,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:90",
+      "category": "quran",
+      "titleAr": "سُورَةُ البَلَدِ",
+      "subtitleAr": "عدد آياته 20",
+      "keywordsNormalized": "سُورَةُ البَلَدِ",
+      "routeTarget": "noor://quran:90",
+      "metadata": {
+        "surahNumber": 90,
+        "ayahCount": 20,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:91",
+      "category": "quran",
+      "titleAr": "سُورَةُ الشَّمۡسِ",
+      "subtitleAr": "عدد آياته 15",
+      "keywordsNormalized": "سُورَةُ الشَّمۡسِ",
+      "routeTarget": "noor://quran:91",
+      "metadata": {
+        "surahNumber": 91,
+        "ayahCount": 15,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:92",
+      "category": "quran",
+      "titleAr": "سُورَةُ اللَّيۡلِ",
+      "subtitleAr": "عدد آياته 21",
+      "keywordsNormalized": "سُورَةُ اللَّيۡلِ",
+      "routeTarget": "noor://quran:92",
+      "metadata": {
+        "surahNumber": 92,
+        "ayahCount": 21,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:93",
+      "category": "quran",
+      "titleAr": "سُورَةُ الضُّحَىٰ",
+      "subtitleAr": "عدد آياته 11",
+      "keywordsNormalized": "سُورَةُ الضُّحَىٰ",
+      "routeTarget": "noor://quran:93",
+      "metadata": {
+        "surahNumber": 93,
+        "ayahCount": 11,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:94",
+      "category": "quran",
+      "titleAr": "سُورَةُ الشَّرۡحِ",
+      "subtitleAr": "عدد آياته 8",
+      "keywordsNormalized": "سُورَةُ الشَّرۡحِ",
+      "routeTarget": "noor://quran:94",
+      "metadata": {
+        "surahNumber": 94,
+        "ayahCount": 8,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:95",
+      "category": "quran",
+      "titleAr": "سُورَةُ التِّينِ",
+      "subtitleAr": "عدد آياته 8",
+      "keywordsNormalized": "سُورَةُ التِّينِ",
+      "routeTarget": "noor://quran:95",
+      "metadata": {
+        "surahNumber": 95,
+        "ayahCount": 8,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:96",
+      "category": "quran",
+      "titleAr": "سُورَةُ العَلَقِ",
+      "subtitleAr": "عدد آياته 19",
+      "keywordsNormalized": "سُورَةُ العَلَقِ",
+      "routeTarget": "noor://quran:96",
+      "metadata": {
+        "surahNumber": 96,
+        "ayahCount": 19,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:97",
+      "category": "quran",
+      "titleAr": "سُورَةُ القَدۡرِ",
+      "subtitleAr": "عدد آياته 5",
+      "keywordsNormalized": "سُورَةُ القَدۡرِ",
+      "routeTarget": "noor://quran:97",
+      "metadata": {
+        "surahNumber": 97,
+        "ayahCount": 5,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:98",
+      "category": "quran",
+      "titleAr": "سُورَةُ البَيِّنَةِ",
+      "subtitleAr": "عدد آياته 8",
+      "keywordsNormalized": "سُورَةُ البَيِّنَةِ",
+      "routeTarget": "noor://quran:98",
+      "metadata": {
+        "surahNumber": 98,
+        "ayahCount": 8,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:99",
+      "category": "quran",
+      "titleAr": "سُورَةُ الزَّلۡزَلَةِ",
+      "subtitleAr": "عدد آياته 8",
+      "keywordsNormalized": "سُورَةُ الزَّلۡزَلَةِ",
+      "routeTarget": "noor://quran:99",
+      "metadata": {
+        "surahNumber": 99,
+        "ayahCount": 8,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:100",
+      "category": "quran",
+      "titleAr": "سُورَةُ العَادِيَاتِ",
+      "subtitleAr": "عدد آياته 11",
+      "keywordsNormalized": "سُورَةُ العَادِيَاتِ",
+      "routeTarget": "noor://quran:100",
+      "metadata": {
+        "surahNumber": 100,
+        "ayahCount": 11,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:101",
+      "category": "quran",
+      "titleAr": "سُورَةُ القَارِعَةِ",
+      "subtitleAr": "عدد آياته 11",
+      "keywordsNormalized": "سُورَةُ القَارِعَةِ",
+      "routeTarget": "noor://quran:101",
+      "metadata": {
+        "surahNumber": 101,
+        "ayahCount": 11,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:102",
+      "category": "quran",
+      "titleAr": "سُورَةُ التَّكَاثُرِ",
+      "subtitleAr": "عدد آياته 8",
+      "keywordsNormalized": "سُورَةُ التَّكَاثُرِ",
+      "routeTarget": "noor://quran:102",
+      "metadata": {
+        "surahNumber": 102,
+        "ayahCount": 8,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:103",
+      "category": "quran",
+      "titleAr": "سُورَةُ العَصۡرِ",
+      "subtitleAr": "عدد آياته 3",
+      "keywordsNormalized": "سُورَةُ العَصۡرِ",
+      "routeTarget": "noor://quran:103",
+      "metadata": {
+        "surahNumber": 103,
+        "ayahCount": 3,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:104",
+      "category": "quran",
+      "titleAr": "سُورَةُ الهُمَزَةِ",
+      "subtitleAr": "عدد آياته 9",
+      "keywordsNormalized": "سُورَةُ الهُمَزَةِ",
+      "routeTarget": "noor://quran:104",
+      "metadata": {
+        "surahNumber": 104,
+        "ayahCount": 9,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:105",
+      "category": "quran",
+      "titleAr": "سُورَةُ الفِيلِ",
+      "subtitleAr": "عدد آياته 5",
+      "keywordsNormalized": "سُورَةُ الفِيلِ",
+      "routeTarget": "noor://quran:105",
+      "metadata": {
+        "surahNumber": 105,
+        "ayahCount": 5,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:106",
+      "category": "quran",
+      "titleAr": "سُورَةُ قُرَيۡشٍ",
+      "subtitleAr": "عدد آياته 4",
+      "keywordsNormalized": "سُورَةُ قُرَيۡشٍ",
+      "routeTarget": "noor://quran:106",
+      "metadata": {
+        "surahNumber": 106,
+        "ayahCount": 4,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:107",
+      "category": "quran",
+      "titleAr": "سُورَةُ المَاعُونِ",
+      "subtitleAr": "عدد آياته 7",
+      "keywordsNormalized": "سُورَةُ المَاعُونِ",
+      "routeTarget": "noor://quran:107",
+      "metadata": {
+        "surahNumber": 107,
+        "ayahCount": 7,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:108",
+      "category": "quran",
+      "titleAr": "سُورَةُ الكَوۡثَرِ",
+      "subtitleAr": "عدد آياته 3",
+      "keywordsNormalized": "سُورَةُ الكَوۡثَرِ",
+      "routeTarget": "noor://quran:108",
+      "metadata": {
+        "surahNumber": 108,
+        "ayahCount": 3,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:109",
+      "category": "quran",
+      "titleAr": "سُورَةُ الكَافِرُونَ",
+      "subtitleAr": "عدد آياته 6",
+      "keywordsNormalized": "سُورَةُ الكَافِرُونَ",
+      "routeTarget": "noor://quran:109",
+      "metadata": {
+        "surahNumber": 109,
+        "ayahCount": 6,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:110",
+      "category": "quran",
+      "titleAr": "سُورَةُ النَّصۡرِ",
+      "subtitleAr": "عدد آياته 3",
+      "keywordsNormalized": "سُورَةُ النَّصۡرِ",
+      "routeTarget": "noor://quran:110",
+      "metadata": {
+        "surahNumber": 110,
+        "ayahCount": 3,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:111",
+      "category": "quran",
+      "titleAr": "سُورَةُ المَسَدِ",
+      "subtitleAr": "عدد آياته 5",
+      "keywordsNormalized": "سُورَةُ المَسَدِ",
+      "routeTarget": "noor://quran:111",
+      "metadata": {
+        "surahNumber": 111,
+        "ayahCount": 5,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:112",
+      "category": "quran",
+      "titleAr": "سُورَةُ الإِخۡلَاصِ",
+      "subtitleAr": "عدد آياته 4",
+      "keywordsNormalized": "سُورَةُ الإِخۡلَاصِ",
+      "routeTarget": "noor://quran:112",
+      "metadata": {
+        "surahNumber": 112,
+        "ayahCount": 4,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:113",
+      "category": "quran",
+      "titleAr": "سُورَةُ الفَلَقِ",
+      "subtitleAr": "عدد آياته 5",
+      "keywordsNormalized": "سُورَةُ الفَلَقِ",
+      "routeTarget": "noor://quran:113",
+      "metadata": {
+        "surahNumber": 113,
+        "ayahCount": 5,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "quran:114",
+      "category": "quran",
+      "titleAr": "سُورَةُ النَّاسِ",
+      "subtitleAr": "عدد آياته 6",
+      "keywordsNormalized": "سُورَةُ النَّاسِ",
+      "routeTarget": "noor://quran:114",
+      "metadata": {
+        "surahNumber": 114,
+        "ayahCount": 6,
+        "source": "https://api.alquran.cloud/v1/quran/quran-uthmani"
+      }
+    },
+    {
+      "id": "hadith:bukhari",
+      "category": "hadith",
+      "titleAr": "صحيح البخاري",
+      "subtitleAr": "97 كتابًا — 7557 حديثًا",
+      "keywordsNormalized": "صحيح البخاري",
+      "routeTarget": "noor://hadith:bukhari",
+      "metadata": {
+        "collectionId": "bukhari",
+        "hadithCount": 7557,
+        "chapterCount": 97
+      }
+    },
+    {
+      "id": "hadith:bukhari:1",
+      "category": "hadith",
+      "titleAr": "كتاب الإيمان",
+      "subtitleAr": "10 حديث",
+      "keywordsNormalized": "كتاب الإيمان",
+      "routeTarget": "noor://hadith:bukhari:1",
+      "metadata": {
+        "collectionId": "bukhari",
+        "chapterNumber": 1,
+        "hadithCount": 10
+      }
+    },
+    {
+      "id": "hadith:bukhari:2",
+      "category": "hadith",
+      "titleAr": "كتاب الصلاة",
+      "subtitleAr": "10 حديث",
+      "keywordsNormalized": "كتاب الصلاة",
+      "routeTarget": "noor://hadith:bukhari:2",
+      "metadata": {
+        "collectionId": "bukhari",
+        "chapterNumber": 2,
+        "hadithCount": 10
+      }
+    },
+    {
+      "id": "astronomy:screen",
+      "category": "astronomy",
+      "titleAr": "الفلك",
+      "subtitleAr": "بوابة الفلك",
+      "keywordsNormalized": "فلك",
+      "routeTarget": "noor://astronomy",
+      "metadata": {
+        "source": "assets/astronomy/egyptian_heritage.json"
+      }
+    },
+    {
+      "id": "event:gautschy-sirius",
+      "category": "event",
+      "titleAr": "The star Sirius in ancient Egypt and Babylonia",
+      "subtitleAr": "Rita Gautschy, University of Basel / Swiss National Science Foundation",
+      "keywordsNormalized": "The star Sirius in ancient Egypt and Babylonia",
+      "routeTarget": "noor://event:gautschy-sirius",
+      "metadata": {
+        "sourceId": "gautschy-sirius",
+        "publisher": "Rita Gautschy, University of Basel / Swiss National Science Foundation",
+        "url": "https://www.gautschy.ch/~rita/archast/sirius/siriuseng.htm"
+      }
+    },
+    {
+      "id": "event:imcce-sirius",
+      "category": "event",
+      "titleAr": "Heliacal rising of Sirius (Sôthis)",
+      "subtitleAr": "IMCCE, Observatoire de Paris",
+      "keywordsNormalized": "Heliacal rising of Sirius (Sôthis)",
+      "routeTarget": "noor://event:imcce-sirius",
+      "metadata": {
+        "sourceId": "imcce-sirius",
+        "publisher": "IMCCE, Observatoire de Paris",
+        "url": "https://promenade.imcce.fr/en/pages6/724.html"
+      }
+    },
+    {
+      "id": "event:ads-nile-sirius",
+      "category": "event",
+      "titleAr": "Heliacal rising of Sirius and flooding of the Nile",
+      "subtitleAr": "NASA Astrophysics Data System / Bulgarian Astronomical Journal",
+      "keywordsNormalized": "Heliacal rising of Sirius and flooding of the Nile",
+      "routeTarget": "noor://event:ads-nile-sirius",
+      "metadata": {
+        "sourceId": "ads-nile-sirius",
+        "publisher": "NASA Astrophysics Data System / Bulgarian Astronomical Journal",
+        "url": "https://ui.adsabs.harvard.edu/abs/2012BlgAJ..18c..53N/abstract"
+      }
+    },
+    {
+      "id": "event:neugebauer-decans",
+      "category": "event",
+      "titleAr": "The Egyptian Decans",
+      "subtitleAr": "Springer, Astronomy and History: Selected Essays",
+      "keywordsNormalized": "The Egyptian Decans",
+      "routeTarget": "noor://event:neugebauer-decans",
+      "metadata": {
+        "sourceId": "neugebauer-decans",
+        "publisher": "Springer, Astronomy and History: Selected Essays",
+        "url": "https://link.springer.com/chapter/10.1007/978-1-4612-5559-8_11"
+      }
+    },
+    {
+      "id": "event:ucl-zodiac",
+      "category": "event",
+      "titleAr": "The Zodiac in Egypt",
+      "subtitleAr": "UCL Petrie Museum of Egyptian Archaeology, Digital Egypt",
+      "keywordsNormalized": "The Zodiac in Egypt",
+      "routeTarget": "noor://event:ucl-zodiac",
+      "metadata": {
+        "sourceId": "ucl-zodiac",
+        "publisher": "UCL Petrie Museum of Egyptian Archaeology, Digital Egypt",
+        "url": "https://www.ucl.ac.uk/museums-static/digitalegypt/astro/zodiac.html"
+      }
+    },
+    {
+      "id": "event:britannica-pyramid-orientation",
+      "category": "event",
+      "titleAr": "How accurately was the Great Pyramid of Giza aligned with the cardinal directions?",
+      "subtitleAr": "Encyclopaedia Britannica",
+      "keywordsNormalized": "How accurately was the Great Pyramid of Giza aligned with the cardinal directions?",
+      "routeTarget": "noor://event:britannica-pyramid-orientation",
+      "metadata": {
+        "sourceId": "britannica-pyramid-orientation",
+        "publisher": "Encyclopaedia Britannica",
+        "url": "https://www.britannica.com/art/How-accurately-was-the-Great-Pyramid-of-Giza-aligned-with-the-cardinal-directions"
+      }
+    },
+    {
+      "id": "event:iac-pyramid-orientation",
+      "category": "event",
+      "titleAr": "New study on the Astronomical Orientation of the Pyramids of Egypt",
+      "subtitleAr": "Instituto de Astrofísica de Canarias (IAC)",
+      "keywordsNormalized": "New study on the Astronomical Orientation of the Pyramids of Egypt",
+      "routeTarget": "noor://event:iac-pyramid-orientation",
+      "metadata": {
+        "sourceId": "iac-pyramid-orientation",
+        "publisher": "Instituto de Astrofísica de Canarias (IAC)",
+        "url": "https://www.iac.es/en/outreach/news/new-study-astronomical-orientation-pyramids-egypt"
+      }
+    },
+    {
+      "id": "screen:settings",
+      "category": "screen",
+      "titleAr": "الإعدادات",
+      "subtitleAr": "شاشة تطبيق",
+      "keywordsNormalized": "الإعدادات",
+      "routeTarget": "noor://settings",
+      "metadata": {
+        "screenId": "settings"
+      }
+    },
+    {
+      "id": "screen:about",
+      "category": "screen",
+      "titleAr": "عن التطبيق",
+      "subtitleAr": "شاشة تطبيق",
+      "keywordsNormalized": "عن التطبيق",
+      "routeTarget": "noor://about",
+      "metadata": {
+        "screenId": "about"
+      }
+    },
+    {
+      "id": "screen:sources",
+      "category": "screen",
+      "titleAr": "مصادر التوثيق",
+      "subtitleAr": "شاشة تطبيق",
+      "keywordsNormalized": "مصادر التوثيق",
+      "routeTarget": "noor://sources",
+      "metadata": {
+        "screenId": "sources"
+      }
+    },
+    {
+      "id": "screen:index",
+      "category": "screen",
+      "titleAr": "الفهرس الشامل",
+      "subtitleAr": "شاشة تطبيق",
+      "keywordsNormalized": "الفهرس الشامل",
+      "routeTarget": "noor://index",
+      "metadata": {
+        "screenId": "index"
+      }
+    }
+  ]
+}

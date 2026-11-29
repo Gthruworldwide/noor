@@ -144,6 +144,7 @@ Icon _categoryIcon(IndexCategory category) {
     IndexCategory.quran => const Icon(Icons.book),
     IndexCategory.hadith => const Icon(Icons.gavel),
     IndexCategory.adhkar => const Icon(Icons.access_time),
+    IndexCategory.event => const Icon(Icons.history),
     IndexCategory.astronomy => const Icon(Icons.terrain),
     IndexCategory.screen => const Icon(Icons.settings),
   };

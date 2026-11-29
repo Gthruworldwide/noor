@@ -5,11 +5,13 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:sqflite/sqflite.dart';
 
 import 'models/index_entry.dart';
+import 'domain/search_normalizer.dart';
 
 export 'models/index_entry.dart';
 
@@ -117,6 +119,7 @@ final class MasterIndexRepository {
   factory MasterIndexRepository() => _instance;
 
   Database? _db;
+  final List<IndexEntry> _entries = <IndexEntry>[];
   bool _built = false;
   String _currentFingerprint = '';
   IndexBuildState _state = const IndexIdle();
@@ -198,6 +201,14 @@ final class MasterIndexRepository {
     _state = const IndexBuilding();
     _stateController.sink.add(const IndexBuilding());
 
+    final loaded = await _loadEntries();
+    _entries.clear();
+    _entries.addAll(loaded);
+    _recordCountsMap.clear();
+    for (final e in _entries) {
+      _recordCountsMap[e.category] = (_recordCountsMap[e.category] ?? 0) + 1;
+    }
+
     _currentFingerprint = newFingerprint;
     _built = true;
     _state = IndexReady(IndexBuildSummary(
@@ -210,10 +221,67 @@ final class MasterIndexRepository {
     _stateController.sink.add(_state);
   }
 
-  /// يبحث محلياً فقط؛ لا اتصال خارجي في أي مسار.
-  Future<List<SearchHit>> search(IndexSearchRequest request) async {
-    return const <SearchHit>[];
+  Future<List<IndexEntry>> _loadEntries() async {
+    try {
+      final file = File('assets/data/master_index.json');
+      if (!await file.exists()) return const <IndexEntry>[];
+      final text = await file.readAsString();
+      final json = jsonDecode(text) as Map<String, dynamic>;
+      final raw = (json['entries'] as List<dynamic>?) ?? const [];
+      final out = <IndexEntry>[];
+      for (final r in raw) {
+        final m = r as Map<String, dynamic>;
+        final catCode = m['category']?.toString() ?? '';
+        final cat = IndexCategory.fromCode(catCode);
+        if (cat == null) continue;
+        final metaRaw = m['metadata'];
+        final metadata = (metaRaw is Map) ? Map<String, Object?>.from(metaRaw) : null;
+        out.add(IndexEntry(
+          id: m['id']?.toString() ?? '',
+          category: cat,
+          titleAr: m['titleAr']?.toString() ?? '',
+          subtitleAr: m['subtitleAr']?.toString() ?? '',
+          keywordsNormalized: m['keywordsNormalized']?.toString() ?? '',
+          routeTarget: m['routeTarget']?.toString() ?? '',
+          metadata: metadata,
+        ));
+      }
+      return out;
+    } catch (_) {
+      return const <IndexEntry>[];
+    }
   }
+
+  Future<List<SearchHit>> search(IndexSearchRequest request) async {
+    if (!_built || _entries.isEmpty) return const <SearchHit>[];
+    if (request.kinds.isEmpty) return const <SearchHit>[];
+    final tokens = SearchNormalizer.tokens(request.text);
+    if (tokens.isEmpty) return const <SearchHit>[];
+
+    final hits = <SearchHit>[];
+    for (final entry in _entries) {
+      if (!request.kinds.contains(entry.category)) continue;
+      final hay = '${entry.titleAr} ${entry.subtitleAr} ${entry.keywordsNormalized} ${entry.routeTarget}';
+      final normalizedHay = SearchNormalizer.normalize(hay);
+      final matched = tokens.every((t) => normalizedHay.contains(t));
+      if (!matched) continue;
+      hits.add(SearchHit(
+        recordId: entry.id,
+        kind: entry.category,
+        title: entry.titleAr,
+        subtitle: entry.subtitleAr,
+        body: entry.keywordsNormalized,
+        reference: entry.routeTarget,
+        target: entry.routeTarget,
+        score: 0,
+      ));
+      if (hits.length >= request.limit) break;
+    }
+    return hits;
+  }
+
+  /// عناصر الفهرس (للعرض/الاختبار).
+  List<IndexEntry> get entries => List<IndexEntry>.unmodifiable(_entries);
 
   /// يغلق المتجر ويحرر الموارد.
   Future<void> close() async {
