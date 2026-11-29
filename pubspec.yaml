@@ -38,6 +38,8 @@ dependencies:
   # فهرس SQLite FTS5 يُبنى داخل Isolate.run بلا منصة أصلية؛ sqlite3 3.x
   # يوفّر المكتبة عبر build hooks لنفس VM المستخدم في الاختبارات.
   sqflite_common_ffi: 2.4.7
+  # Platform interface used by tests to mock the app documents directory.
+  path_provider_platform_interface: ^2.1.3
   # Pure-Dart Coptic conversion (app only); astronomy helpers live in maadelat.
   kiahk: ^0.1.6
   # Unified formula catalogue: astronomy, ancient-Egypt models and qibla helpers.

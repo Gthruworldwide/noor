@@ -1,13 +1,11 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
-import '../models/user_backup_payload.dart';
+import '../services/local_backup_service.dart';
 
-/// بطاقة حساب المزامنة المعروضة في شاشة الإعدادات.
-/// تعرض الحالة (مُسجل دخول / مُخارج) وتوفر أزرار للتفضيلات المحلية.
-/// هذه البطاقة لا تتطلب حساب Google - التخزين محلي فقط.
+/// بطاقة النسخة الاحتياطية المحلية في شاشة الإعدادات.
+///
+/// اسم سابق `AccountSyncTile`. الآن لا تطلب حسابًا ولا تدّعي تسجيل دخول
+/// سحابي؛ تستخدم [LocalBackupService] (نسخة محلية حقيقية دون Google Drive).
 class AccountSyncTile extends StatefulWidget {
   const AccountSyncTile({super.key, required this.onSyncChanged});
 
@@ -18,57 +16,52 @@ class AccountSyncTile extends StatefulWidget {
 }
 
 class _AccountSyncTileState extends State<AccountSyncTile> {
-  bool _isSignedIn = false;
+  bool _hasBackup = false;
+  final LocalBackupService _service = LocalBackupService();
 
   @override
   void initState() {
     super.initState();
-    // Check if there's a local backup file to determine "signed in" state
-    // For now, start with false (offline-first)
     _checkLocalBackup();
   }
 
-  void _checkLocalBackup() {
-    // Check if backup exists in local storage
-    _isSignedIn =
-        false; // Simplified: no cloud sign-in, just local backup check
-    widget.onSyncChanged(_isSignedIn);
+  Future<void> _checkLocalBackup() async {
+    final has = await _service.hasBackup();
+    if (!mounted) return;
+    setState(() => _hasBackup = has);
+    widget.onSyncChanged(has);
   }
 
   Future<void> _exportLocalBackup() async {
-    // Export current preferences to local file
-    final payload = UserBackupPayload(
-      isDarkMode: true,
-      selectedFontSize: 'medium',
-      selectedCity: 'Cairo',
-    );
-    // Write to local persistent storage
-    final directory = await _getLocalBackupDirectory();
-    final file = File('${directory.path}/local_backup.json');
-    await file.writeAsBytes(payload.toJson().codeUnits);
-    setState(() => _isSignedIn = true);
-    widget.onSyncChanged(true);
+    try {
+      await _service.exportBackup();
+      await _checkLocalBackup();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم إنشاء نسخة احتياطية محلية')),
+      );
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذّر إنشاء النسخة الاحتياطية')),
+      );
+    }
   }
 
   Future<void> _importLocalBackup() async {
-    // Read from local backup file
-    final directory = await _getLocalBackupDirectory();
-    final file = File('${directory.path}/local_backup.json');
-    if (file.existsSync()) {
-      await file.readAsString();
-      // Parse and apply - simplified
-      setState(() => _isSignedIn = true);
-      widget.onSyncChanged(true);
+    try {
+      await _service.importBackup();
+      await _checkLocalBackup();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تمت الاستعادة من النسخة الاحتياطية')),
+      );
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لا نسخة احتياطية أو ملف غير صالح')),
+      );
     }
-  }
-
-  Future<Directory> _getLocalBackupDirectory() async {
-    final appDocDir = await getApplicationDocumentsDirectory();
-    final backupDir = Directory('${appDocDir.path}/backup');
-    if (!backupDir.existsSync()) {
-      await backupDir.create(recursive: true);
-    }
-    return backupDir;
   }
 
   @override
@@ -83,18 +76,20 @@ class _AccountSyncTileState extends State<AccountSyncTile> {
             // Status row
             Row(
               children: [
-                Icon(
-                  _isSignedIn ? Icons.account_circle : Icons.person_off,
-                  size: 28,
-                ),
+                Icon(_hasBackup ? Icons.backup : Icons.person_off, size: 28),
                 const SizedBox(width: 8),
                 Text(
-                  _isSignedIn
-                      ? 'م sauvegarde locale' // Local backup available
-                      : 'لا نسخ احتياطية',
+                  _hasBackup ? 'نسخة احتياطية محلية متاحة' : 'لا نسخ احتياطية',
                   style: const TextStyle(fontSize: 16),
                 ),
               ],
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'نسخة احتياطية محلية حقيقية؛ لا حساب ولا سحابة. '
+              'تشمل التفضيلات، اللغة، آخر موضع قراءة، المفضلة، '
+              'إعدادات الهوية والملخص اليومي، وسجل التنزيل.',
+              style: TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 12),
             // Buttons
@@ -104,12 +99,12 @@ class _AccountSyncTileState extends State<AccountSyncTile> {
                 ElevatedButton.icon(
                   onPressed: _exportLocalBackup,
                   icon: const Icon(Icons.download),
-                  label: const Text('تصديرlocally'),
+                  label: const Text('تصدير محلي'),
                 ),
                 ElevatedButton.icon(
                   onPressed: _importLocalBackup,
                   icon: const Icon(Icons.upload),
-                  label: const Text('استيرادlocally'),
+                  label: const Text('استيراد محلي'),
                 ),
               ],
             ),

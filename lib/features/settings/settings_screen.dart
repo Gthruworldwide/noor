@@ -12,21 +12,27 @@ import 'sources_screen.dart';
 import '../../core/prefs.dart';
 import '../../widgets/common.dart';
 
+import '../../core/index/presentation/global_index_screen.dart';
 import '../../core/locale/locale_controller.dart';
+import '../../storage/presentation/storage_management_screen.dart';
+import '../../sync/presentation/account_sync_tile.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
-    required this.isDark,
-    required this.onToggleTheme,
-    required this.locale,
-    required this.onSetLocale,
+    this.isDark = false,
+    this.onToggleTheme = _noopToggleTheme,
+    this.locale = const Locale('ar'),
+    this.onSetLocale = _noopSetLocale,
   });
 
   final bool isDark;
   final Future<void> Function() onToggleTheme;
   final Locale locale;
   final Future<void> Function(String code) onSetLocale;
+
+  static Future<void> _noopToggleTheme() async {}
+  static Future<void> _noopSetLocale(String _) async {}
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -209,6 +215,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           Card(
             child: ListTile(
+              leading: const Icon(Icons.library_books_outlined),
+              title: const Text('الفهرس الشامل'),
+              subtitle: const Text('بحث وتصفح كل المحتوى والتنقل noor://'),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const GlobalIndexScreen(),
+                ),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
               leading: const Icon(Icons.description_outlined),
               title: const Text('المصادر والتراخيص'),
               subtitle: const Text('الخطوط وإسناد الميزات'),
@@ -356,6 +375,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SectionTitle('التخزين والتحميلات'),
           const SizedBox(height: 8),
           Card(
+            child: ListTile(
+              leading: const Icon(Icons.storage_outlined),
+              title: const Text('إدارة تخزين التلاوات'),
+              subtitle: const Text(
+                'مساحة القارئ، ملفات .mp3 الموحّدة، حذف السور',
+              ),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      StorageManagementScreen(onDeleteConfirmed: (_) {}),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -375,6 +411,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
+          const Divider(height: 32),
+          const SectionTitle('النسخة الاحتياطية المحلية'),
+          const SizedBox(height: 8),
+          // المرحلة الأولى: `LocalBackupService` نسخة محلية حقيقية بلا سحابة.
+          AccountSyncTile(onSyncChanged: (_) {}),
           const SizedBox(height: 24),
           const Center(
             child: Text(

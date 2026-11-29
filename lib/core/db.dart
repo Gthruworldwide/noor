@@ -415,6 +415,15 @@ class AppDatabase {
     }
   }
 
+  Future<void> close() async {
+    await _db?.close();
+    _db = null;
+  }
+
+  Future<void> clearFavorites(String kind) async {
+    await (await db).delete('favorites', where: 'kind = ?', whereArgs: [kind]);
+  }
+
   Future<List<String>> favorites(String kind) async {
     final rows = await (await db).query(
       'favorites',

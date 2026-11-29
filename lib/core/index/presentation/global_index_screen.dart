@@ -1,14 +1,15 @@
 /// شاشة "الفهرس الشامل" (Global Index Screen).
 ///
 /// تتيح للمستخدم تصفح كل المحتوى المفهرس في التطبيق (قرآن، أحاديث، أذكار، فلك، شاشات)
-/// بالتصنيف والبحث العربي المطبَّر، وفتح أي عنصر مباشرة عبر روابط مستقرة.
+/// بالتصنيف والبحث العربي المطبَّر، وفتح أي عنصر مباشرة عبر روابط مستقرة `noor://`.
 ///
-/// البحث يعمل على keywordsNormalized (تنقية عربية) من دون إنترنت،
-/// والعارض يعرض العنوان العربي كما هو من دون قص أو تعديل نص ديني.
+/// الإحصائيات والسجلات من `MasterIndexRepository` الفعلي (لا عدادات/عينات ثابتة)،
+/// وزر البحث يفتح بحثًا محليًا. التنقل عبر `NoorRouteHandler`.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/noor_route_handler.dart';
 import '../master_index_repository.dart';
 
 /// شاشة الفهرس الشامل.
@@ -23,6 +24,11 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
   final MasterIndexRepository _repo = MasterIndexRepository();
   final ValueNotifier<IndexBuildState> _stateController =
       ValueNotifier<IndexBuildState>(const IndexIdle());
+  final TextEditingController _searchController = TextEditingController();
+
+  bool _isSearching = false;
+  String _query = '';
+  List<IndexEntry> _searchResults = const [];
 
   @override
   void initState() {
@@ -33,22 +39,54 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
   @override
   void dispose() {
     _stateController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
-  /// يبني الفهرس (يُستدعى من initState).
+  /// يبني الفهرس من الحالة الفعلية للمستودع (لا يفرض IndexReady).
   Future<void> _buildIndex() async {
     _stateController.value = const IndexBuilding();
-    await _repo.ensureBuilt();
-    _stateController.value = IndexReady(
-      IndexBuildSummary(
-        status: IndexBuildStatus.ready,
-        recordCounts: _getRecordCounts(),
-        builtAtUtc: DateTime.now(),
-        durationMs: 0,
-        fingerprint: _repo.fingerprint,
-      ),
-    );
+    try {
+      await _repo.ensureBuilt();
+      _stateController.value = _repo.state;
+    } on Object catch (e) {
+      _stateController.value = IndexFailed('$e');
+    }
+  }
+
+  Future<void> _performSearch(String query) async {
+    final q = query.trim();
+    setState(() {
+      _query = q;
+      _isSearching = q.isNotEmpty;
+    });
+    if (q.isEmpty) {
+      setState(() => _searchResults = const []);
+      return;
+    }
+    final hits = await _repo.search((
+      text: q,
+      kinds: IndexCategory.values.toSet(),
+      limit: kMaxSearchLimit,
+    ));
+    if (!mounted) return;
+    setState(() {
+      _searchResults = hits
+          .map(
+            (h) => _repo.entries.firstWhere(
+              (e) => e.id == h.recordId,
+              orElse: () => IndexEntry(
+                id: h.recordId,
+                category: h.kind,
+                titleAr: h.title,
+                subtitleAr: h.subtitle,
+                keywordsNormalized: h.body,
+                routeTarget: h.target,
+              ),
+            ),
+          )
+          .toList();
+    });
   }
 
   @override
@@ -60,7 +98,13 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
           IconButton(
             icon: const Icon(Icons.search),
             tooltip: 'البحث في الفهرس',
-            onPressed: () {},
+            onPressed: () {
+              setState(() => _isSearching = !_isSearching);
+              if (!_isSearching) {
+                _searchController.clear();
+                _performSearch('');
+              }
+            },
           ),
         ],
       ),
@@ -73,7 +117,7 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
             case IndexBuilding():
               return const Center(child: CircularProgressIndicator());
             case IndexReady(:final summary):
-              return _buildIndexContent(summary);
+              return _buildIndexContent(context, summary);
             case IndexFailed(:final message):
               return Center(
                 child: Text(
@@ -86,59 +130,80 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
       ),
     );
   }
-}
 
-/// عدد العناصر المفهرسة لكل تصنيف.
-Map<IndexCategory, int> _getRecordCounts() {
-  return {
-    IndexCategory.quran: 114,
-    IndexCategory.hadith: 0,
-    IndexCategory.adhkar: 0,
-    IndexCategory.astronomy: 0,
-    IndexCategory.screen: 5,
-  };
-}
-
-/// يبني قائمة التصنيفات مع أعدادها.
-Widget _buildIndexContent(IndexBuildSummary summary) {
-  return ListView(
-    padding: const EdgeInsets.all(12),
-    children: [
-      const Text(
-        'محتوى التطبيق المفهرس',
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-      ),
-      const SizedBox(height: 8),
-      for (final category in IndexCategory.values)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Card(
-            child: ListTile(
-              leading: _categoryIcon(category),
-              title: Text(category.arabicLabel),
-              trailing: Text('${summary.recordCounts[category] ?? 0} عنصر'),
+  Widget _buildIndexContent(BuildContext context, IndexBuildSummary summary) {
+    final entries = _isSearching && _query.isNotEmpty
+        ? _searchResults
+        : _repo.entries;
+    return Column(
+      children: [
+        if (_isSearching)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              controller: _searchController,
+              textAlign: TextAlign.right,
+              onChanged: _performSearch,
+              decoration: const InputDecoration(
+                hintText: 'بحث في الفهرس...',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
             ),
           ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              const Text(
+                'محتوى التطبيق المفهرس',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              for (final category in IndexCategory.values)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Card(
+                    child: ListTile(
+                      leading: _categoryIcon(category),
+                      title: Text(category.arabicLabel),
+                      trailing: Text(
+                        '${summary.recordCounts[category] ?? 0} عنصر',
+                      ),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 24),
+              const Text(
+                'السجلات:',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              for (final entry in entries)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  child: ListTile(
+                    title: Text(
+                      entry.titleAr,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: entry.subtitleAr.isEmpty
+                        ? null
+                        : Text(entry.subtitleAr),
+                    onTap: () => _navigateTo(context, entry),
+                  ),
+                ),
+            ],
+          ),
         ),
-      const SizedBox(height: 24),
-      const Text(
-        'أمثلة من الفهرس:',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-      ),
-      const SizedBox(height: 8),
-      for (final entry in _sampleEntries.take(5))
-        ListTile(
-          title: Text(entry.titleAr),
-          subtitle: Text(entry.subtitleAr),
-          onTap: () => _navigateTo(entry),
-        ),
-    ],
-  );
-}
+      ],
+    );
+  }
 
-/// توجه إلى مسار العنصر.
-void _navigateTo(IndexEntry entry) {
-  debugPrint('Navigating to: ${entry.routeTarget}');
+  /// توجه إلى مسار العنصر عبر `noor://`. لا `debugPrint`.
+  Future<void> _navigateTo(BuildContext context, IndexEntry entry) async {
+    await NoorRouteHandler.open(context, entry.routeTarget);
+  }
 }
 
 Icon _categoryIcon(IndexCategory category) {
@@ -151,23 +216,3 @@ Icon _categoryIcon(IndexCategory category) {
     IndexCategory.screen => const Icon(Icons.settings),
   };
 }
-
-// أمثلة للعرض.
-final _sampleEntries = [
-  const IndexEntry(
-    id: 'quran:2:255',
-    category: IndexCategory.quran,
-    titleAr: 'آية الكرسي',
-    subtitleAr: 'من سورة البقرة',
-    keywordsNormalized: 'آية الكرسي',
-    routeTarget: 'noor://quran:2:255',
-  ),
-  const IndexEntry(
-    id: 'hadith:bukhari:1:1',
-    category: IndexCategory.hadith,
-    titleAr: 'حديث صحيح',
-    subtitleAr: 'من صحيح البخاري',
-    keywordsNormalized: 'حديث صحيح',
-    routeTarget: 'noor://hadith:bukhari:1:1',
-  ),
-];

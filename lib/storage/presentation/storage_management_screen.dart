@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/recitation_storage_manager.dart';
 
-/// Screen for managing recitation storage.
-/// Opens from "Listen" or "Settings" screen.
-/// Shows total size, list of readers, and delete actions.
+/// Screen for managing recitation storage (المرحلة الأولى — تخزين موحّد).
+///
+/// يعرض إجمالي المساحة وحجم كل قارئ، عدد السور `.mp3`، وإجراءات الحذف،
+/// من جذر `recitations/<reciter>/<NNN>.mp3` نفسه الذي يستخدمه `DownloadService`.
 class StorageManagementScreen extends StatefulWidget {
   const StorageManagementScreen({super.key, required this.onDeleteConfirmed});
 
@@ -20,8 +21,10 @@ class StorageManagementScreen extends StatefulWidget {
 class _StorageManagementScreenState extends State<StorageManagementScreen> {
   double _totalSizeBytes = 0;
   final Map<String, double> _readerSizes = {};
+  final Map<String, int> _readerSurahs = {};
   List<String> _readers = [];
   bool _isLoading = true;
+  Directory? _root;
 
   @override
   void initState() {
@@ -30,44 +33,43 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
   }
 
   Future<void> _loadStorageInfo() async {
-    // Initialize default directory
-    final defaultDir =
-        await RecitationStorageManager.initializeDefaultDirectory();
-    final retainDir =
-        await RecitationStorageManager.initializeRetainDirectory();
+    final root = await RecitationStorageManager.initializeDefaultDirectory();
+    _root = root;
 
-    // Calculate total size across both directories
-    final totalDefault = await RecitationStorageManager.calculateTotalSize(
-      defaultDir,
-    );
-    final totalRetain = await RecitationStorageManager.calculateTotalSize(
-      retainDir,
-    );
-    final totalBytes = totalDefault + totalRetain;
+    // إجمالي المساحة من جذر التلاوات الفعلي فقط، بلا مجلدات إضافية مضاعفة.
+    final totalBytes = await RecitationStorageManager.calculateTotalSize(root);
 
-    // Read reader folders to compute per-reader sizes
-    final defaultFiles = await defaultDir.list().toList();
+    // قراءة مجلدات القراء الفعلية داخل الجذر.
     final readersSet = <String>{};
-
-    for (var entity in defaultFiles) {
+    await for (final entity in root.list()) {
       if (entity is Directory) {
-        final name = entity.path.split('/').last;
-        // Assume folder name is the reciter key (e.g., "hafsa", "mujawwad")
-        readersSet.add(name);
+        readersSet.add(_baseName(entity.path));
       }
     }
 
-    // Calculate per-reader sizes
-    for (var reciter in readersSet) {
-      final size = await RecitationStorageManager.calculateReaderSize(
+    final sizes = <String, double>{};
+    final surahs = <String, int>{};
+    for (final reciter in readersSet) {
+      sizes[reciter] = await RecitationStorageManager.calculateReaderSize(
         reciter,
-        defaultDir,
+        root,
       );
-      _readerSizes[reciter] = size;
+      surahs[reciter] = await RecitationStorageManager.countSurahsForReader(
+        reciter,
+        root,
+      );
     }
+
+    if (!mounted) return;
     setState(() {
       _totalSizeBytes = totalBytes;
-      _readers = readersSet.toList();
+      _readerSizes
+        ..clear()
+        ..addAll(sizes);
+      _readerSurahs
+        ..clear()
+        ..addAll(surahs);
+      _readers = readersSet.toList()..sort();
       _isLoading = false;
     });
   }
@@ -88,6 +90,7 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
             onPressed: () {
               Navigator.of(ctx).pop();
               widget.onDeleteConfirmed(action);
+              _deleteAllAndRefresh();
             },
             child: const Text('Yes', style: TextStyle(color: Colors.red)),
           ),
@@ -96,10 +99,18 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
     );
   }
 
-  /// Count approximate surahs for a reader (placeholder)
-  int _countSurahsForReader(String reciter) {
-    // In a full impl, this would scan metadata or file names
-    return 60; // placeholder
+  Future<void> _deleteAllAndRefresh() async {
+    final root = _root;
+    if (root != null) {
+      await RecitationStorageManager.deleteAll(root);
+    }
+    await _loadStorageInfo();
+  }
+
+  static String _baseName(String path) {
+    final norm = path.replaceAll('\\', '/');
+    final idx = norm.lastIndexOf('/');
+    return idx == -1 ? norm : norm.substring(idx + 1);
   }
 
   @override
@@ -128,6 +139,14 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  // دقة: ملفات .mp3 في مجلد التطبيق الخاص؛ لا بقاء بعد uninstall.
+                  const Text(
+                    'الملفات الصوتية (.mp3) محفوظة في مجلد التطبيق الخاص '
+                    'recitations/<القارئ>/<السورة>.mp3. لا تبقى بعد إلغاء التثبيت؛ '
+                    'استخدم النسخة الاحتياطية المحلية للإعدادات والبيانات.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
                   const SizedBox(height: 24),
 
                   // Readers list
@@ -150,7 +169,7 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
                     ..._readers.map((reciter) {
                       final sizeMb =
                           (_readerSizes[reciter] ?? 0) / (1024 * 1024);
-                      final surahCount = _countSurahsForReader(reciter);
+                      final surahCount = _readerSurahs[reciter] ?? 0;
                       return Card(
                         margin: const EdgeInsets.only(top: 8),
                         child: Padding(

@@ -11,13 +11,13 @@
 | **القرآن** | `lib/features/quran/` | شاشة المصحف، بحث قرآني، حفظ آخر موضع |
 | **الصوتيات** | `lib/features/audio/` (أو `lib/services/audio_handler.dart`) | تشغيل الصوت، MediaSession، شاشة القفل، Bluetooth |
 | **الحديث** | `lib/hadith/` | books/chapters/entries، repository، presentation |
-| **التنزيلات** | `lib/services/download_service.dart`, `lib/storage/` | background_downloader، إدارة مساحة التخزين |
+| **التنزيلات** | `lib/services/download_service.dart`, `lib/storage/` | Dart HTTP متسلسل، تخزين موحّد `recitations/<reciter>/<NNN>.mp3`، `RecitationStorageManager`، `StorageManagementScreen` |
 | **القبلة/المواقيت** | `lib/services/prayer_service.dart`, `lib/features/prayer/` | adhan_dart، Qibla، موقع |
 | **السيرة/الأحداث** | `lib/discovery/` | discovery events، sectioned UI |
 | **الفلك** | `lib/astronomy/` | planetarium، sky dome، events، heritage |
 | **الذكاء (اختياري)** | `lib/services/ai_service.dart` | AI provider client (proxy through Cloudflare Worker) |
 | **الهوية/الإشعارات** | `lib/identity/` | identity store، notification planner |
-| **المزامنة** | `lib/sync/` | local backup/restore (no cloud credentials) |
+| **المزامنة** | `lib/sync/` | `LocalBackupService` نسخة احتياطية محلية حقيقية (no cloud)، `UserBackupPayload` schemaVersion، `AccountSyncTile` |
 | **ال shell/الواجهة** | `lib/features/shell.dart`, `lib/app.dart` | تبويبات رئيسية، Material 3، RTL |
 | **الإعدادات** | `lib/features/settings/` | settings screen |
 
@@ -27,8 +27,9 @@
   - `domain/index_models.dart` — نماذج النطاق (`IndexKind`, `IndexRecord`, `SearchHit`, `IndexBuildSummary`, `IndexBuildState`).
   - `domain/master_index_repository.dart` — عقد المستودع (abstract interface).
   - `domain/search_normalizer.dart` — تطبيع البحث (SearchNormalizer).
-  - `master_index_repository.dart` — تنفيذ المستودع (singleton، ensureBuilt/rebuild/search/summary/close).
-  - `presentation/global_index_screen.dart` — شاشة «الفهرس الشامل».
+  - `master_index_repository.dart` — تنفيذ المستودع (singleton، ensureBuilt/rebuild/search/summary/close)، تحميل AssetBundle/`AssetTextReader`، `IndexFailed`.
+  - `domain/noor_route_handler.dart` — موجّه تنقل `noor://` فعلي.
+  - `presentation/global_index_screen.dart` — شاشة «الفهرس الشامل» (إحصائيات/سجلات فعلية، بحث، تنقل `noor://`).
 - `lib/core/assets/asset_text_reader.dart` — قارئ نصوص assets.
 - `lib/core/db.dart` — SQLite (sqflite).
 - `lib/core/api.dart` — ApiClient.
@@ -49,9 +50,9 @@
 | `assets/quran/surah_catalog.json` | كتالوج 114 سورة (number, name, ayahCount, revelationType) |
 | `assets/config/surah_names.json` | أسماء السور (مصدر موثّق) |
 | `assets/data/hadith/collections.json` | بيان مصادر/كتب الحديث + grade glossary |
-| `assets/data/hadith/ar/bukhari.json` | صحيح البخاري (ar) |
-| `assets/data/hadith/en/bukhari.json` | صحيح البخاري (en) |
-| `assets/data/master_index.json` | **الفهرس الموحد** (Quran 114 + Hadith + Astronomy + Events + Screens) |
+| `assets/data/hadith/ar/bukhari.json` | (عينة تجريبية معطّلة P0 — لا تُحمَّل/تُعرض؛ `kLocalHadithArchiveEnabled=false`) |
+| `assets/data/hadith/en/bukhari.json` | (عينة تجريبية معطّلة P0 — لا تُحمَّل/تُعرض) |
+| `assets/data/master_index.json` | **الفهرس الموحد** (Quran 114 + Astronomy + Events + Screens + حديث بلا أعداد مخترعة) |
 | `assets/data/adhkar/` | (فارغة — placeholders only; no fabricated content) |
 | `assets/astronomy/egyptian_heritage.json` | مادة تعليمية (Sirius/Nile/etc.) |
 | `assets/astronomy/iau_constellation_*.json` | حدود/أسماء الكوكبات |
@@ -61,8 +62,8 @@
 
 ## 3. خريطة التخزين المحلي (SQLite + مجلدات الصوت)
 
-- SQLite (`sqflite`): نص المصحف، الأحاديث، الفهرس FTS5، علامة القراءة، التفضيلات.
-- الصوتيات: مجلد خاص بالتطبيق (mp3 Quran files) — `background_downloader` (per-surah tasks).
+- SQLite (`sqflite`): نص المصحف، الأحاديث، الفهرس الموحد، علامة القراءة، التفضيلات. البحث محلي `LIKE` (ليس FTS5 حاليًا).
+- الصوتيات: مجلد خاص بالتطبيق `recitations/<reciter>/<NNN>.mp3` — `DownloadService` (Dart HTTP متسلسل) + `RecitationStorageManager`. لا بقاء بعد إلغاء التثبيت.
 - الإعدادات: SharedPreferences (`lib/core/prefs.dart`).
 - قاعدة البيانات: `lib/core/db.dart` (AppDatabase).
 
@@ -70,13 +71,13 @@
 
 | الوحدة | الاختبارات |
 |---|---|
-| core | `test/core/locale_test.dart`, `test/core/master_index_test.dart` |
+| core | `test/core/locale_test.dart`, `test/core/master_index_test.dart`, `test/core/noor_route_handler_test.dart` |
 | hadith | `test/hadith/collection_loader_test.dart`, `test/hadith/entry_model_test.dart`, `test/hadith/grade_model_test.dart` |
 | astronomy | `test/astronomy/*.dart` (≥ 25 test files) |
 | discovery | `test/discovery/*.dart` (4 files) |
 | identity | `test/identity/*.dart` (3 files) |
-| storage | `test/storage/space_manager_test.dart` |
-| sync | `test/sync/backup_payload_test.dart` |
+| storage | `test/storage/space_manager_test.dart`, `test/storage/recitation_storage_manager_test.dart` |
+| sync | `test/sync/backup_payload_test.dart`, `test/sync/local_backup_test.dart` |
 | services | `test/services/ai_provider_client_test.dart`, `test/services_test.dart` |
 | UI/branding | `test/ui_test.dart`, `test/branding_test.dart` |
 

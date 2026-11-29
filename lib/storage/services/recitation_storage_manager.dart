@@ -1,165 +1,230 @@
-import 'dart:io' show Directory, File;
+import 'dart:io' show Directory, File, Platform;
 
 import 'package:path_provider/path_provider.dart';
 
-/// Manager for smart Quran recitation storage.
-/// Handles:
-/// - Determining save path (default mode vs retain-after-uninstall mode).
-/// - Calculating consumed space in bytes/MB per reader/surah.
-/// - Deleting specific surahs or all recitations.
-/// - Managing .nomedia files to prevent music player visibility.
+/// طبقة تخزين واحدة موحّدة لملفات التلاوة MP3 (المرحلة الأولى).
+///
+/// `DownloadService` يحفظ الملفات في مجلد التطبيق الخاص:
+/// `<appDocDir>/recitations/<reciter>/<NNN>.mp3`.
+/// هذه الطبقة تعرف المسار الفعلي، الملحق `.mp3`، القارئ، والسورة،
+/// وتنفّذ الحجم/الحذف عبر نفس الجذر. لا افتراضات قديمة بامتداد `.noor`.
 class RecitationStorageManager {
-  /// Default subfolder name within app documents directory
-  static const String _defaultSubfolder = 'recitations';
+  /// Subfolder name within app documents directory
+  static const String defaultSubfolder = 'recitations';
 
-  /// Subfolder name for retain-after-uninstall mode
-  static const String _retainSubfolder = '.NoorRecitations';
-
-  /// Audio file extension recognized by just_audio
-  static const String _audioExt = '.noor';
+  /// الملحق الفعلي لملفات التلاوة التي ينشئها `DownloadService`.
+  static const String audioExt = '.mp3';
 
   /// .nomedia file name
   static const String _nomediaFile = '.nomedia';
 
-  /// Get default directory: `<getApplicationDocumentsDirectory()>/recitations/`
-  static Future<Directory> get _defaultDirectory async {
+  /// جذر مجلد التلاوات: `<appDocDir>/recitations/`
+  static Future<Directory> recitationsRoot() async {
     final appDocDir = await getApplicationDocumentsDirectory();
-    return Directory('${appDocDir.path}/$_defaultSubfolder');
+    return Directory(
+      '${appDocDir.path}${Platform.pathSeparator}$defaultSubfolder',
+    );
   }
 
-  /// Get retain directory: shared location for files that survive uninstall
-  static Future<Directory> _getRetainDirectory() async {
-    final appDocDir = await getApplicationDocumentsDirectory();
-    return Directory('${appDocDir.path}/$_retainSubfolder');
+  /// مجلد قارئ محدد داخل الجذر. `reciterKey` يُنظّف كما في `DownloadService`.
+  static Future<Directory> reciterDirectory(
+    String reciterKey, {
+    Directory? root,
+  }) async {
+    final base = root ?? await recitationsRoot();
+    final safe = sanitizeReciterKey(reciterKey);
+    return Directory(
+      '${base.path}${Platform.pathSeparator}${safe.isEmpty ? 'reciter' : safe}',
+    );
   }
+
+  /// ينظّف معرّف القارئ لاسم مجلد آمن، مطابق `DownloadService`.
+  static String sanitizeReciterKey(String reciterKey) {
+    final safe = reciterKey.replaceAll(RegExp(r'[^\w\-.]'), '_');
+    return safe.isEmpty ? 'reciter' : safe;
+  }
+
+  /// اسم ملف السورة كما يستخدمه `DownloadService`: `<NNN>.mp3`.
+  static String surahFileName(int surahNumber) =>
+      '${surahNumber.toString().padLeft(3, '0')}$audioExt';
+
+  // ---------- init ----------
 
   /// Initialize default directory with .nomedia file
   static Future<Directory> initializeDefaultDirectory() async {
-    final dir = await _defaultDirectory;
-    if (!_directoryExists(dir)) {
-      await dir.create(recursive: true);
-    }
-    // Create .nomedia file to hide from music players
-    final nomediaPath = '${dir.path}/$_nomediaFile';
-    if (!File(nomediaPath).existsSync()) {
-      File(nomediaPath).create(recursive: false);
-    }
+    final dir = await recitationsRoot();
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    await _ensureNomedia(dir);
     return dir;
   }
 
-  /// Initialize retain directory
+  /// للتوافق مع الاختبارات والإعدادات القديمة.
+  ///
+  /// ملاحظة دقيقة: المجلد المُعاد **داخل مجلد التطبيق الخاص**
+  /// (`<appDocDir>/.NoorRecitations`)؛ وهو **لا يبقى بعد إلغاء التثبيت**
+  /// (uninstall). لا ندّعي بقاء أي ملفات بعد إلغاء التثبيت؛ النسخة الاحتياطية
+  /// الحقيقية للإعدادات/البيانات تُستخدم عبر `LocalBackupService`. التطبيق
+  /// الفعلي للتنزيلات يستخدم جذر `recitations/` أعلاه.
   static Future<Directory> initializeRetainDirectory() async {
-    final dir = await _getRetainDirectory();
-    if (!_directoryExists(dir)) {
-      await dir.create(recursive: true);
-    }
-    // Create .nomedia inside retain dir too
-    final nomediaPath = '${dir.path}/$_nomediaFile';
-    if (!File(nomediaPath).existsSync()) {
-      File(nomediaPath).create(recursive: false);
-    }
+    final appDocDir = await getApplicationDocumentsDirectory();
+    final dir = Directory(
+      '${appDocDir.path}${Platform.pathSeparator}.NoorRecitations',
+    );
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    await _ensureNomedia(dir);
     return dir;
   }
 
-  static bool _directoryExists(Directory directory) => directory.existsSync();
-
-  /// Calculate total size of all files in directory (bytes)
-  static Future<double> calculateTotalSize(Directory directory) async {
-    final files = await directory.list().toList();
-    double total = 0;
-    for (var file in files) {
-      if (file is File) {
-        try {
-          total += await file.length();
-        } catch (_) {
-          // ignore unreadable files
-        }
-      } else if (file is Directory) {
-        total += await calculateTotalSize(file);
-      }
+  static Future<void> _ensureNomedia(Directory dir) async {
+    final nomedia = File('${dir.path}${Platform.pathSeparator}$_nomediaFile');
+    if (!nomedia.existsSync()) {
+      await nomedia.create(recursive: false);
     }
-    return total;
-  }
-
-  /// Calculate size for a specific reciter/reader
-  static Future<double> calculateReaderSize(
-    String reciterKey,
-    Directory directory,
-  ) async {
-    final files = await directory.list().toList();
-    double total = 0;
-    for (var file in files) {
-      if (file is File) {
-        final path = file.path;
-        // Check if file belongs to this reciter (path contains key or has .noor ext)
-        final bool matchesKey = path.contains(reciterKey);
-        final bool hasAudioExt = path.endsWith(_audioExt);
-        if (matchesKey || hasAudioExt) {
-          try {
-            total += await file.length();
-          } catch (_) {}
-        }
-      } else if (file is Directory) {
-        total += await calculateReaderSize(reciterKey, file);
-      }
-    }
-    return total;
   }
 
   /// Check if retain directory has files
   static Future<bool> hasRetainFiles() async {
-    final dir = await _getRetainDirectory();
-    return await _directoryHasFiles(dir);
+    final appDocDir = await getApplicationDocumentsDirectory();
+    final dir = Directory(
+      '${appDocDir.path}${Platform.pathSeparator}.NoorRecitations',
+    );
+    return _directoryHasFiles(dir);
   }
 
   static Future<bool> _directoryHasFiles(Directory directory) async {
-    final files = await directory.list().toList();
-    return files.any((file) => file is File);
+    if (!directory.existsSync()) return false;
+    await for (final e in directory.list()) {
+      if (e is File) return true;
+    }
+    return false;
   }
 
-  /// Delete a specific surah from the directory
+  // ---------- size ----------
+
+  /// Calculate total size of all `.mp3` recitation files in directory (bytes), recursive.
+  static Future<double> calculateTotalSize(Directory directory) async {
+    if (!directory.existsSync()) return 0;
+    double total = 0;
+    await for (final file in directory.list(recursive: true)) {
+      if (file is File && file.path.toLowerCase().endsWith(audioExt)) {
+        try {
+          total += await file.length();
+        } catch (_) {}
+      }
+    }
+    return total;
+  }
+
+  /// يحسب حجم قارئ محدد فقط. لا تكرار ولا احتساب أي `.mp3` في مجلدات أخرى.
+  ///
+  /// `directory` جذر `recitations/` أو مجلد القارئ نفسه. يُحتسب `.mp3`
+  /// داخل مجلد القارئ المطابق بالاسم المضبوط فقط.
+  static Future<double> calculateReaderSize(
+    String reciterKey,
+    Directory directory,
+  ) async {
+    final safeKey = sanitizeReciterKey(reciterKey);
+    final roots = <Directory>[];
+
+    if (_baseName(directory.path) == safeKey) {
+      roots.add(directory);
+    } else {
+      final child = Directory(
+        '${directory.path}${Platform.pathSeparator}$safeKey',
+      );
+      if (child.existsSync()) roots.add(child);
+    }
+
+    if (roots.isEmpty && directory.existsSync()) {
+      // بحث دقيق بالاسم الكامل للمجلد، لا تطابق substring.
+      await for (final e in directory.list()) {
+        if (e is Directory && _baseName(e.path) == safeKey) roots.add(e);
+      }
+    }
+
+    double total = 0;
+    for (final root in roots) {
+      total += await _sizeReciterDirectory(root);
+    }
+    return total;
+  }
+
+  /// يحسب `.mp3` داخل مجلد القارئ فقط، recursive داخله، بلا تكرار.
+  static Future<double> _sizeReciterDirectory(Directory root) async {
+    if (!root.existsSync()) return 0;
+    double total = 0;
+    await for (final e in root.list(recursive: true)) {
+      if (e is File && e.path.toLowerCase().endsWith(audioExt)) {
+        try {
+          total += await e.length();
+        } catch (_) {}
+      }
+    }
+    return total;
+  }
+
+  /// عدد ملفات السور `.mp3` داخل مجلد القارئ.
+  static Future<int> countSurahsForReader(
+    String reciterKey,
+    Directory directory,
+  ) async {
+    final safeKey = sanitizeReciterKey(reciterKey);
+    final roots = <Directory>[];
+    if (_baseName(directory.path) == safeKey) {
+      roots.add(directory);
+    } else {
+      final child = Directory(
+        '${directory.path}${Platform.pathSeparator}$safeKey',
+      );
+      if (child.existsSync()) roots.add(child);
+    }
+    var count = 0;
+    for (final root in roots) {
+      if (!root.existsSync()) continue;
+      await for (final e in root.list(recursive: true)) {
+        if (e is File && e.path.toLowerCase().endsWith(audioExt)) count++;
+      }
+    }
+    return count;
+  }
+
+  // ---------- delete ----------
+
+  /// حذف سورة محددة بدقة. يطابق رقم السورة واسم الملف بالضبط ولا يخلط
+  /// بين 1 و10 و11. `DownloadService` يسمّي الملف `<NNN>.mp3`.
   static Future<bool> deleteSurah(
     int surahNumber,
     Directory directory, {
     bool retainMode = false,
   }) async {
-    final files = await directory.list().toList();
+    if (!directory.existsSync()) return false;
+    final padded = surahNumber.toString().padLeft(3, '0');
+    final plain = surahNumber.toString();
     bool deleted = false;
 
-    for (var file in files) {
-      if (file is File) {
-        final path = file.path;
-        // Check if this file matches the surah number
-        // Files may be named: surah001.noor or hafsa_surah001.noor
-        final bool matchesSurah =
-            path.contains('_$surahNumber') ||
-            path.contains('surah_$surahNumber') ||
-            path.endsWith('_$surahNumber$_audioExt') ||
-            path.endsWith(_audioExt) &&
-                _extractSurahNumber(path) == surahNumber;
-        if (matchesSurah) {
-          try {
-            await file.delete();
-            deleted = true;
-          } catch (_) {}
-        }
-      } else if (file is Directory) {
-        deleted |= await deleteSurah(surahNumber, file, retainMode: retainMode);
-      }
+    await for (final entity in directory.list(recursive: true)) {
+      if (entity is! File) continue;
+      final base = entity.uri.pathSegments.isNotEmpty
+          ? entity.uri.pathSegments.last
+          : entity.path;
+      if (!base.toLowerCase().endsWith(audioExt)) continue;
+      final nameNoExt = base.substring(0, base.length - audioExt.length);
+      // segment بعد آخر '_' (إن وُجد) أو الاسم كاملًا.
+      final segment = nameNoExt.contains('_')
+          ? nameNoExt.substring(nameNoExt.lastIndexOf('_') + 1)
+          : nameNoExt;
+      final matches =
+          segment == padded ||
+          segment == plain ||
+          nameNoExt == padded ||
+          nameNoExt == plain;
+      if (!matches) continue;
+      try {
+        await entity.delete();
+        deleted = true;
+      } catch (_) {}
     }
-    // Try remove empty directory
-    try {
-      directory.delete();
-    } catch (_) {}
     return deleted;
-  }
-
-  /// Extract surah number from path as fallback
-  static int _extractSurahNumber(String path) {
-    // Try to find number in path
-    final regExp = RegExp(r'(\d+)');
-    final match = regExp.firstMatch(path);
-    return match != null ? int.parse(match.group(1)!) : 0;
   }
 
   /// Delete all recitations for a specific reader
@@ -167,44 +232,45 @@ class RecitationStorageManager {
     String reciterKey,
     Directory directory,
   ) async {
-    final files = await directory.list().toList();
+    final safeKey = sanitizeReciterKey(reciterKey);
+    final roots = <Directory>[];
+    if (_baseName(directory.path) == safeKey) {
+      roots.add(directory);
+    } else {
+      final child = Directory(
+        '${directory.path}${Platform.pathSeparator}$safeKey',
+      );
+      if (child.existsSync()) roots.add(child);
+    }
     bool deleted = false;
-
-    for (var file in files) {
-      if (file is File) {
-        final path = file.path;
-        if (path.contains(reciterKey)) {
-          try {
-            await file.delete();
-            deleted = true;
-          } catch (_) {}
-        }
-      } else if (file is Directory) {
-        deleted |= await deleteReader(reciterKey, file);
-      }
+    for (final root in roots) {
+      try {
+        await root.delete(recursive: true);
+        deleted = true;
+      } catch (_) {}
     }
     return deleted;
   }
 
   /// Delete all recitations (all files in directory)
   static Future<bool> deleteAll(Directory directory) async {
-    final files = await directory.list().toList();
     bool deleted = false;
-
-    for (var file in files) {
-      if (file is File) {
-        try {
-          await file.delete();
-          deleted = true;
-        } catch (_) {}
-      } else if (file is Directory) {
-        deleted |= await deleteAll(file);
+    if (directory.existsSync()) {
+      await for (final e in directory.list(recursive: true)) {
+        if (e is File) {
+          try {
+            await e.delete();
+            deleted = true;
+          } catch (_) {}
+        }
       }
     }
-    // Try remove the directory itself (now empty)
-    try {
-      directory.delete();
-    } catch (_) {}
     return deleted;
+  }
+
+  static String _baseName(String path) {
+    final norm = path.replaceAll('\\', '/');
+    final idx = norm.lastIndexOf('/');
+    return idx == -1 ? norm : norm.substring(idx + 1);
   }
 }
