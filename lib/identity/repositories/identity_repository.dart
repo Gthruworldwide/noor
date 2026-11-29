@@ -7,7 +7,9 @@ import 'dart:convert';
 import '../../astronomy/services/astronomy_notification_types.dart';
 import '../../core/constants.dart';
 import '../../core/prefs.dart';
+import '../../discovery/services/daily_discovery_service.dart';
 import '../models/identity_models.dart';
+import '../services/discovery_notification_scheduler.dart';
 import '../services/identity_classifier.dart';
 import '../services/identity_notification_bridge.dart';
 
@@ -17,6 +19,20 @@ class IdentityRepository {
   static const String storageKey = 'noor_identity_v1';
 
   final IdentityNotificationBridge bridge;
+
+  /// جدولة الإشعار اليومي المجمع تلقائيًا عند حفظ الإعدادات.
+  /// يُربط عبر [attachScheduler]؛ إن غاب، الحفظ محلي فقط.
+  DiscoveryNotificationScheduler? scheduler;
+  DailyDiscoveryService? discoveryService;
+
+  /// P1: يربط الجدولة التلقائية بحفظ الإعدادات.
+  void attachScheduler({
+    required DiscoveryNotificationScheduler scheduler,
+    required DailyDiscoveryService discoveryService,
+  }) {
+    this.scheduler = scheduler;
+    this.discoveryService = discoveryService;
+  }
 
   Future<NoorIdentity> load() async {
     final prefs = await AppPrefs.instance;
@@ -83,6 +99,19 @@ class IdentityRepository {
     }
     await (await AppPrefs.instance).setString(storageKey, jsonEncode(json));
     await bridge.apply(identity.notification);
+    // P1: أعِد جدولة الإشعار اليومي المجمع تلقائيًا عند حفظ الإعدادات.
+    await _reschedule();
+  }
+
+  Future<void> _reschedule() async {
+    final s = scheduler;
+    final d = discoveryService;
+    if (s == null || d == null) return;
+    try {
+      await s.sync(identityRepository: this, discoveryService: d);
+    } on Object {
+      // فشل الجدولة لا يوقف حفظ الهوية المحلي.
+    }
   }
 
   Future<void> reset() async {

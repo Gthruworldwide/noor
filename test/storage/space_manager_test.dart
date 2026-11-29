@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'package:noor/storage/services/recitation_storage_manager.dart';
 
@@ -11,11 +11,17 @@ void main() {
     });
 
     test('initializeDefaultDirectory is a valid function', () {
-      expect(RecitationStorageManager.initializeDefaultDirectory, isA<Function>());
+      expect(
+        RecitationStorageManager.initializeDefaultDirectory,
+        isA<Function>(),
+      );
     });
 
     test('initializeRetainDirectory is a valid function', () {
-      expect(RecitationStorageManager.initializeRetainDirectory, isA<Function>());
+      expect(
+        RecitationStorageManager.initializeRetainDirectory,
+        isA<Function>(),
+      );
     });
 
     test('deleteAll is a valid function', () {

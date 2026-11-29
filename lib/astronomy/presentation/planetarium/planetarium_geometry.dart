@@ -6,6 +6,7 @@
 library;
 
 import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 /// نتيجة إسقاط موضع إلى نقطة على اللوحة، أو null إذا كان تحت الأفق.
@@ -176,11 +177,7 @@ SkyDirectionDescription describeDirection({
   final text = isArabic
       ? 'انظر نحو $dText، $eText.'
       : 'Look toward $dText, $eText.';
-  return SkyDirectionDescription(
-    direction: dir,
-    elevation: eText,
-    text: text,
-  );
+  return SkyDirectionDescription(direction: dir, elevation: eText, text: text);
 }
 
 /// يلتفّ بالدرجات إلى المدى [0, 360).
@@ -196,7 +193,8 @@ double wrapDegrees360(double value) {
 double eclipticObliquityDeg(DateTime utc) {
   final jd = _julianDay(utc);
   final t = (jd - 2451545.0) / 365250.0; // قرون من J2000
-  final arcsec = 23.0 * 3600 +
+  final arcsec =
+      23.0 * 3600 +
       26.0 * 60 +
       21.448 -
       46.815 * t -
@@ -209,7 +207,8 @@ double _julianDay(DateTime utc) {
   // Meeus eq. 7.1.
   final y = utc.year;
   final m = utc.month;
-  final d = utc.day.toDouble() +
+  final d =
+      utc.day.toDouble() +
       utc.hour / 24.0 +
       utc.minute / 1440.0 +
       utc.second / 86400.0 +

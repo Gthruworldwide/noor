@@ -27,6 +27,7 @@ class ConstellationData {
   final String nameAr;
   final String nameLa;
   final List<ConstellationRing> rings;
+
   /// موضع التسمية المقترح من بيانات IAU: (ra, dec, fontSize).
   final ({double ra, double dec, double size})? labelPosition;
   final int? rank;
@@ -35,8 +36,10 @@ class ConstellationData {
 /// محمل للكوكبات من ملفات IAU GeoJSON-जैसे.
 class ConstellationCatalogLoader {
   ConstellationCatalogLoader._();
-  static const String _boundsAsset = 'assets/astronomy/iau_constellation_bounds.json';
-  static const String _namesAsset = 'assets/astronomy/iau_constellation_names.json';
+  static const String _boundsAsset =
+      'assets/astronomy/iau_constellation_bounds.json';
+  static const String _namesAsset =
+      'assets/astronomy/iau_constellation_names.json';
 
   /// يحمل جميع الكوكبات (88 متوقعة) من الأصول المحلية.
   static Future<List<ConstellationData>> load() async {
@@ -49,7 +52,8 @@ class ConstellationCatalogLoader {
     final bounds = jsonDecode(boundsJson) as Map<String, dynamic>;
     final names = jsonDecode(namesJson) as Map<String, dynamic>;
 
-    final labels = <String, ({String latin, String arabic, List<double>? display})>{};
+    final labels =
+        <String, ({String latin, String arabic, List<double>? display})>{};
     for (final feature in (names['features'] as List<dynamic>? ?? const [])) {
       final map = feature as Map<String, dynamic>;
       final id = map['id'] as String?;
@@ -131,10 +135,7 @@ class ConstellationCatalogLoader {
               id: c.id,
               nameAr: c.nameAr,
               nameLa: c.nameLa,
-              rings: <ConstellationRing>[
-                ...existing.rings,
-                ...c.rings,
-              ],
+              rings: <ConstellationRing>[...existing.rings, ...c.rings],
               labelPosition: existing.labelPosition ?? c.labelPosition,
               rank: existing.rank ?? c.rank,
             );
@@ -163,7 +164,5 @@ List<ConstellationData> constellationsForZoom({
     2 => 3,
     _ => 99,
   };
-  return all
-      .where((c) => (c.rank ?? 99) <= maxRank)
-      .toList(growable: false);
+  return all.where((c) => (c.rank ?? 99) <= maxRank).toList(growable: false);
 }

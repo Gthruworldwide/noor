@@ -1,4 +1,3 @@
-
 import 'package:noor/hadith/models/hadith_entry.dart';
 import 'package:noor/hadith/models/hadith_source.dart';
 import 'package:noor/hadith/models/hadith_collection.dart';

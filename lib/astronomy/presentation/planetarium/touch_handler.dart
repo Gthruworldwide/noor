@@ -45,9 +45,7 @@ class _DomeGestureZoneState extends State<DomeGestureZone> {
       _translation += details.focalPointDelta / _scale;
       _scale = (_scale * details.scale).clamp(widget.minScale, widget.maxScale);
     });
-    widget.onGesture(
-      DomeGesture(translation: _translation, scale: _scale),
-    );
+    widget.onGesture(DomeGesture(translation: _translation, scale: _scale));
   }
 
   void _onTapDown(TapDownDetails details) {

@@ -71,14 +71,10 @@ class _BookScreenState extends State<BookScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (_loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (_error != null) {
-      return Center(
-        child: Text('Error: ${_error!.message}'),
-      );
+      return Center(child: Text('Error: ${_error!.message}'));
     }
 
     if (_archive == null || _archive!.collection.chapters.isEmpty) {
@@ -88,9 +84,7 @@ class _BookScreenState extends State<BookScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_archive!.collection.titleAr),
-      ),
+      appBar: AppBar(title: Text(_archive!.collection.titleAr)),
       body: _buildBody(l10n),
     );
   }
@@ -100,7 +94,9 @@ class _BookScreenState extends State<BookScreen> {
     final searchSection = _filterSection ?? '';
 
     // Build horizontal section filters
-    final sections = <String>{...chapters.map((c) => c.title)}.where((s) => s.isNotEmpty).toList();
+    final sections = <String>{...chapters.map((c) => c.title)}
+        .where((s) => s.isNotEmpty)
+        .toList();
 
     return Column(
       children: [
@@ -118,16 +114,18 @@ class _BookScreenState extends State<BookScreen> {
                     setState(() => _filterSection = '');
                   },
                 ),
-                ...sections.map((s) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: FilterChip(
-                    label: Text(s),
-                    selected: _filterSection == s,
-                    onSelected: (_) {
-                      setState(() => _filterSection = s);
-                    },
+                ...sections.map(
+                  (s) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: FilterChip(
+                      label: Text(s),
+                      selected: _filterSection == s,
+                      onSelected: (_) {
+                        setState(() => _filterSection = s);
+                      },
+                    ),
                   ),
-                )),
+                ),
               ],
             ),
           ),
@@ -161,22 +159,24 @@ class _BookScreenState extends State<BookScreen> {
                     ),
                   ),
                   // Hadith entries in this chapter
-                  ...chapter.hadiths.map((hadith) {
-                    // Filter by section
-                    if (_filterSection != null &&
-                        _filterSection!.isNotEmpty &&
-                        !hadith.text.contains(_filterSection!)) {
-                      return const SizedBox.shrink();
-                    }
+                  ...chapter.hadiths
+                      .map((hadith) {
+                        // Filter by section
+                        if (_filterSection != null &&
+                            _filterSection!.isNotEmpty &&
+                            !hadith.text.contains(_filterSection!)) {
+                          return const SizedBox.shrink();
+                        }
 
-                    return HadithCard(
-                      hadith: hadith,
-                      onFavorite: () {
-                        // TODO: implement favorite toggle
-                        debugPrint('Favorite toggled for ${hadith.id}');
-                      },
-                    );
-                  }).where((widget) => widget != const SizedBox.shrink()),
+                        return HadithCard(
+                          hadith: hadith,
+                          onFavorite: () {
+                            // TODO: implement favorite toggle
+                            debugPrint('Favorite toggled for ${hadith.id}');
+                          },
+                        );
+                      })
+                      .where((widget) => widget != const SizedBox.shrink()),
                 ],
               );
             },
@@ -186,4 +186,3 @@ class _BookScreenState extends State<BookScreen> {
     );
   }
 }
-

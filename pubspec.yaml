@@ -33,6 +33,8 @@ dependencies:
   just_audio: 0.10.6
   # Flutter 3.50 فصل Material UI إلى حزمة مستقلة رسمية.
   material_ui: ^1.11.1
+  # رياضيات المصفوفات/المتجهات لإسقاط القبة (مترابطة أصلًا عبر Flutter؛ مباشرة للاختبارات).
+  vector_math: ^2.4.3
   # فهرس SQLite FTS5 يُبنى داخل Isolate.run بلا منصة أصلية؛ sqlite3 3.x
   # يوفّر المكتبة عبر build hooks لنفس VM المستخدم في الاختبارات.
   sqflite_common_ffi: 2.4.7

@@ -20,13 +20,17 @@ class TimeScrubber extends StatefulWidget {
     this.maxOffsetMinutes = 24 * 60,
     this.enabled = true,
   });
+
   /// الوقت المرجعي (أساس التحريك).
   final DateTime baseTime;
+
   /// الوقت المُظهر حاليًا.
   final DateTime shownTime;
   final TimeScrubberChanged onChanged;
+
   /// نص زر العودة إلى الوقت الحالي.
   final String nowLabel;
+
   /// أقصى إزاحة بالدقائق لكل اتجاه.
   final int maxOffsetMinutes;
   final bool enabled;
@@ -38,7 +42,8 @@ class TimeScrubber extends StatefulWidget {
 class _TimeScrubberState extends State<TimeScrubber> {
   late double _value;
 
-  int get _offsetMinutes => widget.shownTime.difference(widget.baseTime).inMinutes;
+  int get _offsetMinutes =>
+      widget.shownTime.difference(widget.baseTime).inMinutes;
 
   @override
   void initState() {
@@ -72,7 +77,10 @@ class _TimeScrubberState extends State<TimeScrubber> {
 
   @override
   Widget build(BuildContext context) {
-    final offset = _offsetMinutes.clamp(-widget.maxOffsetMinutes, widget.maxOffsetMinutes);
+    final offset = _offsetMinutes.clamp(
+      -widget.maxOffsetMinutes,
+      widget.maxOffsetMinutes,
+    );
     final canScrub = widget.enabled;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

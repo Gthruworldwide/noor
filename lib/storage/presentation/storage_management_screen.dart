@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -37,10 +37,12 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
         await RecitationStorageManager.initializeRetainDirectory();
 
     // Calculate total size across both directories
-    final totalDefault =
-        await RecitationStorageManager.calculateTotalSize(defaultDir);
-    final totalRetain =
-        await RecitationStorageManager.calculateTotalSize(retainDir);
+    final totalDefault = await RecitationStorageManager.calculateTotalSize(
+      defaultDir,
+    );
+    final totalRetain = await RecitationStorageManager.calculateTotalSize(
+      retainDir,
+    );
     final totalBytes = totalDefault + totalRetain;
 
     // Read reader folders to compute per-reader sizes
@@ -58,7 +60,9 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
     // Calculate per-reader sizes
     for (var reciter in readersSet) {
       final size = await RecitationStorageManager.calculateReaderSize(
-          reciter, defaultDir);
+        reciter,
+        defaultDir,
+      );
       _readerSizes[reciter] = size;
     }
     setState(() {
@@ -103,9 +107,7 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
     final totalMb = _totalSizeBytes / (1024 * 1024);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Recitation Storage Management'),
-      ),
+      appBar: AppBar(title: const Text('Recitation Storage Management')),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -140,11 +142,14 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
                     const Text(
                       'Readers loaded:',
                       style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w600),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     ..._readers.map((reciter) {
-                      final sizeMb = (_readerSizes[reciter] ?? 0) / (1024 * 1024);
+                      final sizeMb =
+                          (_readerSizes[reciter] ?? 0) / (1024 * 1024);
                       final surahCount = _countSurahsForReader(reciter);
                       return Card(
                         margin: const EdgeInsets.only(top: 8),
@@ -155,11 +160,13 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
                             children: [
                               Row(
                                 children: [
-                                  Icon(Icons.people,
-                                      size: 20,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary),
+                                  Icon(
+                                    Icons.people,
+                                    size: 20,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                  ),
                                   const SizedBox(width: 8),
                                   Text(
                                     '$reciter - $surahCount Surahs',
@@ -171,7 +178,9 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
                               Text(
                                 'Size: ${sizeMb.toStringAsFixed(2)} MB',
                                 style: const TextStyle(
-                                    fontSize: 14, color: Colors.grey),
+                                  fontSize: 14,
+                                  color: Colors.grey,
+                                ),
                               ),
                             ],
                           ),
@@ -185,15 +194,18 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
                     const Text(
                       'Quick Actions:',
                       style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w600),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Row(
                       children: [
                         Expanded(
                           child: ElevatedButton.icon(
-                            onPressed: () =>
-                                _showDeleteConfirmation('delete all recitations'),
+                            onPressed: () => _showDeleteConfirmation(
+                              'delete all recitations',
+                            ),
                             icon: const Icon(Icons.delete),
                             label: const Text('Clear all to free space'),
                           ),
@@ -207,4 +219,3 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
     );
   }
 }
-

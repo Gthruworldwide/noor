@@ -15,7 +15,9 @@ class OrientationManager {
   OrientationManager();
   StreamSubscription<CompassEvent>? _subscription;
   final ValueNotifier<double?> heading = ValueNotifier<double?>(null);
-  final ValueNotifier<CompassState> state = ValueNotifier<CompassState>(CompassState.unavailable);
+  final ValueNotifier<CompassState> state = ValueNotifier<CompassState>(
+    CompassState.unavailable,
+  );
 
   /// يبدأ الاستماع إلى البوصلة. آمن للاستدعاء المتكرر.
   void start() {
@@ -29,7 +31,9 @@ class OrientationManager {
       (event) {
         if (event.heading == null) return;
         heading.value = event.heading!;
-        if (state.value != CompassState.active) state.value = CompassState.active;
+        if (state.value != CompassState.active) {
+          state.value = CompassState.active;
+        }
       },
       onError: (_) {
         state.value = CompassState.denied;

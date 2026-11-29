@@ -3,6 +3,7 @@
 /// تعمل دون إنترنت بالكامل، تُحمَّل من ملفات assets/data/hadith/.
 /// لا ترسل أي طلبات شبكة أبدًا.
 library;
+
 import '../data/hadith_repository.dart';
 import '../data/hadith_repository_impl.dart';
 import '../models/hadith_manifest.dart';
@@ -22,12 +23,12 @@ class HadithService {
   Future<HadithArchive> loadCollection(
     String collectionId, {
     required HadithLanguage language,
-  }) async =>
-      await _repo.loadCollection(collectionId, language: language);
+  }) async => await _repo.loadCollection(collectionId, language: language);
 
   ///يحمَّل كل الكتب المتاحة بلغة محددة.
   Future<List<HadithCollectionRef>> availableCollections(
-      HadithLanguage language) async {
+    HadithLanguage language,
+  ) async {
     final manifest = await loadManifest();
     return manifest.collectionsFor(language);
   }

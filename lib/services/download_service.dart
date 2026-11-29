@@ -276,7 +276,9 @@ class DownloadService {
     required List<int> surahNumbers,
     required String Function(int surah) urlFor,
   }) async {
+    // P1: فحص اتصال فعلي قبل بدء الدفعة؛ Wi‑Fi ليس إنترنت ولا يُفترض إنترنت.
     if (!await _api.hasInternet()) throw const NetworkFailure();
+    if (!await _hasSuitableConnection()) throw const NetworkFailure();
     // دفعة جديدة: لا تظهر حالات الفشل القديمة في الإشعار النهائي.
     await _db.clearFailedDownloads();
     _cancelRequested = false;
@@ -342,7 +344,7 @@ class DownloadService {
       await _markDone(item, local);
       return true;
     }
-    if (!await _api.hasInternet()) {
+    if (!await _api.hasInternet() || !await _hasSuitableConnection()) {
       await _haltOnFailure(
         cause: 'انقطاع الإنترنت',
         httpCode: null,
@@ -472,6 +474,11 @@ class DownloadService {
     if (existing != null) {
       await _markDone(item, existing);
       return true;
+    }
+
+    // P1: فحص اتصال فعلي قبل بدء كل مهمة؛ Wi‑Fi only مُطبَّق لا مجرد حفظ.
+    if (!await _hasSuitableConnection()) {
+      return false;
     }
 
     final target = await localSurahFile(
@@ -628,6 +635,23 @@ class DownloadService {
     _persistAndNotify(item);
   }
 
+  /// P1: فحص اتصال فعلي عبر connectivity_plus. لا نعتبر Wi‑Fi = إنترنت.
+  /// عند `wifiOnly` نطلب Wi‑Fi (أو Ethernet)؛ وإلا نكتفي بعدم `none`.
+  Future<bool> _hasSuitableConnection() async {
+    try {
+      final results = await _connectivity.checkConnectivity();
+      if (results.isEmpty || results.contains(ConnectivityResult.none)) {
+        return false;
+      }
+      final wifiOnly = await AppPrefs.wifiOnly();
+      if (!wifiOnly) return true;
+      return results.contains(ConnectivityResult.wifi) ||
+          results.contains(ConnectivityResult.ethernet);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<File?> _resolveLocal(DownloadItem item) async {
     // 1) المسار المحفوظ في db إن كان صالحًا.
     if (item.localPath.isNotEmpty) {
@@ -729,7 +753,8 @@ class DownloadService {
     final item = all.where((i) => i.id == id).firstOrNull;
     if (item == null) return;
     await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
-    await _db.deleteDownloads(item.reciterKey, item.moshafId);
+    // P1: إلغاء فردي يحذف السجل المحدد فقط، لا كل تنزيلات القارئ/المصحف.
+    await _db.deleteDownload(item.id);
     final path = item.localPath;
     if (path.isNotEmpty) await _deleteQuietly(File(path));
   }

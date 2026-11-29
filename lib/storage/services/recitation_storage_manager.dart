@@ -1,4 +1,4 @@
-﻿import 'dart:io' show Directory, File;
+import 'dart:io' show Directory, File;
 
 import 'package:path_provider/path_provider.dart';
 
@@ -83,7 +83,9 @@ class RecitationStorageManager {
 
   /// Calculate size for a specific reciter/reader
   static Future<double> calculateReaderSize(
-      String reciterKey, Directory directory) async {
+    String reciterKey,
+    Directory directory,
+  ) async {
     final files = await directory.list().toList();
     double total = 0;
     for (var file in files) {
@@ -131,10 +133,10 @@ class RecitationStorageManager {
         // Files may be named: surah001.noor or hafsa_surah001.noor
         final bool matchesSurah =
             path.contains('_$surahNumber') ||
-                path.contains('surah_$surahNumber') ||
-                path.endsWith('_$surahNumber$_audioExt') ||
-                path.endsWith(_audioExt) &&
-                    _extractSurahNumber(path) == surahNumber;
+            path.contains('surah_$surahNumber') ||
+            path.endsWith('_$surahNumber$_audioExt') ||
+            path.endsWith(_audioExt) &&
+                _extractSurahNumber(path) == surahNumber;
         if (matchesSurah) {
           try {
             await file.delete();
@@ -142,11 +144,7 @@ class RecitationStorageManager {
           } catch (_) {}
         }
       } else if (file is Directory) {
-        deleted |= await deleteSurah(
-          surahNumber,
-          file,
-          retainMode: retainMode,
-        );
+        deleted |= await deleteSurah(surahNumber, file, retainMode: retainMode);
       }
     }
     // Try remove empty directory
@@ -165,7 +163,10 @@ class RecitationStorageManager {
   }
 
   /// Delete all recitations for a specific reader
-  static Future<bool> deleteReader(String reciterKey, Directory directory) async {
+  static Future<bool> deleteReader(
+    String reciterKey,
+    Directory directory,
+  ) async {
     final files = await directory.list().toList();
     bool deleted = false;
 

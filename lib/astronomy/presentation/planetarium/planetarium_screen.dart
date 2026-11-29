@@ -189,7 +189,9 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
       skyConditionForSunAltitude(_controller.sunAltitudeDeg),
       l10n.isAr,
     );
-    final visibleCount = _controller.bodies.where((b) => b.isAboveHorizon).length;
+    final visibleCount = _controller.bodies
+        .where((b) => b.isAboveHorizon)
+        .length;
 
     return Scaffold(
       backgroundColor: const Color(0xFF081530),
@@ -201,14 +203,17 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
       body: AnimatedBuilder(
         animation: Listenable.merge([_controller, _twinkle]),
         builder: (context, _) {
-          final heading = _controller.liveOrientation ? _controller.heading : null;
+          final heading = _controller.liveOrientation
+              ? _controller.heading
+              : null;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
               SectionHeader(
                 eyebrow: l10n.subtitle,
                 title: l10n.title,
-                subtitle: '${l10n.skyConditionLabel}: $condition · '
+                subtitle:
+                    '${l10n.skyConditionLabel}: $condition · '
                     '${SkyNumerals.format(visibleCount)} ${l10n.isAr ? 'جرم فوق الأفق' : 'bodies above horizon'}',
               ),
               const SizedBox(height: 6),
@@ -230,7 +235,8 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
                         builder: (context, constraints) {
                           final size = constraints.biggest;
                           final center = size.center(Offset.zero);
-                          final radius = math.min(size.width, size.height) / 2 - 32;
+                          final radius =
+                              math.min(size.width, size.height) / 2 - 32;
                           final projection = DomeProjection(
                             size: size,
                             center: center,
@@ -326,7 +332,8 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
                   for (final body in _controller.bodies)
                     Semantics(
                       button: true,
-                      label: '${l10n.isAr ? 'عرض' : 'View'} '
+                      label:
+                          '${l10n.isAr ? 'عرض' : 'View'} '
                           '${l10n.isAr ? body.visual.nameAr : body.visual.nameEn}',
                       child: SizedBox(
                         height: skyTouchTarget,
@@ -340,15 +347,19 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
                                   ? const Color(0x336FD0C8)
                                   : const Color(0x14142A55),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0x33D9A441)),
+                              border: Border.all(
+                                color: const Color(0x33D9A441),
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   switch (body.visual.kind) {
-                                    SkyObjectKind.sun => Icons.wb_sunny_outlined,
-                                    SkyObjectKind.moon => Icons.nightlight_outlined,
+                                    SkyObjectKind.sun =>
+                                      Icons.wb_sunny_outlined,
+                                    SkyObjectKind.moon =>
+                                      Icons.nightlight_outlined,
                                     SkyObjectKind.planet => Icons.circle,
                                   },
                                   size: 16,
@@ -375,7 +386,8 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
               ),
               const SizedBox(height: 12),
               SourceBadge(
-                source: 'حسابات فلكية محلية موثقة (خوارزميات Meeus وبيانات NASA) '
+                source:
+                    'حسابات فلكية محلية موثقة (خوارزميات Meeus وبيانات NASA) '
                     'وحدود كوكبات IAU',
                 fetchedAt: _controller.shownTime,
               ),

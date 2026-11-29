@@ -1,13 +1,9 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/hadith_entry.dart' as hadith_entry;
 
 class HadithCard extends StatelessWidget {
-  const HadithCard({
-    required this.hadith,
-    required this.onFavorite,
-    super.key,
-  });
+  const HadithCard({required this.hadith, required this.onFavorite, super.key});
 
   final hadith_entry.HadithEntry hadith;
   final VoidCallback onFavorite;
@@ -28,10 +24,7 @@ class HadithCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Reference line
-            Text(
-              reference,
-              style: theme.textTheme.titleSmall,
-            ),
+            Text(reference, style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
 
             // Source badge when English: translation from a documented source (Sunnah.com)
@@ -39,8 +32,10 @@ class HadithCard extends StatelessWidget {
 
             // Hadith text - displayed adaptively to prevent cutoff
             ConstrainedBox(
-              constraints:
-                  const BoxConstraints(minHeight: 0, maxHeight: double.infinity),
+              constraints: const BoxConstraints(
+                minHeight: 0,
+                maxHeight: double.infinity,
+              ),
               child: SelectableText(
                 hadith.text,
                 style: const TextStyle(
@@ -74,9 +69,7 @@ class HadithCard extends StatelessWidget {
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(
-                            _isEnglish ? 'Copied' : 'تم النسخ',
-                          ),
+                          content: Text(_isEnglish ? 'Copied' : 'تم النسخ'),
                         ),
                       );
                     },
@@ -92,9 +85,7 @@ class HadithCard extends StatelessWidget {
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(
-                            _isEnglish ? 'Shared' : 'تمت المشاركة',
-                          ),
+                          content: Text(_isEnglish ? 'Shared' : 'تمت المشاركة'),
                         ),
                       );
                     },
@@ -136,18 +127,15 @@ class HadithCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.verified_outlined,
-            size: 14,
-            color: Colors.teal,
-          ),
+          const Icon(Icons.verified_outlined, size: 14, color: Colors.teal),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
               'المصدر: صحيح البخاري — Sunnah.com',
               style: TextStyle(
                 fontSize: 11,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.7),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -160,38 +148,21 @@ class HadithCard extends StatelessWidget {
 
   Row _gradeRow(BuildContext context, ThemeData theme) => Row(
     children: const [
-      Icon(
-        Icons.star,
-        size: 14,
-        color: Colors.amber,
-      ),
+      Icon(Icons.star, size: 14, color: Colors.amber),
       SizedBox(width: 4),
       Expanded(
         child: Text(
           'Grade: documented',
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.amber,
-          ),
+          style: TextStyle(fontSize: 12, color: Colors.amber),
         ),
       ),
-      Text(
-        '(sourceLabel)',
-        style: TextStyle(
-          fontSize: 11,
-          color: Colors.grey,
-        ),
-      ),
+      Text('(sourceLabel)', style: TextStyle(fontSize: 11, color: Colors.grey)),
     ],
   );
 
   Row _narratorRow(BuildContext context, ThemeData theme) => Row(
     children: [
-      const Icon(
-        Icons.person,
-        size: 14,
-        color: Colors.grey,
-      ),
+      const Icon(Icons.person, size: 14, color: Colors.grey),
       const SizedBox(width: 4),
       Expanded(
         child: Text(
@@ -206,5 +177,3 @@ class HadithCard extends StatelessWidget {
     ],
   );
 }
-
-

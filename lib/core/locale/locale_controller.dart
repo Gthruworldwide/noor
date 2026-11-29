@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../prefs.dart';
 
@@ -33,4 +33,3 @@ class LocaleController {
   /// هل الاتجاه الحالي RTL (أي اللغة العربية)؟
   static bool isRtl(Locale locale) => locale.languageCode == 'ar';
 }
-

@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
 import 'core/locale/locale_controller.dart';
@@ -70,4 +70,3 @@ class _NoorAppState extends State<NoorApp> {
     );
   }
 }
-

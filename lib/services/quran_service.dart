@@ -21,6 +21,7 @@ class QuranService {
       _db = db ?? AppDatabase.instance;
 
   static const String bundledAssetPath = 'assets/quran/quran-uthmani.json';
+
   /// الترجمة الإنجليزية الرسمية المعتمدة (Sahih International / en.sahih)
   /// من alquran.cloud، تُحفظ كما هي بدون تعديل على النص العربي.
   static const String bundledEnAssetPath = 'assets/quran/quran-en-sahih.json';

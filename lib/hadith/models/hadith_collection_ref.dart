@@ -1,4 +1,3 @@
-
 import 'package:noor/hadith/models/hadith_entry.dart';
 
 /// HasithCollectionRef with language support for index displays.

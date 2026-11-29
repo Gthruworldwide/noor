@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -45,8 +45,10 @@ void main() {
       expect(arFile.existsSync(), isTrue);
       expect(enFile.existsSync(), isTrue);
 
-      final arJson = jsonDecode(arFile.readAsStringSync()) as Map<String, dynamic>;
-      final enJson = jsonDecode(enFile.readAsStringSync()) as Map<String, dynamic>;
+      final arJson =
+          jsonDecode(arFile.readAsStringSync()) as Map<String, dynamic>;
+      final enJson =
+          jsonDecode(enFile.readAsStringSync()) as Map<String, dynamic>;
 
       // Remove metadata keys (@@locale, etc.) before comparing.
       final arKeys = arJson.keys.where((k) => !k.startsWith('@')).toSet();
@@ -58,12 +60,18 @@ void main() {
 
     test('basic translation keys are present', () {
       final arFile = File('lib/l10n/app_ar.arb');
-      final arJson = jsonDecode(arFile.readAsStringSync()) as Map<String, dynamic>;
-      for (final key in ['appName', 'settings', 'language', 'quran', 'hadith', 'retry']) {
+      final arJson =
+          jsonDecode(arFile.readAsStringSync()) as Map<String, dynamic>;
+      for (final key in [
+        'appName',
+        'settings',
+        'language',
+        'quran',
+        'hadith',
+        'retry',
+      ]) {
         expect(arJson.containsKey(key), isTrue, reason: 'missing key: $key');
       }
     });
   });
 }
-
-

@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/failures.dart';
 import '../services/hadith_service.dart';
@@ -50,19 +50,13 @@ class _BookshelfScreenState extends State<BookshelfScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_error != null) {
-      return Center(
-        child: Text('Error: ${_error!.message}'),
-      );
+      return Center(child: Text('Error: ${_error!.message}'));
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Hadith Library'),
-      ),
+      appBar: AppBar(title: const Text('Hadith Library')),
       body: _collections.isEmpty
-          ? const Center(
-              child: Text('No collections available currently'),
-            )
+          ? const Center(child: Text('No collections available currently'))
           : ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: _collections.length,
@@ -77,11 +71,9 @@ class _BookshelfScreenState extends State<BookshelfScreen> {
                     ),
                     title: Text(collection.titleAr),
                     subtitle: Text(
-                        '${collection.chapterCount} chapters, ${collection.hadithCount} hadith'),
-                    trailing: const Icon(
-                      Icons.download,
-                      color: Colors.grey,
+                      '${collection.chapterCount} chapters, ${collection.hadithCount} hadith',
                     ),
+                    trailing: const Icon(Icons.download, color: Colors.grey),
                     onTap: () {
                       debugPrint('Opening collection: ${collection.id}');
                     },

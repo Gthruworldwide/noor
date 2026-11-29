@@ -29,13 +29,15 @@ class VisionInspectorSheet extends StatelessWidget {
   final double? sunAltitudeDeg;
   final DateTime time;
   final String? constellation;
+
   /// طور القمر في لحظة الرصد، ويُعرض فقط عند اختيار القمر.
   final MoonPhaseInfo? moonPhase;
   final VoidCallback? onClose;
 
   String _azLabel() => SkyNumerals.fixed(body.azimuthDeg, digits: 0);
   String _altLabel() => SkyNumerals.fixed(body.altitudeDeg, digits: 1);
-  String _magLabel() => SkyNumerals.fixed(body.visual.apparentMagnitudeRef, digits: 1);
+  String _magLabel() =>
+      SkyNumerals.fixed(body.visual.apparentMagnitudeRef, digits: 1);
 
   @override
   Widget build(BuildContext context) {
@@ -94,11 +96,15 @@ class VisionInspectorSheet extends StatelessWidget {
               children: [
                 Text(
                   direction.text,
-                  style: const TextStyle(color: Color(0xFFFBF7EE), fontSize: 15),
+                  style: const TextStyle(
+                    color: Color(0xFFFBF7EE),
+                    fontSize: 15,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Semantics(
-                  label: 'السمت ${_azLabel()} درجة، الارتفاع ${_altLabel()} درجة',
+                  label:
+                      'السمت ${_azLabel()} درجة، الارتفاع ${_altLabel()} درجة',
                   child: Text(
                     'السمت: ${_azLabel()}° — الارتفاع: ${_altLabel()}°',
                     style: const TextStyle(
@@ -118,18 +124,26 @@ class VisionInspectorSheet extends StatelessWidget {
               children: [
                 Text(
                   identification,
-                  style: const TextStyle(color: Color(0xFFFBF7EE), fontSize: 15),
+                  style: const TextStyle(
+                    color: Color(0xFFFBF7EE),
+                    fontSize: 15,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Semantics(
                   label: 'حالة الرؤية: ${_visibilityLabel(isAr, visibility)}',
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
-                      color: _visibilityColor(visibility).withValues(alpha: 0.16),
+                      color: _visibilityColor(visibility)
+                          .withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: _visibilityColor(visibility).withValues(alpha: 0.55),
+                        color: _visibilityColor(visibility)
+                            .withValues(alpha: 0.55),
                       ),
                     ),
                     child: Text(
@@ -165,8 +179,11 @@ class VisionInspectorSheet extends StatelessWidget {
                 if (constellation != null)
                   _row(context, 'الكوكبة (IAU)', constellation!),
                 if (moonPhase != null) ...[
-                  _row(context, isAr ? 'طور القمر' : 'Moon phase',
-                      isAr ? moonPhase!.nameAr : moonPhase!.nameAr),
+                  _row(
+                    context,
+                    isAr ? 'طور القمر' : 'Moon phase',
+                    isAr ? moonPhase!.nameAr : moonPhase!.nameAr,
+                  ),
                   _row(
                     context,
                     isAr ? 'نسبة الإضاءة' : 'Illumination',
@@ -214,8 +231,12 @@ class VisionInspectorSheet extends StatelessWidget {
     );
   }
 
-  Widget _section(BuildContext context,
-      {required IconData icon, required String title, required List<Widget> children}) {
+  Widget _section(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required List<Widget> children,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -268,9 +289,8 @@ class VisionInspectorSheet extends StatelessWidget {
   String _visibilityLabel(bool isAr, ObservationQuality quality) {
     return switch (quality) {
       ObservationQuality.darkSkyPossible => l10n.visibleNow,
-      ObservationQuality.twilightPossible => isAr
-          ? 'فرصة رصد في الشفق'
-          : 'Possible in twilight',
+      ObservationQuality.twilightPossible =>
+        isAr ? 'فرصة رصد في الشفق' : 'Possible in twilight',
       ObservationQuality.daylight => l10n.daylight,
       ObservationQuality.belowHorizon => l10n.belowHorizon,
     };

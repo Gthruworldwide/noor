@@ -288,11 +288,7 @@ final class SearchHit {
 }
 
 /// طلب بحث واحد. السجلات (records) هنا لتجميع المعاملات بلا فئة إضافية.
-typedef IndexSearchRequest = ({
-  String text,
-  Set<IndexKind> kinds,
-  int limit,
-});
+typedef IndexSearchRequest = ({String text, Set<IndexKind> kinds, int limit});
 
 /// الحد الافتراضي/الأقصى لعدد نتائج البحث.
 const int kDefaultSearchLimit = 20;

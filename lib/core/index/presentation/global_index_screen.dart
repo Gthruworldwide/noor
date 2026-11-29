@@ -1,4 +1,4 @@
-﻿/// شاشة "الفهرس الشامل" (Global Index Screen).
+/// شاشة "الفهرس الشامل" (Global Index Screen).
 ///
 /// تتيح للمستخدم تصفح كل المحتوى المفهرس في التطبيق (قرآن، أحاديث، أذكار، فلك، شاشات)
 /// بالتصنيف والبحث العربي المطبَّر، وفتح أي عنصر مباشرة عبر روابط مستقرة.
@@ -40,13 +40,15 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
   Future<void> _buildIndex() async {
     _stateController.value = const IndexBuilding();
     await _repo.ensureBuilt();
-    _stateController.value = IndexReady(IndexBuildSummary(
-      status: IndexBuildStatus.ready,
-      recordCounts: _getRecordCounts(),
-      builtAtUtc: DateTime.now(),
-      durationMs: 0,
-      fingerprint: _repo.fingerprint,
-    ));
+    _stateController.value = IndexReady(
+      IndexBuildSummary(
+        status: IndexBuildStatus.ready,
+        recordCounts: _getRecordCounts(),
+        builtAtUtc: DateTime.now(),
+        durationMs: 0,
+        fingerprint: _repo.fingerprint,
+      ),
+    );
   }
 
   @override
@@ -169,4 +171,3 @@ final _sampleEntries = [
     routeTarget: 'noor://hadith:bukhari:1:1',
   ),
 ];
-

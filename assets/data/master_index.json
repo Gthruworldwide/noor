@@ -1489,39 +1489,13 @@
       "id": "hadith:bukhari",
       "category": "hadith",
       "titleAr": "صحيح البخاري",
-      "subtitleAr": "97 كتابًا — 7557 حديثًا",
+      "subtitleAr": "الأرشيف المحلي التجريبي معطّل؛ لا تُعرض أحاديث غير موثّقة",
       "keywordsNormalized": "صحيح البخاري",
       "routeTarget": "noor://hadith:bukhari",
       "metadata": {
         "collectionId": "bukhari",
-        "hadithCount": 7557,
-        "chapterCount": 97
-      }
-    },
-    {
-      "id": "hadith:bukhari:1",
-      "category": "hadith",
-      "titleAr": "كتاب الإيمان",
-      "subtitleAr": "10 حديث",
-      "keywordsNormalized": "كتاب الإيمان",
-      "routeTarget": "noor://hadith:bukhari:1",
-      "metadata": {
-        "collectionId": "bukhari",
-        "chapterNumber": 1,
-        "hadithCount": 10
-      }
-    },
-    {
-      "id": "hadith:bukhari:2",
-      "category": "hadith",
-      "titleAr": "كتاب الصلاة",
-      "subtitleAr": "10 حديث",
-      "keywordsNormalized": "كتاب الصلاة",
-      "routeTarget": "noor://hadith:bukhari:2",
-      "metadata": {
-        "collectionId": "bukhari",
-        "chapterNumber": 2,
-        "hadithCount": 10
+        "sampleDataDisabled": true,
+        "verified": false
       }
     },
     {

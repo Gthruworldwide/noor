@@ -68,6 +68,13 @@ final DailyDiscoveryService dailyDiscoveryService = DailyDiscoveryService(
 );
 final DiscoveryNotificationScheduler identityNotificationScheduler =
     DiscoveryNotificationScheduler();
+
+/// إعادة جدولة الإشعار اليومي المجمع (مكشوف للتشغيل/الاختبار).
+Future<void> rescheduleDiscoveryNotifications() =>
+    identityNotificationScheduler.sync(
+      identityRepository: identityRepository,
+      discoveryService: dailyDiscoveryService,
+    );
 final BirthSkyService birthSkyService = BirthSkyService(astronomyRepository);
 final DiscoverySectionService discoverySectionService = DiscoverySectionService(
   db: database,
@@ -101,6 +108,13 @@ Future<void> initServices() async {
   // لا تُطبَّق إعدادات الهوية عند التشغيل: شاشا الصلاة والفلك هما مصدر
   // إعدادات الإشعارات القائمة، ولا يجوز إعادة كتابتها بصمت.
   await _safeInit('downloads', downloadService.init);
+  // P1: اربط الجدولة التلقائية للإشعار اليومي المجمع بحفظ الإعدادات.
+  identityRepository.attachScheduler(
+    scheduler: identityNotificationScheduler,
+    discoveryService: dailyDiscoveryService,
+  );
+  // P1: جدولة الإشعار اليومي المجمع الساعة 07:00 تلقائيًا عند تشغيل التطبيق.
+  await _safeInit('daily digest', rescheduleDiscoveryNotifications);
 }
 
 Future<void> _safeInit(String name, Future<void> Function() task) async {

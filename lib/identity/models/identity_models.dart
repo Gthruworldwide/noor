@@ -3,6 +3,8 @@
 /// تُستخدم هذه الحقول لتخصيص المحتوى التعليمي فقط، لا لإصدار أحكام أو تقييمات.
 library;
 
+import '../../discovery/models/daily_digest_settings.dart';
+
 import 'adaptive_models.dart';
 import 'birth_profile.dart';
 
@@ -279,6 +281,7 @@ class NoorIdentity {
     this.favoriteSubjectIds = const {},
     this.observationRegion = ObservationRegion.unspecified,
     this.notification = const NotificationSettings(),
+    this.digest = const DailyDigestSettings(),
     this.birthProfile,
     this.adaptive = const AdaptiveSettings(),
     this.preferredContentCategories = const {},
@@ -290,6 +293,9 @@ class NoorIdentity {
   final Set<String> favoriteSubjectIds;
   final ObservationRegion observationRegion;
   final NotificationSettings notification;
+
+  /// إعدادات الإشعار اليومي المجمع الساعة 07:00. الافتراض `combined`.
+  final DailyDigestSettings digest;
 
   /// بيانات الميلاد معزولة تمامًا عن التخصيص، ولا تُجمع إلا بعد تفعيل صريح.
   final BirthProfile? birthProfile;
@@ -332,6 +338,7 @@ class NoorIdentity {
     Set<String>? favoriteSubjectIds,
     ObservationRegion? observationRegion,
     NotificationSettings? notification,
+    DailyDigestSettings? digest,
     BirthProfile? birthProfile,
     bool clearBirthProfile = false,
     AdaptiveSettings? adaptive,
@@ -345,6 +352,7 @@ class NoorIdentity {
     favoriteSubjectIds: favoriteSubjectIds ?? this.favoriteSubjectIds,
     observationRegion: observationRegion ?? this.observationRegion,
     notification: notification ?? this.notification,
+    digest: digest ?? this.digest,
     birthProfile: clearBirthProfile
         ? null
         : (birthProfile ?? this.birthProfile),
@@ -360,6 +368,7 @@ class NoorIdentity {
     'favorite_subjects': favoriteSubjectIds.toList()..sort(),
     'observation_region': observationRegion.id,
     'notification': notification.toJson(),
+    'digest': digest.toJson(),
     'birth_profile': birthProfile?.toJson(),
     'adaptive': adaptive.toJson(),
     'content_categories': preferredContentCategories.toList()..sort(),
@@ -381,6 +390,7 @@ class NoorIdentity {
       ...AstronomyInterest.values.map((e) => e.id),
     };
     final notificationJson = json['notification'];
+    final digestJson = json['digest'];
     final birthJson = json['birth_profile'];
     final adaptiveJson = json['adaptive'];
     return NoorIdentity(
@@ -398,6 +408,9 @@ class NoorIdentity {
       notification: notificationJson is Map<String, dynamic>
           ? NotificationSettings.fromJson(notificationJson)
           : const NotificationSettings(),
+      digest: digestJson is Map<String, dynamic>
+          ? DailyDigestSettings.fromJson(digestJson)
+          : const DailyDigestSettings(),
       birthProfile: birthJson is Map<String, dynamic>
           ? BirthProfile.fromJson(birthJson)
           : null,

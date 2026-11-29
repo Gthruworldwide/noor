@@ -1,6 +1,5 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
-
 
 import 'package:noor/hadith/data/hadith_repository.dart';
 import 'package:noor/hadith/models/hadith_entry.dart';
@@ -12,10 +11,17 @@ import 'package:noor/hadith/models/hadith_archive.dart';
 import 'package:noor/hadith/models/hadith_manifest.dart';
 import 'package:noor/core/db.dart';
 
-class HadithRepositoryImpl implements HadithRepository {
-  HadithRepositoryImpl({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
+/// بيانات الحديث المحلية التجريبية معطّلة (P0 — مانع نشر المحتوى).
+///
+/// الملفات `assets/data/hadith/ar/bukhari.json` و`en/bukhari.json` نماذج
+/// تجريبية مشوهة (نصوص غير مصحيحة، بابان/حديثان فقط مع عدادات كاذبة)، وليست
+/// مجموعة صحيح البخاري الكاملة. لا تُحمَّل ولا تُعرض ولا تُفهرس حتى استبدالها
+/// بمجموعة أصلية موثّقة ويُتحقَّق من العدد والبنية والنصوص.
+const bool kLocalHadithArchiveEnabled = false;
 
-  final AppDatabase _db;
+class HadithRepositoryImpl implements HadithRepository {
+  // P0: مستودع الحديث المحلي لم يعد يكتب في SQLite؛ نقبل `db` للتوافق فقط.
+  HadithRepositoryImpl({AppDatabase? db});
 
   @override
   Future<HadithManifest> loadManifest() async {
@@ -75,7 +81,9 @@ class HadithRepositoryImpl implements HadithRepository {
 
     return HadithManifest(
       schemaVersion: (manifestJson['schemaVersion'] as num?)?.toInt() ?? 1,
-      generatedAt: manifestJson['generatedAt'] as String? ?? DateTime.now().toIso8601String(),
+      generatedAt:
+          manifestJson['generatedAt'] as String? ??
+          DateTime.now().toIso8601String(),
       sources: sources,
       collections: collections,
       attribution: 'محلي من assets/data/hadith/collections.json',
@@ -88,8 +96,18 @@ class HadithRepositoryImpl implements HadithRepository {
     String collectionId, {
     required HadithLanguage language,
   }) async {
+    // P0: بيانات الحديث المحلية التجريبية معطّلة؛ لا نحمّل ولا نعرض
+    // `ar/bukhari.json` / `en/bukhari.json`. لا يُكتب أي شيء في SQLite.
+    if (!kLocalHadithArchiveEnabled) {
+      throw StateError(
+        'بيانات الحديث المحلية التجريبية معطّلة؛ لا تُعرض مجموعة «$collectionId» '
+        '(${language.code}) حتى استيراد مصدر أصلي موثّق والتحقق من عدده ونصوصه.',
+      );
+    }
     // Load the specific collection JSON file
-    final collectionJson = await _loadJson('assets/data/hadith/${language.code}/$collectionId.json');
+    final collectionJson = await _loadJson(
+      'assets/data/hadith/${language.code}/$collectionId.json',
+    );
 
     final source = HadithSource(
       id: collectionJson['sourceId'] as String,
@@ -128,26 +146,30 @@ class HadithRepositoryImpl implements HadithRepository {
                   )
                 : null;
 
-            hadiths.add(HadithEntry(
-              collectionId: collectionId,
-              chapterNumber: chapterNumber,
-              chapterTitle: chapterTitleAr ?? '',
-              number: hadithNumber,
-              text: text ?? '',
-              language: language,
-              sourceUrl: source.url,
-              arabicNumber: hadith['arabicNumber'] as String?,
-              narrator: narrator,
-              grade: grade,
-            ));
+            hadiths.add(
+              HadithEntry(
+                collectionId: collectionId,
+                chapterNumber: chapterNumber,
+                chapterTitle: chapterTitleAr ?? '',
+                number: hadithNumber,
+                text: text ?? '',
+                language: language,
+                sourceUrl: source.url,
+                arabicNumber: hadith['arabicNumber'] as String?,
+                narrator: narrator,
+                grade: grade,
+              ),
+            );
           }
         }
 
-        chapters.add(HadithChapter(
-          number: chapterNumber,
-          title: chapterTitleAr ?? '',
-          hadiths: hadiths,
-        ));
+        chapters.add(
+          HadithChapter(
+            number: chapterNumber,
+            title: chapterTitleAr ?? '',
+            hadiths: hadiths,
+          ),
+        );
       }
     }
 
@@ -168,15 +190,18 @@ class HadithRepositoryImpl implements HadithRepository {
       ),
     );
 
-    // Save to DB for offline future access
-    await _db.saveHadithArchive();
-
+    // P0/P1: لا نكتب في جداول غير منشأة ولا نحفظ أرشيفًا تجريبيًا.
+    // أبقينا الكتابة محميّة في `AppDatabase.saveHadithArchive` بإنشاء الجداول
+    // إن لزم، لكن هذا المسار لا يُستدعى ما دام `kLocalHadithArchiveEnabled=false`.
     return archive;
   }
 
   Set<HadithLanguage> _setHadithLanguages(List<dynamic>? langs) {
     if (langs == null) return <HadithLanguage>{};
-    return langs.map((e) => HadithLanguage.fromCode(e.toString())).whereType<HadithLanguage>().toSet();
+    return langs
+        .map((e) => HadithLanguage.fromCode(e.toString()))
+        .whereType<HadithLanguage>()
+        .toSet();
   }
 
   Future<Map<String, dynamic>> _loadJson(String path) async {
@@ -186,6 +211,3 @@ class HadithRepositoryImpl implements HadithRepository {
     return jsonDecode(text) as Map<String, dynamic>;
   }
 }
-
-
-

@@ -27,10 +27,13 @@ class BodyVisual {
   final String nameEn;
   final SkyObjectKind kind;
   final Color color;
+
   /// القدر الظاهري النمطي (مرجع بصري فقط، ليس قياسًا دقيقًا للحظة).
   final double apparentMagnitudeRef;
+
   /// زحل فقط: رسم حلقات.
   final bool rings;
+
   /// نجوم الخلفية: توميض.
   final bool twinkle;
 
@@ -150,23 +153,26 @@ const Map<String, BodyVisual> kBodyVisuals = <String, BodyVisual>{
 
 /// يبني قائمة أجرام مرئية من مواضع المحرك في لحظة محددة.
 List<CelestialBody> bodiesFromPositions(List<SkyPosition> positions) {
-  return positions.map((p) {
-    final visual = kBodyVisuals[p.id] ??
-        BodyVisual(
-          id: p.id,
-          nameAr: p.nameAr,
-          nameEn: p.nameAr,
-          kind: p.kind,
-          color: const Color(0xFFA9C7E8),
-          apparentMagnitudeRef: 4.0,
-          twinkle: true,
+  return positions
+      .map((p) {
+        final visual =
+            kBodyVisuals[p.id] ??
+            BodyVisual(
+              id: p.id,
+              nameAr: p.nameAr,
+              nameEn: p.nameAr,
+              kind: p.kind,
+              color: const Color(0xFFA9C7E8),
+              apparentMagnitudeRef: 4.0,
+              twinkle: true,
+            );
+        return CelestialBody(
+          visual: visual,
+          position: p,
+          isAboveHorizon: p.isAboveHorizon,
         );
-    return CelestialBody(
-      visual: visual,
-      position: p,
-      isAboveHorizon: p.isAboveHorizon,
-    );
-  }).toList(growable: false);
+      })
+      .toList(growable: false);
 }
 
 /// وصف بصري مبسط لكل جرم للتعريف به بالعين المجردة (اللغة المختارة).
@@ -182,42 +188,46 @@ String bodyIdentificationHint({
         : '${visual.nameEn} is below the horizon and not visible.';
   }
   final kindHint = switch (visual.kind) {
-    SkyObjectKind.sun => isArabic
-        ? 'قرص ساطع جدًا؛ لا تنظر إليه مباشرة بدون فلتر شمسي معتمد.'
-        : 'Very bright disk; never look directly without a certified solar filter.',
-    SkyObjectKind.moon => isArabic
-        ? 'قرص مضيء يظهر بطوره الحالي، أفضل بالقرب من حد النور والظلام.'
-        : 'Illuminated disk showing the current phase; best near the terminator.',
+    SkyObjectKind.sun =>
+      isArabic ? 'قرص ساطع جدًا؛ لا تنظر إليه مباشرة بدون فلتر شمسي معتمد.' : 'Very bright disk; never look directly without a certified solar filter.',
+    SkyObjectKind.moon =>
+      isArabic
+          ? 'قرص مضيء يظهر بطوره الحالي، أفضل بالقرب من حد النور والظلام.'
+          : 'Illuminated disk showing the current phase; best near the terminator.',
     SkyObjectKind.planet => switch (visual.id) {
-      'mars' => isArabic
-          ? 'نقطة حمراء مميزة ولا تومض مثل النجوم.'
-          : 'Reddish point that does not twinkle like stars.',
-      'venus' => isArabic
-          ? 'ألمع كوكب في السماء، نقطة بيضاء ساطعة.'
-          : 'Brightest planet, a brilliant white point.',
-      'jupiter' => isArabic
-          ? 'كوكب ذهبي مضيء، من ألمع الأجرام بعد الشمس والقمر.'
-          : 'Golden bright planet.',
-      'saturn' => isArabic
-          ? 'كوكب أصفر باهت مع حلقات (تُرى بالتلسكوب).'
-          : 'Pale yellow planet with rings (telescope).',
+      'mars' =>
+        isArabic
+            ? 'نقطة حمراء مميزة ولا تومض مثل النجوم.'
+            : 'Reddish point that does not twinkle like stars.',
+      'venus' =>
+        isArabic
+            ? 'ألمع كوكب في السماء، نقطة بيضاء ساطعة.'
+            : 'Brightest planet, a brilliant white point.',
+      'jupiter' =>
+        isArabic
+            ? 'كوكب ذهبي مضيء، من ألمع الأجرام بعد الشمس والقمر.'
+            : 'Golden bright planet.',
+      'saturn' =>
+        isArabic
+            ? 'كوكب أصفر باهت مع حلقات (تُرى بالتلسكوب).'
+            : 'Pale yellow planet with rings (telescope).',
       _ => isArabic ? 'نقطة كوكبية ثابتة.' : 'Steady planet point.',
     },
   };
   final visibilityHint = isArabic
       ? switch (visibility) {
           ObservationQuality.darkSkyPossible =>
-              ' يُرى بوضوح بالعين المجردة الآن.',
+            ' يُرى بوضوح بالعين المجردة الآن.',
           ObservationQuality.twilightPossible =>
-              ' قد يُرى في الشفق حسب ظلمة السماء.',
+            ' قد يُرى في الشفق حسب ظلمة السماء.',
           ObservationQuality.daylight => ' السماء مضيئة جدًا لرؤيته الآن.',
           ObservationQuality.belowHorizon => ' تحت الأفق.',
         }
       : switch (visibility) {
           ObservationQuality.darkSkyPossible =>
-              ' Clearly visible to the naked eye now.',
+            ' Clearly visible to the naked eye now.',
           ObservationQuality.twilightPossible =>
-              ' May be visible in twilight depending on sky darkness.',
+            ' May be visible in twilight depending on sky darkness.',
           ObservationQuality.daylight => ' Sky too bright to see it now.',
           ObservationQuality.belowHorizon => ' Below the horizon.',
         };

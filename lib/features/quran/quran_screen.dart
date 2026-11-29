@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../core/arabic.dart';
@@ -90,7 +90,9 @@ class _QuranScreenState extends State<QuranScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (_loading) {
-      return LoadingView(l10n.loadingMushaf((_progress * 100).toInt().toString()));
+      return LoadingView(
+        l10n.loadingMushaf((_progress * 100).toInt().toString()),
+      );
     }
     return Column(
       children: [
@@ -134,7 +136,10 @@ class _QuranScreenState extends State<QuranScreen> {
                 onPressed: () => _open(_last!.surah, ayah: _last!.ayah),
                 icon: const Icon(Icons.bookmark_outlined),
                 label: Text(
-                  l10n.continueReading(surahNameAr(_last!.surah), _last!.ayah.toString()),
+                  l10n.continueReading(
+                    surahNameAr(_last!.surah),
+                    _last!.ayah.toString(),
+                  ),
                 ),
               ),
             ),
@@ -207,10 +212,14 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
     await quranService.surahs();
     if (!mounted) return;
     // اسم موحّد من جدول الـ114 بحسب اللغة المختارة.
-    final name = isEn ? surahNameEnDisplay(widget.surahNumber) : surahNameAr(widget.surahNumber);
+    final name = isEn
+        ? surahNameEnDisplay(widget.surahNumber)
+        : surahNameAr(widget.surahNumber);
     final ayahs = await quranService.ayahs(widget.surahNumber);
     // تُحمل ترجمة Sahih International فقط عند اختيار الإنجليزية، من الأصل المحلي دون شبكة.
-    final enAyahs = isEn ? await quranService.enAyahs(widget.surahNumber) : <Ayah>[];
+    final enAyahs = isEn
+        ? await quranService.enAyahs(widget.surahNumber)
+        : <Ayah>[];
     if (!mounted) return;
     setState(() {
       _ayahs = ayahs;
@@ -315,7 +324,9 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
                               WidgetSpan(
                                 alignment: PlaceholderAlignment.middle,
                                 child: Container(
-                                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
                                     vertical: 2,
@@ -363,5 +374,3 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
     );
   }
 }
-
-

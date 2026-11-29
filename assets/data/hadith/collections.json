@@ -21,11 +21,13 @@
       "titleEn": "Sahih Al-Bukhari",
       "arAsset": "hadith/bukhari/ar.json",
       "enAsset": "hadith/bukhari/en.json",
-      "chapterCount": 97,
-      "hadithCount": 7557,
+      "chapterCount": 0,
+      "hadithCount": 0,
       "languages": ["ar", "en"],
       "defaultLanguage": "ar",
-      "note": "مختصر صحيح البخاري، بما فيه من الأحاديث المعلقة والمعروفة grade صراحة"
+      "sampleDataDisabled": true,
+      "verified": false,
+      "note": "P0: البيانات المحلية التجريبية معطّلة؛ لا تُعرض حتى استيراد مجموعة أصلية موثّقة. العدد الفعلي غير موثّق هنا."
     }
   ],
   "gradeGlossary": {

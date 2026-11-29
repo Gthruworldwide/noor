@@ -50,7 +50,9 @@ final class HadithArchiveCodec {
     final root = _decodeObject(payload, 'hadith manifest');
     final version = _int(root['schema_version'], 'manifest.schema_version');
     if (version != schemaVersion) {
-      throw const HadithDataException('hadith manifest schema version is not 1');
+      throw const HadithDataException(
+        'hadith manifest schema version is not 1',
+      );
     }
 
     final rawSources = _asList(root['sources'], 'manifest.sources');
@@ -88,10 +90,7 @@ final class HadithArchiveCodec {
     final glossary = <String, String>{};
     for (final entry in rawGlossary.entries) {
       final sourceLabel = entry.key.trim();
-      final arabicLabel = _string(
-        entry.value,
-        'manifest.grade_glossary value',
-      );
+      final arabicLabel = _string(entry.value, 'manifest.grade_glossary value');
       if (sourceLabel.isEmpty) {
         throw const HadithDataException(
           'manifest.grade_glossary has an empty source label',

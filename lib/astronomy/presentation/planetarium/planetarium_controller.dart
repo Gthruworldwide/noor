@@ -12,6 +12,7 @@ import 'touch_handler.dart';
 
 /// يُعيد مواضع الأجرام في لحظة محلية (يُحقنه المستودع/المحرك).
 typedef PlanetariumPositionsAt = List<SkyPosition> Function(DateTime atLocal);
+
 /// يُعيد معلومات طور القمر في لحظة محلية.
 typedef PlanetariumMoonAt = MoonPhaseInfo Function(DateTime atLocal);
 
@@ -53,10 +54,12 @@ class PlanetariumController extends ChangeNotifier {
   MoonPhaseInfo get moon => _moon;
   List<SkyPosition> get positions => _positions;
 
-  double get sunAltitudeDeg => _positions
-      .where((p) => p.id == 'sun')
-      .map((p) => p.altitudeDeg ?? -90.0)
-      .firstOrNull ?? -90.0;
+  double get sunAltitudeDeg =>
+      _positions
+          .where((p) => p.id == 'sun')
+          .map((p) => p.altitudeDeg ?? -90.0)
+          .firstOrNull ??
+      -90.0;
 
   int get offsetMinutes => shownTime.difference(baseTime).inMinutes;
 

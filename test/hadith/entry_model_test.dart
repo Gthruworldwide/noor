@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'package:noor/hadith/models/hadith_grade.dart';
 import 'package:noor/hadith/models/hadith_chapter.dart';
@@ -121,4 +121,3 @@ void main() {
     });
   });
 }
-

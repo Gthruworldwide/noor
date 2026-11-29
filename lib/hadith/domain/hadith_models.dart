@@ -1,6 +1,6 @@
-
 ///-domain models for hadith feature
 library;
+
 import 'package:noor/hadith/models/hadith_entry.dart';
 
 /// حديث واحد داخل سياقه الهرمي.
@@ -83,7 +83,8 @@ final class HadithCollection {
   /// ملاحظة المصدر/الطبعة كما وردت، بلا استنتاج.
   final String note;
 
-  int get hadithCount => chapters.fold(0, (sum, chapter) => sum + chapter.hadithCount);
+  int get hadithCount =>
+      chapters.fold(0, (sum, chapter) => sum + chapter.hadithCount);
 }
 
 /// خطأ بيانات حديثية: ملف ناقص أو مخالف للعقد. لا يُستبدل بنص مخترع.

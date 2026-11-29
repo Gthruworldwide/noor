@@ -63,8 +63,9 @@ class SkyDomePainter extends CustomPainter {
     // 1) خلفية التدرّج (غير محوّلة) حسب ارتفاع الشمس.
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..shader = skyDomeGradient(sunAltitudeDeg: sunAltitudeDeg)
-          .createShader(Offset.zero & size),
+      Paint()
+        ..shader = skyDomeGradient(sunAltitudeDeg: sunAltitudeDeg)
+            .createShader(Offset.zero & size),
     );
 
     // 2) كل محتوى السماء داخل مصفوفة التحويل (سحب + تكبير + بوصلة حية).
@@ -87,7 +88,8 @@ class SkyDomePainter extends CustomPainter {
     for (var i = 0; i < count; i++) {
       final angle = random.nextDouble() * math.pi * 2;
       final dist = math.sqrt(random.nextDouble()) * radius;
-      final point = center + Offset(math.cos(angle) * dist, math.sin(angle) * dist);
+      final point =
+          center + Offset(math.cos(angle) * dist, math.sin(angle) * dist);
       final base = random.nextDouble();
       final wave = (math.sin(twinklePhase * math.pi * 2 + base * 6.28) + 1) / 2;
       final alpha = 0.18 + wave * 0.55;
@@ -280,7 +282,8 @@ class SkyDomePainter extends CustomPainter {
     for (final dir in directions) {
       final angle = dir.az * math.pi / 180.0;
       // إزاحة الاتجاهات قليلاً خارج الدائرة.
-      final p = center +
+      final p =
+          center +
           Offset(
             math.sin(angle) * (radius + 14),
             -math.cos(angle) * (radius + 14),
@@ -317,8 +320,8 @@ class SkyDomePainter extends CustomPainter {
       final p = dome.offset;
       final mag = body.visual.apparentMagnitudeRef;
       // حجم الهالة يتناسب عكسيًا مع القدر (كلما قلّ القدر زاد السطوع).
-      final haloRadius = _haloRadius(mag, body.visual.kind) *
-          projection.transform.scale;
+      final haloRadius =
+          _haloRadius(mag, body.visual.kind) * projection.transform.scale;
       final isSelected = body.visual.id == selectedBodyId;
 
       // هالة ناعمة متعددة الطبقات.
@@ -360,17 +363,28 @@ class SkyDomePainter extends CustomPainter {
         text: TextSpan(
           text: label,
           style: TextStyle(
-            color: isSelected ? const Color(0xFFE3B55A) : const Color(0xFFEAF2FF),
+            color: isSelected
+                ? const Color(0xFFE3B55A)
+                : const Color(0xFFEAF2FF),
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.normal,
           ),
         ),
         textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       )..layout();
-      final rect = _placeLabel(p + Offset(haloRadius + 5, -painter.height / 2),
-          painter.size, placed, projection.size);
-      canvas.drawLine(p, rect.center,
-          Paint()..color = body.visual.color.withValues(alpha: 0.4)..strokeWidth = 0.8);
+      final rect = _placeLabel(
+        p + Offset(haloRadius + 5, -painter.height / 2),
+        painter.size,
+        placed,
+        projection.size,
+      );
+      canvas.drawLine(
+        p,
+        rect.center,
+        Paint()
+          ..color = body.visual.color.withValues(alpha: 0.4)
+          ..strokeWidth = 0.8,
+      );
       painter.paint(canvas, rect.topLeft);
     }
   }
@@ -397,7 +411,10 @@ class SkyDomePainter extends CustomPainter {
       canvas.rotate(-0.4);
       canvas.drawOval(
         Rect.fromCenter(
-            center: Offset.zero, width: radius * 2.8, height: radius * 0.9),
+          center: Offset.zero,
+          width: radius * 2.8,
+          height: radius * 0.9,
+        ),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
@@ -418,19 +435,32 @@ class SkyDomePainter extends CustomPainter {
     canvas.restore();
   }
 
-  Rect _placeLabel(Offset point, Size size, List<Rect> placed, Size canvasSize) {
+  Rect _placeLabel(
+    Offset point,
+    Size size,
+    List<Rect> placed,
+    Size canvasSize,
+  ) {
     const edge = 4.0;
     var left = point.dx;
     var top = point.dy;
     if (left + size.width > canvasSize.width - edge) {
       left = point.dx - size.width - 10;
     }
-    left = left.clamp(edge, math.max(edge, canvasSize.width - size.width - edge));
-    top = top.clamp(edge, math.max(edge, canvasSize.height - size.height - edge));
+    left = left.clamp(
+      edge,
+      math.max(edge, canvasSize.width - size.width - edge),
+    );
+    top = top.clamp(
+      edge,
+      math.max(edge, canvasSize.height - size.height - edge),
+    );
     final rect = Rect.fromLTWH(left, top, size.width, size.height);
     if (placed.any((r) => r.overlaps(rect))) {
       top = (top + size.height + 6).clamp(
-          edge, math.max(edge, canvasSize.height - size.height - edge));
+        edge,
+        math.max(edge, canvasSize.height - size.height - edge),
+      );
     }
     placed.add(rect);
     return rect;
@@ -444,7 +474,8 @@ class SkyDomePainter extends CustomPainter {
       old.constellations != constellations ||
       old.isArabic != isArabic ||
       old.projection.transform.scale != projection.transform.scale ||
-      old.projection.transform.translation != projection.transform.translation ||
+      old.projection.transform.translation !=
+          projection.transform.translation ||
       old.projection.headingDeg != projection.headingDeg ||
       (old.twinklePhase - twinklePhase).abs() > 0.01 ||
       (old.moonIlluminationPercent - moonIlluminationPercent).abs() > 0.01 ||

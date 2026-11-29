@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 /// نموذجpayload JSON خفيف للنسخة الاحتياطيةlocal.
 /// يضم تفضيلات التطبيق، إعدادات التذكيرات، آخر موضع قراءة، والمفضلة،
@@ -11,7 +11,8 @@ class UserBackupPayload {
   final String selectedCalculationMethod; // طريقة حساب التوقيت
 
   /// إعدادات التذكيرات الإيمانية
-  final List<String> reminderTimes; // مواقيت التذكيرات (مثلاً: ['05:00', '13:00', '18:00'])
+  final List<String>
+  reminderTimes; // مواقيت التذكيرات (مثلاً: ['05:00', '13:00', '18:00'])
   final bool remindersEnabled;
 
   /// آخر موضع قراءة في المصحف
@@ -42,32 +43,35 @@ class UserBackupPayload {
 
   /// تحويل إلى Map للسلسلة JSON
   Map<String, dynamic> toMap() => {
-        'isDarkMode': isDarkMode,
-        'selectedFontSize': selectedFontSize,
-        'selectedCity': selectedCity,
-        'selectedCalculationMethod': selectedCalculationMethod,
-        'reminderTimes': reminderTimes,
-        'remindersEnabled': remindersEnabled,
-        'lastSurahNumber': lastSurahNumber,
-        'lastAyahNumber': lastAyahNumber,
-        'lastReadAt': lastReadAt,
-        'favoriteSurahNumbers': favoriteSurahNumbers,
-        'downloadedSurahs': downloadedSurahs,
-      };
+    'isDarkMode': isDarkMode,
+    'selectedFontSize': selectedFontSize,
+    'selectedCity': selectedCity,
+    'selectedCalculationMethod': selectedCalculationMethod,
+    'reminderTimes': reminderTimes,
+    'remindersEnabled': remindersEnabled,
+    'lastSurahNumber': lastSurahNumber,
+    'lastAyahNumber': lastAyahNumber,
+    'lastReadAt': lastReadAt,
+    'favoriteSurahNumbers': favoriteSurahNumbers,
+    'downloadedSurahs': downloadedSurahs,
+  };
 
   /// من Map إلى UserBackupPayload
-  factory UserBackupPayload.fromMap(Map<String, dynamic> map) => UserBackupPayload(
+  factory UserBackupPayload.fromMap(Map<String, dynamic> map) =>
+      UserBackupPayload(
         isDarkMode: map['isDarkMode'] as bool? ?? false,
         selectedFontSize: map['selectedFontSize'] as String? ?? 'medium',
         selectedCity: map['selectedCity'] as String? ?? '',
-        selectedCalculationMethod: map['selectedCalculationMethod'] as String? ?? 'egyptian',
+        selectedCalculationMethod:
+            map['selectedCalculationMethod'] as String? ?? 'egyptian',
         reminderTimes: List<String>.from(map['reminderTimes'] ?? []),
         remindersEnabled: map['remindersEnabled'] as bool? ?? true,
         lastSurahNumber: map['lastSurahNumber'] as int? ?? 1,
         lastAyahNumber: map['lastAyahNumber'] as int? ?? 1,
         lastReadAt: map['lastReadAt'] as String? ?? '',
         favoriteSurahNumbers: List<int>.from(map['favoriteSurahNumbers'] ?? []),
-        downloadedSurahs: map['downloadedSurahs'] as Map<String, dynamic>? ?? {},
+        downloadedSurahs:
+            map['downloadedSurahs'] as Map<String, dynamic>? ?? {},
       );
 
   ///serialize to JSON string
@@ -102,8 +106,7 @@ class UserBackupPayload {
       lastSurahNumber: lastSurahNumber ?? this.lastSurahNumber,
       lastAyahNumber: lastAyahNumber ?? this.lastAyahNumber,
       lastReadAt: lastReadAt ?? this.lastReadAt,
-      favoriteSurahNumbers:
-          favoriteSurahNumbers ?? this.favoriteSurahNumbers,
+      favoriteSurahNumbers: favoriteSurahNumbers ?? this.favoriteSurahNumbers,
       downloadedSurahs: downloadedSurahs ?? this.downloadedSurahs,
     );
   }

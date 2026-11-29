@@ -1,4 +1,3 @@
-
 /// لغة الحديث (ar/en).
 enum HadithLanguage {
   arabic('ar'),

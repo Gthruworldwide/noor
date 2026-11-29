@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -30,7 +30,8 @@ class _AccountSyncTileState extends State<AccountSyncTile> {
 
   void _checkLocalBackup() {
     // Check if backup exists in local storage
-    _isSignedIn = false; // Simplified: no cloud sign-in, just local backup check
+    _isSignedIn =
+        false; // Simplified: no cloud sign-in, just local backup check
     widget.onSyncChanged(_isSignedIn);
   }
 
@@ -60,6 +61,7 @@ class _AccountSyncTileState extends State<AccountSyncTile> {
       widget.onSyncChanged(true);
     }
   }
+
   Future<Directory> _getLocalBackupDirectory() async {
     final appDocDir = await getApplicationDocumentsDirectory();
     final backupDir = Directory('${appDocDir.path}/backup');
@@ -117,4 +119,3 @@ class _AccountSyncTileState extends State<AccountSyncTile> {
     );
   }
 }
-

@@ -102,6 +102,8 @@ class AppDatabase {
       )
     ''');
     b.execute('CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT)');
+    b.execute(_hadithCollectionsDdl);
+    b.execute(_hadithSourcesDdl);
     await b.commit(noResult: true);
     await _createDiagnostics(d);
   }
@@ -348,6 +350,11 @@ class AppDatabase {
     );
   }
 
+  /// P1: حذف سجل تنزيل واحد فقط بمعرّفه، دون مسح القارئ/المصحف كاملًا.
+  Future<void> deleteDownload(String id) async {
+    await (await db).delete('downloads', where: 'id = ?', whereArgs: [id]);
+  }
+
   /// بدء دفعة جديدة يمسح حالات الفشل القديمة حتى لا تظهر في الإشعار النهائي.
   Future<void> clearFailedDownloads() async {
     await (await db).delete(
@@ -418,9 +425,16 @@ class AppDatabase {
     return rows.map((r) => r['ref_key'] as String).toList();
   }
 
+  /// P1: حفظ أرشيف الحديث محميّ من الكتابة في جداول غير منشأة.
+  ///
+  /// `hadith_collections`/`hadith_sources` تُنشأ صراحةً في `_create`، ونُنشئها
+  /// أيضًا بـ`CREATE TABLE IF NOT EXISTS` هنا احتياطًا لقواعد أُنشئت سابقًا
+  /// بإصدار أقدم، فلا يرمي SQLite خطأ "no such table".
   Future<void> saveHadithArchive() async {
     final d = await db;
     await d.transaction((txn) async {
+      await txn.execute(_hadithCollectionsDdl);
+      await txn.execute(_hadithSourcesDdl);
       // Save hadiths collection metadata
       await txn.insert('hadith_collections', {
         'schema_version': '1',
@@ -436,3 +450,20 @@ class AppDatabase {
     });
   }
 }
+
+const String _hadithCollectionsDdl = '''
+  CREATE TABLE IF NOT EXISTS hadith_collections (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    schema_version TEXT NOT NULL,
+    language_code TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )
+''';
+
+const String _hadithSourcesDdl = '''
+  CREATE TABLE IF NOT EXISTS hadith_sources (
+    id TEXT PRIMARY KEY,
+    name TEXT,
+    url TEXT
+  )
+''';

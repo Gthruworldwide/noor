@@ -29,8 +29,9 @@ Widget _app({
       return MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: true),
         child: Directionality(
-          textDirection:
-              locale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+          textDirection: locale.languageCode == 'ar'
+              ? TextDirection.rtl
+              : TextDirection.ltr,
           child: scrollable
               ? Scaffold(
                   body: SingleChildScrollView(
@@ -52,16 +53,16 @@ void main() {
 
   group('وحدة تحكم القبة', () {
     PlanetariumController makeController() => PlanetariumController(
-          positionsAt: (time) => calculator.positionsAt(
-            atLocal: time,
-            latitude: 30.0444,
-            longitude: 31.2357,
-          ),
-          moonAt: (time) => calculator.moonInfoAt(time),
-          latitude: 30.0444,
-          longitude: 31.2357,
-          initialTime: at,
-        );
+      positionsAt: (time) => calculator.positionsAt(
+        atLocal: time,
+        latitude: 30.0444,
+        longitude: 31.2357,
+      ),
+      moonAt: (time) => calculator.moonInfoAt(time),
+      latitude: 30.0444,
+      longitude: 31.2357,
+      initialTime: at,
+    );
 
     test('تحريك الشريط الزمني يعيد حساب المواضع من المحرك', () {
       final controller = makeController();
@@ -86,10 +87,7 @@ void main() {
     test('إيماءة السحب والتكبير تحدّث تحويل المشهد', () {
       final controller = makeController();
       controller.applyGesture(
-        DomeGesture(
-          translation: const Offset(24, -12),
-          scale: 1.8,
-        ),
+        DomeGesture(translation: const Offset(24, -12), scale: 1.8),
       );
       expect(controller.transform.translation, const Offset(24, -12));
       expect(controller.transform.scale, 1.8);

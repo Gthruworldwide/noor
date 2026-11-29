@@ -20,7 +20,8 @@ class PlanetariumL10n {
   // --- التحكم ---
   String get nowButton => isAr ? 'الآن' : 'Now';
   String get liveCompassOn => isAr ? 'إيقاف التوجيه الحي' : 'Live compass: on';
-  String get liveCompassOff => isAr ? 'تفعيل التوجيه الحي' : 'Live compass: off';
+  String get liveCompassOff =>
+      isAr ? 'تفعيل التوجيه الحي' : 'Live compass: off';
   String get liveCompassTooltipOn =>
       isAr ? 'تتبع اتجاه الهاتف عبر البوصلة والميل' : 'Follow phone heading';
   String get liveCompassTooltipOff =>
@@ -33,7 +34,8 @@ class PlanetariumL10n {
   // --- بطاقة الرؤية ---
   String get inspectorTitle => isAr ? 'دليل الرؤية' : 'Viewing guide';
   String get howToFind => isAr ? 'كيف تجده في السماء؟' : 'How to find it?';
-  String get howToIdentify => isAr ? 'كيف تميّزه بالعين المجردة؟' : 'How to identify it?';
+  String get howToIdentify =>
+      isAr ? 'كيف تميّزه بالعين المجردة؟' : 'How to identify it?';
   String get scientificValues => isAr ? 'قيم علمية دقيقة' : 'Scientific values';
   String get sourceLabel => isAr ? 'المصدر' : 'Source';
   String get belowHorizon => isAr ? 'تحت الأفق' : 'Below horizon';
@@ -44,7 +46,8 @@ class PlanetariumL10n {
 
   // --- حالة ---
   String get loading => isAr ? 'جارٍ حساب السماء…' : 'Computing sky…';
-  String get error => isAr ? 'تعذّر عرض القبة السماوية' : 'Planetarium unavailable';
+  String get error =>
+      isAr ? 'تعذّر عرض القبة السماوية' : 'Planetarium unavailable';
   String get retry => isAr ? 'إعادة المحاولة' : 'Retry';
   String get noLocation => isAr
       ? 'لا يوجد موقع رصد؛ يُستخدم موقع افتراضي.'

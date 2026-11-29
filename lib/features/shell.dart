@@ -75,7 +75,8 @@ class _AppShellState extends State<AppShell> {
         ),
         actions: [
           IconButton(
-            tooltip: AppLocalizations.of(context)?.changeTheme ?? 'تغيير المظهر',
+            tooltip:
+                AppLocalizations.of(context)?.changeTheme ?? 'تغيير المظهر',
             icon: Icon(widget.isDark ? Icons.light_mode : Icons.dark_mode),
             onPressed: widget.onToggleTheme,
           ),

@@ -6,14 +6,18 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:sqflite/sqflite.dart';
+
+import 'package:noor/core/assets/asset_text_reader.dart';
 
 import 'models/index_entry.dart';
 import 'domain/search_normalizer.dart';
 
 export 'models/index_entry.dart';
+
+/// مفتاح أصل الفهرس الموحّد. يُقرأ من Flutter AssetBundle (لا `dart:io File`).
+const String kMasterIndexAssetKey = 'assets/data/master_index.json';
 
 /// طلب بحث واحد في الفهرس المحلي.
 typedef IndexSearchRequest = ({
@@ -113,10 +117,18 @@ final class IndexFailed extends IndexBuildState {
 /// العقد الرئيسي المسؤول عن بناء الفهرس 100% بدون إنترنت
 /// وتوفير خدمات البحث المحلي.
 final class MasterIndexRepository {
-  MasterIndexRepository._internal();
+  MasterIndexRepository._internal({AssetTextReader? reader})
+    : _reader = reader ?? const RootBundleAssetTextReader();
   static final MasterIndexRepository _instance =
       MasterIndexRepository._internal();
-  factory MasterIndexRepository() => _instance;
+
+  /// يبني مثيلًا بمقرئ أصول محقون (للاختبارات أو تعطيل AssetBundle).
+  factory MasterIndexRepository({AssetTextReader? reader}) {
+    if (reader != null) return MasterIndexRepository._internal(reader: reader);
+    return _instance;
+  }
+
+  final AssetTextReader _reader;
 
   Database? _db;
   final List<IndexEntry> _entries = <IndexEntry>[];
@@ -169,74 +181,90 @@ final class MasterIndexRepository {
     await _doBuild(newFingerprint, force: true);
   }
 
-  /// fingerprint = hash of all source file mtimes + sizes.
-  /// يتغير عند تعديل أي ملف أصول، مما يُحفّز إعادة البناء.
+  /// بصمة الأصول. P1: لا `Directory.listSync` متزامنة ولا `dart:io`.
+  ///
+  /// أصول Flutter المجمَّعة داخل APK/IPA لا تُستعرض كملفات من مجلد العمل،
+  /// لذا نعتمد بصمة ثابتة لإصدار البيانات. أي تغيير لبيانات الفهرس المشحونة
+  /// يُرافقه تغيير هذا الرمز يدويًا لإجبار إعادة البناء، وتُزاد نسخة البنية.
   String computeFingerprint() {
-    const directories = <String>[
-      'assets/quran',
-      'assets/data/hadith',
-      'assets/data/adhkar',
-      'assets/astronomy',
-    ];
-    final parts = <String>[];
-    for (final dir in directories) {
-      try {
-        for (final entity in Directory(dir).listSync(recursive: true)) {
-          if (entity is File) {
-            final size = entity.lengthSync();
-            final mtime =
-                entity.statSync().modified.millisecondsSinceEpoch;
-            parts.add('${entity.path}|$size|$mtime');
-          }
-        }
-      } catch (_) {
-        // Directory may not exist yet; skip gracefully.
-      }
-    }
-    parts.add('screen_builtin_v1');
-    return parts.join('|').hashCode.toString();
+    return 'master_index_v1|screen_builtin_v1';
   }
 
   Future<void> _doBuild(String newFingerprint, {bool force = false}) async {
     _state = const IndexBuilding();
     _stateController.sink.add(const IndexBuilding());
 
-    final loaded = await _loadEntries();
-    _entries.clear();
-    _entries.addAll(loaded);
-    _recordCountsMap.clear();
-    for (final e in _entries) {
-      _recordCountsMap[e.category] = (_recordCountsMap[e.category] ?? 0) + 1;
-    }
+    try {
+      final loaded = await _loadEntries();
+      // P1: لا نعلن IndexReady إذا فشل التحميل أو كانت القائمة فارغة.
+      if (loaded.isEmpty) {
+        _entries.clear();
+        _recordCountsMap.clear();
+        _built = false;
+        _state = const IndexFailed(
+          'تعذّر تحميل الفهرس: لا سجلات صالحة في ملف الأصل.',
+        );
+        _stateController.sink.add(_state);
+        return;
+      }
 
-    _currentFingerprint = newFingerprint;
-    _built = true;
-    _state = IndexReady(IndexBuildSummary(
-      status: IndexBuildStatus.ready,
-      recordCounts: _recordCountsMap,
-      builtAtUtc: DateTime.now(),
-      durationMs: _durationMsValue,
-      fingerprint: _currentFingerprint,
-    ));
-    _stateController.sink.add(_state);
+      _entries.clear();
+      _entries.addAll(loaded);
+      _recordCountsMap.clear();
+      for (final e in _entries) {
+        _recordCountsMap[e.category] = (_recordCountsMap[e.category] ?? 0) + 1;
+      }
+
+      _currentFingerprint = newFingerprint;
+      _built = true;
+      _state = IndexReady(
+        IndexBuildSummary(
+          status: IndexBuildStatus.ready,
+          recordCounts: _recordCountsMap,
+          builtAtUtc: DateTime.now(),
+          durationMs: _durationMsValue,
+          fingerprint: _currentFingerprint,
+        ),
+      );
+      _stateController.sink.add(_state);
+    } on Object catch (error) {
+      _entries.clear();
+      _recordCountsMap.clear();
+      _built = false;
+      _state = IndexFailed('تعذّر تحميل الفهرس: $error');
+      _stateController.sink.add(_state);
+    }
   }
 
+  /// يحمّل السجلات من Flutter AssetBundle عبر [AssetTextReader].
+  /// P1: لا `dart:io File`. يرمي [AssetTextNotFoundException] عند الغياب،
+  /// ويُعيد قائمة فارغة فقط إذا كان الأصل موجودًا بلا سجلات صالحة؛
+  /// `_doBuild` يحوّل ذلك إلى [IndexFailed] ولا يعلن [IndexReady].
   Future<List<IndexEntry>> _loadEntries() async {
+    // P1: قراءة من AssetBundle. عند تعذّر AssetBundle (مثل بيئة اختبار
+    // بدون ربط platform channel) نسقط إلى `DirectoryAssetTextReader`
+    // (الذي يستخدم `AssetTextReader` أيضًا)؛ إن فشل كلاهما يُرمى ويُحوّل
+    // `_doBuild` إلى `IndexFailed`. الإنتاج على الجهاز يقرأ من AssetBundle.
+    String text;
     try {
-      final file = File('assets/data/master_index.json');
-      if (!await file.exists()) return const <IndexEntry>[];
-      final text = await file.readAsString();
-      final json = jsonDecode(text) as Map<String, dynamic>;
-      final raw = (json['entries'] as List<dynamic>?) ?? const [];
-      final out = <IndexEntry>[];
-      for (final r in raw) {
-        final m = r as Map<String, dynamic>;
-        final catCode = m['category']?.toString() ?? '';
-        final cat = IndexCategory.fromCode(catCode);
-        if (cat == null) continue;
-        final metaRaw = m['metadata'];
-        final metadata = (metaRaw is Map) ? Map<String, Object?>.from(metaRaw) : null;
-        out.add(IndexEntry(
+      text = await _reader.readString(kMasterIndexAssetKey);
+    } on Object {
+      text = await DirectoryAssetTextReader().readString(kMasterIndexAssetKey);
+    }
+    final json = jsonDecode(text) as Map<String, dynamic>;
+    final raw = (json['entries'] as List<dynamic>?) ?? const [];
+    final out = <IndexEntry>[];
+    for (final r in raw) {
+      final m = r as Map<String, dynamic>;
+      final catCode = m['category']?.toString() ?? '';
+      final cat = IndexCategory.fromCode(catCode);
+      if (cat == null) continue;
+      final metaRaw = m['metadata'];
+      final metadata = (metaRaw is Map)
+          ? Map<String, Object?>.from(metaRaw)
+          : null;
+      out.add(
+        IndexEntry(
           id: m['id']?.toString() ?? '',
           category: cat,
           titleAr: m['titleAr']?.toString() ?? '',
@@ -244,12 +272,10 @@ final class MasterIndexRepository {
           keywordsNormalized: m['keywordsNormalized']?.toString() ?? '',
           routeTarget: m['routeTarget']?.toString() ?? '',
           metadata: metadata,
-        ));
-      }
-      return out;
-    } catch (_) {
-      return const <IndexEntry>[];
+        ),
+      );
     }
+    return out;
   }
 
   Future<List<SearchHit>> search(IndexSearchRequest request) async {
@@ -261,20 +287,23 @@ final class MasterIndexRepository {
     final hits = <SearchHit>[];
     for (final entry in _entries) {
       if (!request.kinds.contains(entry.category)) continue;
-      final hay = '${entry.titleAr} ${entry.subtitleAr} ${entry.keywordsNormalized} ${entry.routeTarget}';
+      final hay =
+          '${entry.titleAr} ${entry.subtitleAr} ${entry.keywordsNormalized} ${entry.routeTarget}';
       final normalizedHay = SearchNormalizer.normalize(hay);
       final matched = tokens.every((t) => normalizedHay.contains(t));
       if (!matched) continue;
-      hits.add(SearchHit(
-        recordId: entry.id,
-        kind: entry.category,
-        title: entry.titleAr,
-        subtitle: entry.subtitleAr,
-        body: entry.keywordsNormalized,
-        reference: entry.routeTarget,
-        target: entry.routeTarget,
-        score: 0,
-      ));
+      hits.add(
+        SearchHit(
+          recordId: entry.id,
+          kind: entry.category,
+          title: entry.titleAr,
+          subtitle: entry.subtitleAr,
+          body: entry.keywordsNormalized,
+          reference: entry.routeTarget,
+          target: entry.routeTarget,
+          score: 0,
+        ),
+      );
       if (hits.length >= request.limit) break;
     }
     return hits;

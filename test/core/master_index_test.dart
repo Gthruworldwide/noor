@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'package:noor/core/index/master_index_repository.dart';
 
@@ -81,24 +81,27 @@ void main() {
       expect(ids.toSet().length, equals(ids.length));
     });
 
-    test('Unified search accuracy in Arabic (hamza/tashkeel normalization)', () async {
-      await repo.ensureBuilt();
-      // Search with tashkeel variant should still match (normalization).
-      final hits = await repo.search((
-        text: 'بَقَرَة',
-        kinds: <IndexCategory>{IndexCategory.quran},
-        limit: 20,
-      ));
-      expect(hits, isNotEmpty);
-      expect(hits.first.recordId, equals('quran:2'));
-      // Search with a normalized token.
-      final hits2 = await repo.search((
-        text: 'بقرة',
-        kinds: <IndexCategory>{IndexCategory.quran},
-        limit: 20,
-      ));
-      expect(hits2, isNotEmpty);
-    });
+    test(
+      'Unified search accuracy in Arabic (hamza/tashkeel normalization)',
+      () async {
+        await repo.ensureBuilt();
+        // Search with tashkeel variant should still match (normalization).
+        final hits = await repo.search((
+          text: 'بَقَرَة',
+          kinds: <IndexCategory>{IndexCategory.quran},
+          limit: 20,
+        ));
+        expect(hits, isNotEmpty);
+        expect(hits.first.recordId, equals('quran:2'));
+        // Search with a normalized token.
+        final hits2 = await repo.search((
+          text: 'بقرة',
+          kinds: <IndexCategory>{IndexCategory.quran},
+          limit: 20,
+        ));
+        expect(hits2, isNotEmpty);
+      },
+    );
 
     test('Offline response speed (no network)', () async {
       await repo.ensureBuilt();

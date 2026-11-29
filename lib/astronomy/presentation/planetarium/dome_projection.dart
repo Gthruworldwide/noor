@@ -3,6 +3,7 @@
 library;
 
 import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'touch_handler.dart';
@@ -20,6 +21,7 @@ class DomeProjection {
   final Offset center;
   final double radius;
   final DomeTransform transform;
+
   /// اتجاه البوصلة الحي بالدرجات (0 = شمال)، أو null في الوضع اليدوي.
   final double? headingDeg;
 
@@ -47,16 +49,30 @@ class DomeProjection {
     return p + center;
   }
 
-  /// مصفوفة التحويل المكافئة لتطبيقها على Canvas.
+  /// مصفوفة التحويل المكافئة حرفيًا لتطبيقها على Canvas.
+  ///
+  /// تطابق [toScreen] بالضبط: `T(center) * T(translation) * S * R(-heading) *
+  /// T(-center)`. مع اصطلاب مصفوفات `Matrix4` (التطبيق الأيمن أولًا على متجه
+  /// العمود)، الإزاحة `translation` تُضاف بعد التكبير ولا تُضرب بالتكبير، ولا
+  /// تقع داخل `S`. النتيجة: `matrix.transform3(point) ≈ toScreen(point)`.
   Matrix4 toCanvasMatrix() {
     final matrix = Matrix4.identity();
     matrix.multiply(Matrix4.translationValues(center.dx, center.dy, 0));
-    matrix.multiply(Matrix4.rotationZ(
-        headingDeg != null ? -headingDeg! * math.pi / 180.0 : 0.0));
     matrix.multiply(
-        Matrix4.diagonal3Values(transform.scale, transform.scale, 1.0));
-    matrix.multiply(Matrix4.translationValues(
-        transform.translation.dx, transform.translation.dy, 0));
+      Matrix4.translationValues(
+        transform.translation.dx,
+        transform.translation.dy,
+        0,
+      ),
+    );
+    matrix.multiply(
+      Matrix4.diagonal3Values(transform.scale, transform.scale, 1.0),
+    );
+    matrix.multiply(
+      Matrix4.rotationZ(
+        headingDeg != null ? -headingDeg! * math.pi / 180.0 : 0.0,
+      ),
+    );
     matrix.multiply(Matrix4.translationValues(-center.dx, -center.dy, 0));
     return matrix;
   }

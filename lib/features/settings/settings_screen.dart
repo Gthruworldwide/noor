@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../astronomy/presentation/astronomy_hub_screen.dart';
 import '../../astronomy/presentation/design/sky_numbers.dart';
@@ -321,7 +321,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           SwitchListTile(
             title: const Text('اللغة'),
-            subtitle: const Text('العربية / English — RTL للعربية، LTR للإنجليزية'),
+            subtitle: const Text(
+              'العربية / English — RTL للعربية، LTR للإنجليزية',
+            ),
             value: _localeCode == 'en',
             onChanged: (value) async {
               final code = value ? 'en' : 'ar';
@@ -385,4 +387,3 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
-
