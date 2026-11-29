@@ -15,6 +15,7 @@ import 'dashboard_screen.dart';
 import 'education_screen.dart';
 import 'egyptian_heritage_screen.dart';
 import 'notification_screen.dart';
+import 'planetarium/planetarium_screen.dart';
 
 class AstronomyHubScreen extends StatefulWidget {
   const AstronomyHubScreen({
@@ -192,6 +193,22 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen> {
                 AstronomyNotificationScreen(
                   repository: widget.repository,
                   scheduler: widget.scheduler,
+                ),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.blur_on_outlined),
+              title: const Text('القبة السماوية التفاعلية'),
+              subtitle: const Text(
+                'سحب وتكبير، بوصلة حية، شريط زمني، ودليل رؤية لكل جرم',
+              ),
+              trailing: const Icon(Icons.arrow_back_ios_new),
+              onTap: () => _push(
+                PlanetariumScreen(
+                  latitude: location.latitude,
+                  longitude: location.longitude,
                 ),
               ),
             ),
