@@ -28,6 +28,7 @@ class AppPrefs {
   static const _astroNotifyPrefix = 'astro_notify_';
   static const _astronomyArabicDigits = 'astronomy_arabic_digits';
   static const _developerMode = 'developer_mode';
+  static const _appLocale = 'app_locale';
 
   /// إشعارات الفلك اختيارية وافتراضها مغلق؛ لا تُطلب أذونات إشعارات جديدة هنا.
   static const List<String> astroNotificationCategories = [
@@ -176,4 +177,12 @@ class AppPrefs {
       (await instance).getBool(_developerMode) ?? false;
   static Future<void> setDeveloperMode(bool value) async =>
       (await instance).setBool(_developerMode, value);
+
+  /// لغة واجهة المستخدم المختارة: 'ar' (الافتراضية، اتجاه RTL) أو 'en' (اتجاه LTR).
+  static Future<String> appLocale() async =>
+      (await instance).getString(_appLocale) ?? 'ar';
+  static Future<void> setAppLocale(String value) async {
+    final code = value == 'en' ? 'en' : 'ar';
+    await (await instance).setString(_appLocale, code);
+  }
 }

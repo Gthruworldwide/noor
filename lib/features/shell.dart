@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
+
 import 'ask/ask_screen.dart';
 import 'audio/audio_screen.dart';
 import 'hadith/hadith_screen.dart';
@@ -16,10 +18,14 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.onToggleTheme,
     required this.isDark,
+    required this.locale,
+    required this.onSetLocale,
   });
 
   final Future<void> Function() onToggleTheme;
   final bool isDark;
+  final Locale locale;
+  final Future<void> Function(String code) onSetLocale;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -42,6 +48,8 @@ class _AppShellState extends State<AppShell> {
         builder: (_) => SettingsScreen(
           isDark: widget.isDark,
           onToggleTheme: widget.onToggleTheme,
+          locale: widget.locale,
+          onSetLocale: widget.onSetLocale,
         ),
       ),
     );
@@ -67,12 +75,12 @@ class _AppShellState extends State<AppShell> {
         ),
         actions: [
           IconButton(
-            tooltip: 'تغيير المظهر',
+            tooltip: AppLocalizations.of(context)?.changeTheme ?? 'تغيير المظهر',
             icon: Icon(widget.isDark ? Icons.light_mode : Icons.dark_mode),
             onPressed: widget.onToggleTheme,
           ),
           IconButton(
-            tooltip: 'الإعدادات',
+            tooltip: AppLocalizations.of(context)?.openSettings ?? 'الإعدادات',
             icon: const Icon(Icons.settings_outlined),
             onPressed: _openSettings,
           ),
@@ -134,26 +142,26 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.access_time_outlined),
-            label: 'المواقيت',
+            label: AppLocalizations.of(context)?.prayerTimes ?? 'المواقيت',
           ),
           NavigationDestination(
             icon: Icon(Icons.menu_book_outlined),
-            label: 'المصحف',
+            label: AppLocalizations.of(context)?.quran ?? 'المصحف',
           ),
           NavigationDestination(
             icon: Icon(Icons.headphones_outlined),
-            label: 'الاستماع',
+            label: AppLocalizations.of(context)?.audio ?? 'الاستماع',
           ),
           NavigationDestination(
             icon: Icon(Icons.library_books_outlined),
-            label: 'الأحاديث',
+            label: AppLocalizations.of(context)?.hadith ?? 'الأحاديث',
           ),
           NavigationDestination(
             icon: Icon(Icons.question_answer_outlined),
-            label: 'اسأل',
+            label: AppLocalizations.of(context)?.ask ?? 'اسأل',
           ),
         ],
       ),

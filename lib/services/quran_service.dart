@@ -21,6 +21,9 @@ class QuranService {
       _db = db ?? AppDatabase.instance;
 
   static const String bundledAssetPath = 'assets/quran/quran-uthmani.json';
+  /// الترجمة الإنجليزية الرسمية المعتمدة (Sahih International / en.sahih)
+  /// من alquran.cloud، تُحفظ كما هي بدون تعديل على النص العربي.
+  static const String bundledEnAssetPath = 'assets/quran/quran-en-sahih.json';
 
   final ApiClient _api;
   final AppDatabase _db;
@@ -101,6 +104,31 @@ class QuranService {
   Future<List<Surah>> surahs() => _db.surahs();
 
   Future<List<Ayah>> ayahs(int surahNumber) => _db.ayahsOf(surahNumber);
+
+  /// آيات الترجمة الإنجليزية الرسمية (en.sahih) لسورة محددة، تُقرأ من الأصل
+  /// المحلي دون أي شبكة، وتُعاد كما وردت بدون تعديل.
+  Future<List<Ayah>> enAyahs(int surahNumber) async {
+    final raw = await rootBundle.loadString(bundledEnAssetPath);
+    final data = jsonDecode(raw) as Map<String, dynamic>;
+    if ((data['code'] as num?)?.toInt() != 200 ||
+        (data['status'] as String?)?.toUpperCase() != 'OK') {
+      throw StateError('حالة الترجمة الإنجليزية غير سليمة');
+    }
+    final surahs = _extractSurahs(data);
+    final surah = surahs.firstWhere(
+      (s) => (s['number'] as num).toInt() == surahNumber,
+      orElse: () => <String, dynamic>{},
+    );
+    if (surah.isEmpty) {
+      throw StateError('السورة غير موجودة في الترجمة الإنجليزية');
+    }
+    final ayahs = <Ayah>[];
+    for (final a in (surah['ayahs'] as List<dynamic>? ?? [])) {
+      final am = a as Map<String, dynamic>;
+      ayahs.add(Ayah.fromJson(am, normalized: ''));
+    }
+    return ayahs;
+  }
 
   Future<void> saveLastPosition(int surah, int ayah) =>
       AppPrefs.saveLastPosition(surah, ayah);

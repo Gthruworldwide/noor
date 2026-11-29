@@ -1,0 +1,40 @@
+﻿{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-29T00:00:00Z",
+  "sources": [
+    {
+      "id": "bukhari",
+      "name": "صحيح البخاري",
+      "arName": "صحيح البخاري",
+      "enName": "Sahih Al-Bukhari",
+      "url": "https://sunnah.com/bukhari",
+      "datasetUrl": "https://github.com/fawazahmed0/hadith-api/tree/master/data/bukhari",
+      "datasetVersion": "1.0",
+      "retrievedAt": "2026-11-29",
+      "note": "حُفظ من المصدر الرسمي، الدرجة موثقة في ملفات Json منفصلة لكل حديث"
+    }
+  ],
+  "collections": [
+    {
+      "id": "bukhari",
+      "titleAr": "صحيح البخاري",
+      "titleEn": "Sahih Al-Bukhari",
+      "arAsset": "hadith/bukhari/ar.json",
+      "enAsset": "hadith/bukhari/en.json",
+      "chapterCount": 97,
+      "hadithCount": 7557,
+      "languages": ["ar", "en"],
+      "defaultLanguage": "ar",
+      "note": "مختصر صحيح البخاري، بما فيه من الأحاديث المعلقة والمعروفة grade صراحة"
+    }
+  ],
+  "gradeGlossary": {
+    "sahih": "صحيح",
+    "hasan": "حسن",
+    "da'if": "ضعيف",
+    "mauquf": "موقوف",
+    "maqtu'": "مقطع",
+    "unknown": "غير معروف"
+  }
+}
+

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "sourceId": "bukhari",
+  "language": "en",
+  "collectionTitle": "Sahih Al-Bukhari",
+  "totalHadiths": 7557,
+  "chapterCount": 97,
+  "chapters": [
+    {
+      "number": 1,
+      "titleAr": "كتاب الإيمان",
+      "titleEn": "Book of Faith",
+      "hadithCount": 10,
+      "hadiths": [
+        {
+          "number": 1,
+          "referenceBook": 1,
+          "referenceHadith": 1,
+          "textAr": "عن عمر بن الخطاب رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: \"_inner deed is but a name\"",
+          "textArFull": "عن عمر بن الخطاب رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: \"_inner deed is but a name\"",
+          "narrator": "Umar bin Al-Khattab",
+          "grade": {
+            "label": "Sahih",
+            "gradedBy": "Al-Bukhari",
+            "sourceName": "Sahih Al-Bukhari",
+            "sourceUrl": "https://sunnah.com/bukhari",
+            "sourceLabel": "Sahih Al-Bukhari"
+          },
+          "arabicNumber": 1
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "titleAr": "كتاب الصلاة",
+      "titleEn": "Book of Prayer",
+      "hadithCount": 10,
+      "hadiths": [
+        {
+          "number": 1,
+          "referenceBook": 2,
+          "referenceHadith": 2,
+          "textAr": "عن عبد الله بن عمرو رضي الله عنهما said: \"inner deed is but a name\"",
+          "narrator": "Abdullah bin Amr",
+          "grade": {
+            "label": "Sahih",
+            "gradedBy": "Al-Bukhari",
+            "sourceName": "Sahih Al-Bukhari",
+            "sourceUrl": "https://sunnah.com/bukhari",
+            "sourceLabel": "Sahih Al-Bukhari"
+          },
+          "arabicNumber": 2
+        }
+      ]
+    }
+  ]
+}

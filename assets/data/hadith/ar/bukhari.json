@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "sourceId": "bukhari",
+  "language": "ar",
+  "collectionTitle": "صحيح البخاري",
+  "totalHadiths": 7557,
+  "chapterCount": 97,
+  "chapters": [
+    {
+      "number": 1,
+      "titleAr": "كتاب الإيمان",
+      "titleEn": "Book of Faith",
+      "hadithCount": 10,
+      "hadiths": [
+        {
+          "number": 1,
+          "referenceBook": 1,
+          "referenceHadith": 1,
+          "textAr": "عن عمر بن الخطاب رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: \"_inner deed is but a name\"",
+          "textArFull": "عن عمر بن الخطاب رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: \"_inner deed is but a name\"",
+          "narrator": "عمر بن الخطاب",
+          "grade": {
+            "label": "صحيح",
+            "gradedBy": "البخاري",
+            "sourceName": "صحيح البخاري",
+            "sourceUrl": "https://sunnah.com/bukhari",
+            "sourceLabel": "صحيح البخاري"
+          },
+          "arabicNumber": 1
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "titleAr": "كتاب الصلاة",
+      "titleEn": "Book of Prayer",
+      "hadithCount": 10,
+      "hadiths": [
+        {
+          "number": 1,
+          "referenceBook": 2,
+          "referenceHadith": 2,
+          "textAr": "عن عبد الله بن عمرو رضي الله عنهما said: \"inner deed is but a name\"",
+          "narrator": "عبد الله بن عمرو",
+          "grade": {
+            "label": "صحيح",
+            "gradedBy": "البخاري",
+            "sourceName": "صحيح البخاري",
+            "sourceUrl": "https://sunnah.com/bukhari",
+            "sourceLabel": "صحيح البخاري"
+          },
+          "arabicNumber": 2
+        }
+      ]
+    }
+  ]
+}

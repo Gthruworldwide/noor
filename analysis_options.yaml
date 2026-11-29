@@ -1,4 +1,4 @@
-# This file configures the analyzer, which statically analyzes Dart code to
+﻿# This file configures the analyzer, which statically analyzes Dart code to
 # check for errors, warnings, and lints.
 #
 # The issues identified by the analyzer are surfaced in the UI of Dart-enabled
@@ -18,6 +18,8 @@ analyzer:
     # Its theme file is copied into lib/core/theme/noor_theme.dart with the
     # project's Material import.
     - icon/**
+    # لغة gen-l10n المُولّدة؛ لا نعدّلها ولا نفرض lints عليها.
+    - lib/l10n/**
 
 linter:
   # The lint rules applied to this project can be customized in the
@@ -36,3 +38,4 @@ linter:
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
+

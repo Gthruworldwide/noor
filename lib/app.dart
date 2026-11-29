@@ -1,5 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
+import 'l10n/app_localizations.dart';
+import 'core/locale/locale_controller.dart';
 import 'core/prefs.dart';
 import 'core/theme/noor_theme.dart';
 import 'features/shell.dart';
@@ -13,6 +15,7 @@ class NoorApp extends StatefulWidget {
 
 class _NoorAppState extends State<NoorApp> {
   ThemeMode _mode = ThemeMode.system;
+  Locale _locale = const Locale('ar');
 
   @override
   void initState() {
@@ -20,6 +23,10 @@ class _NoorAppState extends State<NoorApp> {
     AppPrefs.darkMode().then((dark) {
       if (!mounted) return;
       setState(() => _mode = dark ? ThemeMode.dark : ThemeMode.light);
+    });
+    LocaleController.locale().then((loc) {
+      if (!mounted) return;
+      setState(() => _locale = loc);
     });
   }
 
@@ -29,29 +36,38 @@ class _NoorAppState extends State<NoorApp> {
     await AppPrefs.setDarkMode(next == ThemeMode.dark);
   }
 
+  Future<void> _setLocale(String code) async {
+    await LocaleController.setLocale(code);
+    if (!mounted) return;
+    setState(() => _locale = Locale(code));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final textDirection = LocaleController.directionOf(_locale);
     return MaterialApp(
-      title: 'نور',
+      title: AppLocalizations.of(context)?.appName ?? 'نور',
       debugShowCheckedModeBanner: false,
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      locale: _locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+      ],
       theme: NoorTheme.light(),
       darkTheme: NoorTheme.dark(),
       themeMode: _mode,
-      // جسر مؤقت للحزم التي ما زالت تقرأ Theme من حزمة Flutter القديمة.
-      // ignore: deprecated_member_use
-      builder: (context, child) => MaterialUiCompatibilityBridge(
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: child ?? const SizedBox.shrink(),
-        ),
+      builder: (context, child) => Directionality(
+        textDirection: textDirection,
+        child: child ?? const SizedBox.shrink(),
       ),
       home: AppShell(
         onToggleTheme: _toggleTheme,
         isDark: _mode == ThemeMode.dark,
+        locale: _locale,
+        onSetLocale: _setLocale,
       ),
     );
   }
 }
+

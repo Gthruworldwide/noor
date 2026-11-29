@@ -50,6 +50,7 @@ dependencies:
   # 1.8.1+ يطلب dbus ^0.8 ويتعارض مع geolocator_linux؛ ثبّتنا 1.8.0.
   wakelock_plus: 1.8.0
 
+  cupertino_ui: any
 dev_dependencies:
   flutter_launcher_icons: 0.14.4
   flutter_lints: ^6.0.0

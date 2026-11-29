@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../astronomy/presentation/astronomy_hub_screen.dart';
 import '../../astronomy/presentation/design/sky_numbers.dart';
@@ -12,15 +12,21 @@ import 'sources_screen.dart';
 import '../../core/prefs.dart';
 import '../../widgets/common.dart';
 
+import '../../core/locale/locale_controller.dart';
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.isDark,
     required this.onToggleTheme,
+    required this.locale,
+    required this.onSetLocale,
   });
 
   final bool isDark;
   final Future<void> Function() onToggleTheme;
+  final Locale locale;
+  final Future<void> Function(String code) onSetLocale;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -37,6 +43,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _astronomyArabicDigits = true;
   int _usedBytes = 0;
   int _downloadCount = 0;
+  String _localeCode = 'ar';
 
   @override
   void initState() {
@@ -62,6 +69,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final arabicDigits = await AppPrefs.astronomyArabicDigits();
     final used = await downloadService.usedBytes();
     final items = await downloadService.database.downloads();
+    final localeCode = await AppPrefs.appLocale();
     if (!mounted) return;
     setState(() {
       _endpoint.text = endpoint;
@@ -74,6 +82,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _astronomyArabicDigits = arabicDigits;
       _usedBytes = used;
       _downloadCount = items.length;
+      _localeCode = localeCode;
     });
   }
 
@@ -311,6 +320,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (_) => widget.onToggleTheme(),
           ),
           SwitchListTile(
+            title: const Text('اللغة'),
+            subtitle: const Text('العربية / English — RTL للعربية، LTR للإنجليزية'),
+            value: _localeCode == 'en',
+            onChanged: (value) async {
+              final code = value ? 'en' : 'ar';
+              await LocaleController.setLocale(code);
+              await widget.onSetLocale(code);
+              if (!mounted) return;
+              setState(() => _localeCode = code);
+            },
+          ),
+          SwitchListTile(
             title: const Text('الأرقام الهندية العربية في الفلك'),
             subtitle: const Text('الافتراض ٠١٢٣ — يمكن عرض 1234 فورًا'),
             value: _astronomyArabicDigits,
@@ -364,3 +385,4 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
+

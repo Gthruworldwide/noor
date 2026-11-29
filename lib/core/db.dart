@@ -417,4 +417,22 @@ class AppDatabase {
     );
     return rows.map((r) => r['ref_key'] as String).toList();
   }
+
+  Future<void> saveHadithArchive() async {
+    final d = await db;
+    await d.transaction((txn) async {
+      // Save hadiths collection metadata
+      await txn.insert('hadith_collections', {
+        'schema_version': '1',
+        'language_code': 'ar',
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      // Save source info
+      await txn.insert('hadith_sources', {
+        'id': 'default',
+        'name': 'محفوظات الأحاديث',
+        'url': '',
+      });
+    });
+  }
 }
