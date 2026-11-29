@@ -9,6 +9,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/app_localizations.dart';
+import '../../../l10n/app_localizations_ar.dart';
 import '../domain/noor_route_handler.dart';
 import '../master_index_repository.dart';
 
@@ -91,13 +93,14 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الفهرس الشامل'),
+        title: Text(l10n.globalIndex),
         actions: [
           IconButton(
             icon: const Icon(Icons.search),
-            tooltip: 'البحث في الفهرس',
+            tooltip: l10n.searchInIndex,
             onPressed: () {
               setState(() => _isSearching = !_isSearching);
               if (!_isSearching) {
@@ -113,7 +116,7 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
         builder: (context, state, _) {
           switch (state) {
             case IndexIdle():
-              return const Center(child: Text('لم يتم بناء الفهرس بعد'));
+              return Center(child: Text(l10n.notBuilt));
             case IndexBuilding():
               return const Center(child: CircularProgressIndicator());
             case IndexReady(:final summary):
@@ -121,7 +124,7 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
             case IndexFailed(:final message):
               return Center(
                 child: Text(
-                  'فشل بناء الفهرس: $message',
+                  l10n.indexFailed(message),
                   style: const TextStyle(color: Colors.red),
                 ),
               );
@@ -132,6 +135,7 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
   }
 
   Widget _buildIndexContent(BuildContext context, IndexBuildSummary summary) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     final entries = _isSearching && _query.isNotEmpty
         ? _searchResults
         : _repo.entries;
@@ -144,9 +148,9 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
               controller: _searchController,
               textAlign: TextAlign.right,
               onChanged: _performSearch,
-              decoration: const InputDecoration(
-                hintText: 'بحث في الفهرس...',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: l10n.indexSearchHint,
+                prefixIcon: const Icon(Icons.search),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -155,9 +159,12 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
           child: ListView(
             padding: const EdgeInsets.all(12),
             children: [
-              const Text(
-                'محتوى التطبيق المفهرس',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              Text(
+                l10n.indexedContent,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 8),
               for (final category in IndexCategory.values)
@@ -166,17 +173,20 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
                   child: Card(
                     child: ListTile(
                       leading: _categoryIcon(category),
-                      title: Text(category.arabicLabel),
+                      title: Text(_categoryLabel(l10n, category)),
                       trailing: Text(
-                        '${summary.recordCounts[category] ?? 0} عنصر',
+                        l10n.itemCount(summary.recordCounts[category] ?? 0),
                       ),
                     ),
                   ),
                 ),
               const SizedBox(height: 24),
-              const Text(
-                'السجلات:',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              Text(
+                l10n.records,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 8),
               for (final entry in entries)
@@ -205,6 +215,16 @@ class _GlobalIndexScreenState extends State<GlobalIndexScreen> {
     await NoorRouteHandler.open(context, entry.routeTarget);
   }
 }
+
+String _categoryLabel(AppLocalizations l10n, IndexCategory category) =>
+    switch (category) {
+      IndexCategory.quran => l10n.indexCategoryQuran,
+      IndexCategory.hadith => l10n.indexCategoryHadith,
+      IndexCategory.adhkar => l10n.indexCategoryAdhkar,
+      IndexCategory.event => l10n.indexCategoryEvent,
+      IndexCategory.astronomy => l10n.indexCategoryAstronomy,
+      IndexCategory.screen => l10n.indexCategoryScreen,
+    };
 
 Icon _categoryIcon(IndexCategory category) {
   return switch (category) {

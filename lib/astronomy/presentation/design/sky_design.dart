@@ -7,6 +7,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/noor_theme.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../l10n/app_localizations_ar.dart';
 import '../../models/education_models.dart';
 import 'sky_palette.dart';
 
@@ -399,9 +401,10 @@ class SourceBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     final label = fetchedAt == null
-        ? 'المصدر: $source'
-        : 'المصدر: $source — وقت الجلب: ${fetchedAt!.toLocal()}';
+        ? l10n.source(source)
+        : l10n.sourceFetchedAt(source, fetchedAt!.toLocal().toString());
     return Semantics(
       label: label,
       child: Padding(
@@ -630,41 +633,44 @@ class SkyStateView extends StatelessWidget {
   final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          RepaintBoundary(
-            child: SizedBox.square(
-              dimension: 120,
-              child: CustomPaint(painter: SkyStatePainter(tint)),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Icon(icon, color: tint, size: 32),
-          const SizedBox(height: 6),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: NoorColors.sand, fontSize: 15),
-          ),
-          if (onRetry != null) ...[
-            const SizedBox(height: 16),
-            SizedBox(
-              height: skyTouchTarget,
-              child: FilledButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
-                label: const Text('إعادة المحاولة'),
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RepaintBoundary(
+              child: SizedBox.square(
+                dimension: 120,
+                child: CustomPaint(painter: SkyStatePainter(tint)),
               ),
             ),
+            const SizedBox(height: 12),
+            Icon(icon, color: tint, size: 32),
+            const SizedBox(height: 6),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: NoorColors.sand, fontSize: 15),
+            ),
+            if (onRetry != null) ...[
+              const SizedBox(height: 16),
+              SizedBox(
+                height: skyTouchTarget,
+                child: FilledButton.icon(
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.retry),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class SkyStatePainter extends CustomPainter {

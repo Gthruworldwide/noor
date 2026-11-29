@@ -111,6 +111,16 @@ const Map<String, String> kPrayerNamesAr = {
   'isha': 'العشاء',
 };
 
+/// Prayer names for English UI (content labels; raw Quran/Hadith text unaffected).
+const Map<String, String> kPrayerNamesEn = {
+  'fajr': 'Fajr',
+  'sunrise': 'Sunrise',
+  'dhuhr': 'Dhuhr',
+  'asr': 'Asr',
+  'maghrib': 'Maghrib',
+  'isha': 'Isha',
+};
+
 /// لا يُعرض "الشروق" كصلاة في العدّاد، فقط في القائمة.
 const List<String> kPrayerOrder = [
   'fajr',

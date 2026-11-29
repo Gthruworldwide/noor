@@ -7,14 +7,15 @@
 
 | الوحدة | المجلد | الدور |
 |---|---|---|
-| **النواة** | `lib/core/` | الإعدادات، DB، API، الفشل، الفهرسة، الأصول، الفهرس (index)، السمات، الترجمة، إعدادات الإعدادات (prefs) |
+| **النواة** | `lib/core/` | الإعدادات، DB، API، الفشل، الفهرسة، الأصول، الفهرس (index)، السمات، إعدادات الإعدادات (prefs) |
+| **الترجمة** | `lib/l10n/` | `app_ar.arb` / `app_en.arb` + فئات `AppLocalizations*` المولّدة (نصوص الواجهة فقط) |
 | **القرآن** | `lib/features/quran/` | شاشة المصحف، بحث قرآني، حفظ آخر موضع |
 | **الصوتيات** | `lib/features/audio/` (أو `lib/services/audio_handler.dart`) | تشغيل الصوت، MediaSession، شاشة القفل، Bluetooth |
 | **الحديث** | `lib/hadith/` | books/chapters/entries، repository، presentation |
 | **التنزيلات** | `lib/services/download_service.dart`, `lib/storage/` | Dart HTTP متسلسل، تخزين موحّد `recitations/<reciter>/<NNN>.mp3`، `RecitationStorageManager`، `StorageManagementScreen` |
 | **القبلة/المواقيت** | `lib/services/prayer_service.dart`, `lib/features/prayer/` | adhan_dart، Qibla، موقع |
 | **السيرة/الأحداث** | `lib/discovery/` | discovery events، sectioned UI |
-| **الفلك** | `lib/astronomy/` | planetarium، sky dome، events، heritage |
+| **الفلك** | `lib/astronomy/` | planetarium (وميض عبر `CustomPainter(repaint:)` وتخزين مواقع النجوم/مسارات الكوكبات)، sky dome، events، heritage |
 | **الذكاء (اختياري)** | `lib/services/ai_service.dart` | AI provider client (proxy through Cloudflare Worker) |
 | **الهوية/الإشعارات** | `lib/identity/` | identity store، notification planner |
 | **المزامنة** | `lib/sync/` | `LocalBackupService` نسخة احتياطية محلية حقيقية (no cloud)، `UserBackupPayload` schemaVersion، `AccountSyncTile` |
@@ -37,6 +38,7 @@
 - `lib/core/failures.dart` — AppFailure / MessageFailure.
 - `lib/core/constants.dart`, `lib/core/prefs.dart`, `lib/core/models.dart`, `lib/core/locale/`.
 - `lib/core/theme/` — NoorTheme، NoorColors، NoorText.
+- `lib/l10n/` — نصوص الواجهة في `app_ar.arb` و`app_en.arb` والفئات المولّدة؛ نصوص القرآن/الحديث/الأذكار تبقى في `assets/` ولا تُترجم هنا.
 
 ### 1.2 الأصول (`lib/core/assets/`)
 - `AssetTextReader` (RootBundleAssetTextReader / DirectoryAssetTextReader) — يقرأ assets دون شبكة.
@@ -71,7 +73,8 @@
 
 | الوحدة | الاختبارات |
 |---|---|
-| core | `test/core/locale_test.dart`, `test/core/master_index_test.dart`, `test/core/noor_route_handler_test.dart` |
+| core | `test/core/master_index_test.dart`, `test/core/noor_route_handler_test.dart` |
+| l10n / UI i18n | `test/core/locale_test.dart`, `test/l10n/ui_localization_test.dart` |
 | hadith | `test/hadith/collection_loader_test.dart`, `test/hadith/entry_model_test.dart`, `test/hadith/grade_model_test.dart` |
 | astronomy | `test/astronomy/*.dart` (≥ 25 test files) |
 | discovery | `test/discovery/*.dart` (4 files) |
@@ -99,4 +102,16 @@
 
 - Flutter: `C:\src\flutter350\bin\flutter.bat`
 - Build APK: `flutter build apk --release --dart-define=NOOR_AI_ENDPOINT=https://noor-ai-proxy.nader-adel7777.workers.dev/ask`
-- `flutter analyze` (صفر تحذير)، `flutter test` (259+ اختبارات).
+- التوليد: `& 'C:\src\flutter350\bin\flutter.bat' gen-l10n` (بناءً على `l10n.yaml`).
+- التحليل: `& 'C:\src\flutter350\bin\flutter.bat' analyze` → `No issues found!`.
+- الاختبارات: `& 'C:\src\flutter350\bin\flutter.bat' test` → 290/290 ناجحة، تشمل اختبارات الترجمة والاتجاه وعدم الفيض.
+- التنسيق: `& 'C:\src\flutter350\bin\dart.bat' format .`.
+
+## 7. حالة المرحلة 2 (الترجمة وأداء القبة السماوية)
+
+- اكتملت ترجمة نصوص الواجهة الثابتة في شاشات الإعدادات والمواقيت واللوحة الفلكية وأحداث السنة والأسئلة والاكتشاف والفهرس الشامل والقبة السماوية وبطاقات الأحداث وعناصر التصميم المشتركة إلى `app_ar.arb` / `app_en.arb`.
+- نصوص القرآن والحديث والأذكار وأسماء الأحداث/القراء من المصادر تبقى كما وردت من بياناتها، ولا تُستخدم كنصوص واجهة مترجمة.
+- القبة السماوية تخزّن 140 موقع نجم ومسارات الكوكبات المُسقطة مسبقًا، وتعيد الحساب فقط عند تغيّر الوقت/الموقع/التحويل؛ الوميض يعمل عبر `repaint` خاص بـ `CustomPainter` دون إعادة بناء الشاشة.
+- البوصلة تتجاهل التحديثات الدقيقة الصغيرة وتعرض حالة «الحساس غير متاح» بوضوح بدل بوصلة مزيّفة.
+- أُضيفت اختبارات عربية/إنجليزية للاتجاه (RTL/LTR)، وغياب التسميات العربية المثبّتة في وضع الإنجليزية، وعدم الفيض عند 320dp مع تكبير النص 1.5×.
+- لم تُنفَّذ اختبارات على جهاز iOS أو جهاز فعلي؛ التحقق هنا تحليل/اختبارات Flutter محلية فقط.

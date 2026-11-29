@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/failures.dart';
 import '../../core/theme/noor_theme.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/app_localizations_ar.dart';
 import '../data/astronomy_repository.dart';
 import '../models/sky_models.dart';
 import '../services/astronomy_location.dart';
@@ -65,11 +67,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       });
     } on Object catch (e) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
       setState(() {
         _loading = false;
-        _error = e is AppFailure
-            ? e
-            : const MessageFailure('تعذّر حساب سماء اليوم.');
+        _error = e is AppFailure ? e : MessageFailure(l10n.skyLoadFailed);
       });
     }
   }
@@ -80,10 +81,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return value.difference(start).inSeconds / 86400.0;
   }
 
-  static String _durationAr(Duration value) {
+  static String _durationLabel(AppLocalizations l10n, Duration value) {
     final hours = value.inHours;
     final minutes = value.inMinutes.remainder(60);
-    return '${SkyNumerals.format(hours)} ساعة و${SkyNumerals.format(minutes)} دقيقة';
+    return l10n.skyDuration(
+      SkyNumerals.format(hours),
+      SkyNumerals.format(minutes),
+    );
   }
 
   /// عمر تقريبي مشتق من الاستطالة الموقّعة، لا من ذاكرة النموذج ولا من مصدر خارجي.
@@ -92,70 +96,83 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return normalized / 360 * 29.530588853;
   }
 
-  static String _timeAr(BuildContext context, DateTime? value) => value == null
-      ? 'لا يحدث في هذا اليوم'
+  static String _timeLabel(
+    BuildContext context,
+    AppLocalizations l10n,
+    DateTime? value,
+  ) => value == null
+      ? l10n.skyNoEventToday
       : SkyNumerals.digits(
           '${skyEventDateAr(value)} — ${TimeOfDay.fromDateTime(value).format(context)}',
         );
 
-  Widget _timeRow(BuildContext context, String label, DateTime? value) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Expanded(child: Text(label)),
-            Flexible(
-              child: Text(
-                _timeAr(context, value),
-                textAlign: TextAlign.left,
-                style: const TextStyle(fontSize: 14),
-              ),
-            ),
-          ],
+  Widget _timeRow(
+    BuildContext context,
+    AppLocalizations l10n,
+    String label,
+    DateTime? value,
+  ) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        Expanded(child: Text(label)),
+        Flexible(
+          child: Text(
+            _timeLabel(context, l10n, value),
+            textAlign: TextAlign.left,
+            style: const TextStyle(fontSize: 14),
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
-  Widget _timeColumn(BuildContext context, String label, DateTime? value) =>
-      Semantics(
-        label: '$label: ${_timeAr(context, value)}',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(color: SkyPalette.starDust, fontSize: 12),
-            ),
-            Text(
-              value == null
-                  ? 'لا يحدث'
-                  : SkyNumerals.digits(
-                      TimeOfDay.fromDateTime(value).format(context),
-                    ),
-              style: const TextStyle(
-                color: NoorColors.sand,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+  Widget _timeColumn(
+    BuildContext context,
+    AppLocalizations l10n,
+    String label,
+    DateTime? value,
+  ) => Semantics(
+    label: '$label: ${_timeLabel(context, l10n, value)}',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: SkyPalette.starDust, fontSize: 12),
         ),
-      );
+        Text(
+          value == null
+              ? l10n.skyNoEvent
+              : SkyNumerals.digits(
+                  TimeOfDay.fromDateTime(value).format(context),
+                ),
+          style: const TextStyle(
+            color: NoorColors.sand,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
 
   String _bestObservingTime(
+    AppLocalizations l10n,
     SkyPosition position,
     DailySkySnapshot snapshot,
     double? sunAltitudeDeg,
   ) {
-    if (position.altitudeDeg == null) return 'الارتفاع غير محسوب لهذا الموقع';
-    if (!position.isAboveHorizon) return 'ليس فوق الأفق الآن';
+    if (position.altitudeDeg == null) return l10n.skyNoAltitude;
+    if (!position.isAboveHorizon) return l10n.skyNotAboveHorizon;
     if (sunAltitudeDeg != null && sunAltitudeDeg < -6) {
-      return 'الآن — السماء مظلمة';
+      return l10n.skyDarkNow;
     }
     if (position.kind == SkyObjectKind.moon &&
         snapshot.moon.illuminationPercent < 15) {
-      return 'فوق الأفق الآن — الإضاءة قليلة';
+      return l10n.skyLowMoonlight;
     }
-    return 'الآن — فوق الأفق';
+    return l10n.skyAboveHorizonNow;
   }
 
   SkyConjunction? _lunarProximity(DailySkySnapshot snapshot, SkyPosition body) {
@@ -173,7 +190,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return null;
   }
 
-  Widget _moonHero(DailySkySnapshot snapshot) => SkyEntrance(
+  Widget _moonHero(
+    AppLocalizations l10n,
+    DailySkySnapshot snapshot,
+  ) => SkyEntrance(
     order: 0,
     child: SkyPanel(
       padding: const EdgeInsets.all(20),
@@ -184,8 +204,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Semantics(
-                label:
-                    'قرص القمر: ${snapshot.moon.nameAr}، إضاءة ${SkyNumerals.fixed(snapshot.moon.illuminationPercent)} بالمئة',
+                label: l10n.moonDiscSemantics(
+                  SkyNumerals.fixed(snapshot.moon.illuminationPercent),
+                  snapshot.moon.nameAr,
+                ),
                 child: RepaintBoundary(
                   child: SizedBox.square(
                     dimension: 124,
@@ -203,15 +225,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'القمر — طور اليوم',
-                      style: TextStyle(
+                    Text(
+                      l10n.moonTodayPhase,
+                      style: const TextStyle(
                         color: SkyPalette.starDust,
                         fontSize: 13,
                       ),
                     ),
                     Text(
-                      'القمر: ${snapshot.moon.nameAr}',
+                      l10n.moonLabel(snapshot.moon.nameAr),
                       style: const TextStyle(
                         color: NoorColors.goldLight,
                         fontSize: 28,
@@ -220,14 +242,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'العمر التقريبي: ${SkyNumerals.fixed(_moonAgeDays(snapshot.moon.elongationDeg))} يوم',
+                      l10n.moonAge(
+                        SkyNumerals.fixed(
+                          _moonAgeDays(snapshot.moon.elongationDeg),
+                        ),
+                      ),
                       style: const TextStyle(
                         color: NoorColors.sand,
                         fontSize: 17,
                       ),
                     ),
                     Text(
-                      'الإضاءة: ${SkyNumerals.fixed(snapshot.moon.illuminationPercent)}٪',
+                      l10n.moonIllumination(
+                        SkyNumerals.fixed(snapshot.moon.illuminationPercent),
+                      ),
                       style: const TextStyle(
                         color: NoorColors.sand,
                         fontSize: 17,
@@ -244,114 +272,131 @@ class _DashboardScreenState extends State<DashboardScreen> {
             runSpacing: skyGap,
             children: [
               StatChip(
-                label: 'زاوية الطور',
+                label: l10n.phaseAngle,
                 value: '${SkyNumerals.fixed(snapshot.moon.phaseAngleDeg)}°',
               ),
               StatChip(
-                label: 'الاستطالة',
+                label: l10n.elongation,
                 value: '${SkyNumerals.fixed(snapshot.moon.elongationDeg)}°',
               ),
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
-            'الاستطالة وصف هندسي فلكي فقط، وليس تنبؤًا.',
-            style: TextStyle(color: SkyPalette.starDust, fontSize: 12),
+          Text(
+            l10n.elongationNote,
+            style: const TextStyle(color: SkyPalette.starDust, fontSize: 12),
           ),
         ],
       ),
     ),
   );
 
-  Widget _arcCard(
-    BuildContext context,
-    DailySkySnapshot snapshot,
-  ) => SkyEntrance(
-    order: 1,
-    child: SkyPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SectionHeader(
-            eyebrow: 'أوقات اليوم',
-            title: 'مسار الشمس والقمر',
-            subtitle: 'كل الأوقات بالتوقيت المحلي لموقع الرصد',
-          ),
-          Semantics(
-            label: 'قوس يومي يوضّح شروق الشمس وظهرها وغروبها، مع طلوع القمر وغروبه إن وُجدا',
-            child: RepaintBoundary(
-              child: SizedBox(
-                height: 150,
-                child: CustomPaint(
-                  painter: SkyDayArcPainter(
-                    sunrise: _fraction(
-                      snapshot.times.sunrise,
-                      snapshot.localDate,
-                    ),
-                    noon: _fraction(
-                      snapshot.times.solarNoon,
-                      snapshot.localDate,
-                    ),
-                    sunset: _fraction(
-                      snapshot.times.sunset,
-                      snapshot.localDate,
-                    ),
-                    moonrise: _fraction(
-                      snapshot.times.moonrise,
-                      snapshot.localDate,
-                    ),
-                    moonset: _fraction(
-                      snapshot.times.moonSet,
-                      snapshot.localDate,
+  Widget _arcCard(BuildContext context, DailySkySnapshot snapshot) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
+    return SkyEntrance(
+      order: 1,
+      child: SkyPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(
+              eyebrow: l10n.timesEyebrow,
+              title: l10n.sunMoonPath,
+              subtitle: l10n.localTimesNote,
+            ),
+            Semantics(
+              label: l10n.dayArcSemantics,
+              child: RepaintBoundary(
+                child: SizedBox(
+                  height: 150,
+                  child: CustomPaint(
+                    painter: SkyDayArcPainter(
+                      sunrise: _fraction(
+                        snapshot.times.sunrise,
+                        snapshot.localDate,
+                      ),
+                      noon: _fraction(
+                        snapshot.times.solarNoon,
+                        snapshot.localDate,
+                      ),
+                      sunset: _fraction(
+                        snapshot.times.sunset,
+                        snapshot.localDate,
+                      ),
+                      moonrise: _fraction(
+                        snapshot.times.moonrise,
+                        snapshot.localDate,
+                      ),
+                      moonset: _fraction(
+                        snapshot.times.moonSet,
+                        snapshot.localDate,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _timeColumn(context, 'شروق الشمس', snapshot.times.sunrise),
-              _timeColumn(context, 'الظهر الفلكي', snapshot.times.solarNoon),
-              _timeColumn(context, 'غروب الشمس', snapshot.times.sunset),
-            ],
-          ),
-          const Divider(height: 24),
-          _timeRow(context, 'طلوع القمر', snapshot.times.moonrise),
-          _timeRow(context, 'غروب القمر', snapshot.times.moonSet),
-          if (snapshot.times.sunrise != null && snapshot.times.sunset != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                'طول النهار: ${_durationAr(snapshot.times.sunset!.difference(snapshot.times.sunrise!))}',
-                style: const TextStyle(
-                  color: NoorColors.goldLight,
-                  fontSize: 15,
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _timeColumn(
+                  context,
+                  l10n,
+                  l10n.sunrise,
+                  snapshot.times.sunrise,
+                ),
+                _timeColumn(
+                  context,
+                  l10n,
+                  l10n.solarNoon,
+                  snapshot.times.solarNoon,
+                ),
+                _timeColumn(context, l10n, l10n.sunset, snapshot.times.sunset),
+              ],
+            ),
+            const Divider(height: 24),
+            _timeRow(context, l10n, l10n.moonrise, snapshot.times.moonrise),
+            _timeRow(context, l10n, l10n.moonset, snapshot.times.moonSet),
+            if (snapshot.times.sunrise != null && snapshot.times.sunset != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  l10n.dayLength(
+                    _durationLabel(
+                      l10n,
+                      snapshot.times.sunset!.difference(
+                        snapshot.times.sunrise!,
+                      ),
+                    ),
+                  ),
+                  style: const TextStyle(
+                    color: NoorColors.goldLight,
+                    fontSize: 15,
+                  ),
                 ),
               ),
-            ),
-          if (snapshot.times.polarDay || snapshot.times.polarNight)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                snapshot.times.polarDay
-                    ? 'نهار قطبي: لا شروق ولا غروب اليوم.'
-                    : 'ليل قطبي: لا شروق ولا غروب اليوم.',
+            if (snapshot.times.polarDay || snapshot.times.polarNight)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  snapshot.times.polarDay ? l10n.polarDay : l10n.polarNight,
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _visibleObjectCard(
+    BuildContext context,
     SkyPosition body,
     DailySkySnapshot snapshot,
     double? sunAltitudeDeg,
     int order,
   ) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     final proximity = _lunarProximity(snapshot, body);
     return SkyEntrance(
       order: order,
@@ -363,7 +408,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Row(
               children: [
                 Semantics(
-                  label: 'القدر غير متاح من البيانات المحلية',
+                  label: l10n.magnitudeUnavailable,
                   child: Container(
                     width: 12,
                     height: 12,
@@ -409,7 +454,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      'قرب القمر · ${SkyNumerals.fixed(proximity.separationDeg)}°',
+                      l10n.moonProximity(
+                        SkyNumerals.fixed(proximity.separationDeg),
+                      ),
                       style: const TextStyle(
                         color: NoorColors.tealLight,
                         fontSize: 11,
@@ -420,21 +467,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 10),
             Text(
-              'أفضل وقت للرصد: ${_bestObservingTime(body, snapshot, sunAltitudeDeg)}',
+              l10n.bestViewing(
+                _bestObservingTime(l10n, body, snapshot, sunAltitudeDeg),
+              ),
               style: const TextStyle(color: SkyPalette.starDust, fontSize: 13),
             ),
             if (body.altitudeDeg != null)
               Text(
-                'الارتفاع: ${SkyNumerals.fixed(body.altitudeDeg!)}° — السمت: ${SkyNumerals.fixed(body.azimuthDeg ?? 0)}°',
+                l10n.altitudeAzimuth(
+                  SkyNumerals.fixed(body.altitudeDeg!),
+                  SkyNumerals.fixed(body.azimuthDeg ?? 0),
+                ),
                 style: const TextStyle(
                   color: SkyPalette.starDust,
                   fontSize: 12,
                 ),
               ),
             const SizedBox(height: 6),
-            const Text(
-              'القدر: غير متاح في البيانات المحلية؛ النقطة تمييز بصري فقط.',
-              style: TextStyle(color: SkyPalette.starDust, fontSize: 11),
+            Text(
+              l10n.magnitudeNote,
+              style: const TextStyle(color: SkyPalette.starDust, fontSize: 11),
             ),
           ],
         ),
@@ -444,8 +496,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     if (_loading && _snapshot == null) {
-      return const SkyLoadingView('جارٍ حساب سماء اليوم…');
+      return SkyLoadingView(l10n.loadingSky);
     }
     if (_error != null && _snapshot == null) {
       return SkyBackground(
@@ -467,7 +520,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Scaffold(
       backgroundColor: SkyPalette.nightStart,
       appBar: AppBar(
-        title: const Text('سماء اليوم'),
+        title: Text(l10n.skyToday),
         backgroundColor: SkyPalette.nightStart,
         foregroundColor: NoorColors.sand,
       ),
@@ -485,21 +538,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SectionHeader(
-                        eyebrow: 'رصد محلي',
-                        title: 'سماء اليوم',
-                        subtitle: 'موقع الرصد: ${widget.location.labelAr}',
+                        eyebrow: l10n.localObservation,
+                        title: l10n.skyToday,
+                        subtitle: l10n.observingSite(widget.location.labelAr),
                       ),
                       if (widget.location.isDefault)
-                        const Text(
-                          'موقع تقريبي؛ اضبط موقعك من شاشة المواقيت للحصول على أوقات أدق.',
-                          style: TextStyle(
+                        Text(
+                          l10n.defaultLocationNote,
+                          style: const TextStyle(
                             color: SkyPalette.starDust,
                             fontSize: 12,
                           ),
                         ),
                       const SizedBox(height: 8),
                       Text(
-                        'المنطقة الزمنية: ${snapshot.timeZoneName} — التاريخ: ${skyEventDateAr(snapshot.localDate)}',
+                        l10n.timeZoneDate(
+                          snapshot.timeZoneName,
+                          skyEventDateAr(snapshot.localDate),
+                        ),
                         style: const TextStyle(
                           color: SkyPalette.starDust,
                           fontSize: 13,
@@ -507,16 +563,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'وقت الحساب (المحلي): ${snapshot.calculatedAtUtc.toLocal()}',
+                        l10n.calculatedLocal(
+                          snapshot.calculatedAtUtc.toLocal().toString(),
+                        ),
                         style: const TextStyle(
                           color: SkyPalette.starDust,
                           fontSize: 12,
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'أوقات اليوم',
-                        style: TextStyle(
+                      Text(
+                        l10n.timesEyebrow,
+                        style: const TextStyle(
                           color: SkyPalette.starDust,
                           fontSize: 12,
                         ),
@@ -525,7 +583,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'شروق الشمس: ${_timeAr(context, snapshot.times.sunrise)}',
+                              l10n.sunriseLabel(
+                                _timeLabel(
+                                  context,
+                                  l10n,
+                                  snapshot.times.sunrise,
+                                ),
+                              ),
                               style: const TextStyle(
                                 color: SkyPalette.starDust,
                                 fontSize: 12,
@@ -535,7 +599,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           const SizedBox(width: skyGap),
                           Expanded(
                             child: Text(
-                              'غروب الشمس: ${_timeAr(context, snapshot.times.sunset)}',
+                              l10n.sunsetLabel(
+                                _timeLabel(
+                                  context,
+                                  l10n,
+                                  snapshot.times.sunset,
+                                ),
+                              ),
                               style: const TextStyle(
                                 color: SkyPalette.starDust,
                                 fontSize: 12,
@@ -554,7 +624,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
               ),
-              _moonHero(snapshot),
+              _moonHero(l10n, snapshot),
               _arcCard(context, snapshot),
               SkyEntrance(
                 order: 2,
@@ -563,10 +633,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SectionHeader(
-                        eyebrow: 'السماء الآن',
-                        title: 'الأجرام الظاهرة',
-                        subtitle:
-                            '${SkyNumerals.format(visible.length)} من ${SkyNumerals.format(snapshot.positions.length)} فوق الأفق',
+                        eyebrow: l10n.skyNow,
+                        title: l10n.visibleBodiesTitle,
+                        subtitle: l10n.visibleBodies(
+                          SkyNumerals.format(snapshot.positions.length),
+                          SkyNumerals.format(visible.length),
+                        ),
                       ),
                       SkyMap(
                         positions: snapshot.positions,
@@ -585,23 +657,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 16),
               SectionHeader(
-                eyebrow: 'الرصد الليلي',
-                title: 'أجرام تستحق النظر',
+                eyebrow: l10n.nightObservation,
+                title: l10n.worthWatching,
               ),
               for (var i = 0; i < others.length; i++)
-                _visibleObjectCard(others[i], snapshot, sun, i % 4 + 1),
+                _visibleObjectCard(
+                  context,
+                  others[i],
+                  snapshot,
+                  sun,
+                  i % 4 + 1,
+                ),
               SkyEntrance(
                 order: 3,
                 child: SkyPanel(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SectionHeader(
-                        eyebrow: 'هندسة لحظة الرصد',
-                        title: 'تقاربات زاوية وقت الرصد',
+                      SectionHeader(
+                        eyebrow: l10n.observationGeometry,
+                        title: l10n.angularConjunctions,
                       ),
                       if (snapshot.conjunctions.isEmpty)
-                        const Text('لا تقاربات ضمن ٥ درجات في لحظة الرصد هذه.')
+                        Text(l10n.noConjunctions)
                       else
                         for (final conjunction in snapshot.conjunctions)
                           Padding(
@@ -611,9 +689,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                           ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'التقارب الزاوي حساب ظاهري، وليس تنبؤًا.',
-                        style: TextStyle(
+                      Text(
+                        l10n.apparentConjunctionNote,
+                        style: const TextStyle(
                           color: SkyPalette.starDust,
                           fontSize: 12,
                         ),
@@ -625,10 +703,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: SectionHeader(
-                      eyebrow: 'مصادر موثّقة',
-                      title: 'الأحداث القادمة (30 يومًا)',
+                      eyebrow: l10n.verifiedSources,
+                      title: l10n.upcomingEvents(SkyNumerals.format(30)),
                     ),
                   ),
                   SizedBox(
@@ -636,31 +714,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: FilledButton.icon(
                       onPressed: () => _load(force: true),
                       icon: const Icon(Icons.refresh),
-                      label: const Text('تحديث'),
+                      label: Text(l10n.refresh),
                     ),
                   ),
                 ],
               ),
               if (_events.isEmpty)
-                const SkyEmptyView(
-                  'لا توجد أحداث موثّقة في هذه الفترة ضمن البيانات المتاحة.',
-                )
+                SkyEmptyView(l10n.noVerifiedEvents)
               else
                 for (final event in _events) SkyEventCard(event: event),
               const SizedBox(height: 10),
               if (_error != null)
                 SkyErrorView(
-                  'تنبيه: ${_error!.message}',
+                  l10n.alertPrefix(_error!.message),
                   onRetry: () => _load(),
                 ),
               const SizedBox(height: 16),
-              const Text(
-                kAstronomyDisclaimer,
-                style: TextStyle(color: NoorColors.sand, fontSize: 13),
+              Text(
+                l10n.astronomyDisclaimerFull,
+                style: const TextStyle(color: NoorColors.sand, fontSize: 13),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-              const SourceBadge(source: kLocalCalculationSource),
+              SourceBadge(source: l10n.localCalculationSourceFull),
             ],
           ),
         ),

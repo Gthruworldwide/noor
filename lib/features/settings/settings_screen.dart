@@ -14,6 +14,8 @@ import '../../widgets/common.dart';
 
 import '../../core/index/presentation/global_index_screen.dart';
 import '../../core/locale/locale_controller.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/app_localizations_ar.dart';
 import '../../storage/presentation/storage_management_screen.dart';
 import '../../sync/presentation/account_sync_tile.dart';
 
@@ -97,9 +99,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await AppPrefs.setAiEndpoint(value);
     await _load();
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(value.isEmpty ? 'تم حذف العنوان' : 'تم حفظ عنوان الخدمة'),
+        content: Text(
+          value.isEmpty ? l10n.endpointCleared : l10n.endpointSaved,
+        ),
       ),
     );
   }
@@ -117,24 +122,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await prayerService.loadSettings();
     prayerSettingsRevision.value++;
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('تم حفظ إعدادات المواقيت')));
+        .showSnackBar(SnackBar(content: Text(l10n.prayerSettingsSaved)));
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     return Scaffold(
-      appBar: AppBar(title: const Text('الإعدادات')),
+      appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Card(
             child: ListTile(
               leading: const Icon(Icons.nightlight_outlined),
-              title: const Text('الفلك وأسرار السماء'),
-              subtitle: const Text(
-                'سماء اليوم، سماء الميلاد، تعليم، وإشعارات — معلومات تعليمية لا تنبؤ',
-              ),
+              title: Text(l10n.astronomyAndSky),
+              subtitle: Text(l10n.astronomyHub),
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -149,10 +154,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.badge_outlined),
-              title: const Text('بطاقة هوية نور'),
-              subtitle: const Text(
-                'مسارات ومستوى تعلّم تختارها أنت — بلا درجة أو استنتاج شخصي',
-              ),
+              title: Text(l10n.identityCardTitle),
+              subtitle: Text(l10n.identityCardSubtitle),
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -167,10 +170,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.auto_awesome_outlined),
-              title: const Text('اكتشاف اليوم'),
-              subtitle: const Text(
-                'مواقيت، اهتماماتك، أحداث فلكية موثّقة، ومادة تعليمية',
-              ),
+              title: Text(l10n.dailyDiscovery),
+              subtitle: Text(l10n.dailyDiscoverySubtitle),
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -186,10 +187,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.account_tree_outlined),
-              title: const Text('اكتشاف اليوم — الأقسام الأربعة'),
-              subtitle: const Text(
-                'ديني، فلكي، تاريخي، علمي — تنقّل وفلاتر وإشعارات مستقلة',
-              ),
+              title: Text(l10n.sectionedDiscovery),
+              subtitle: Text(l10n.sectionedDiscoverySubtitle),
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -205,8 +204,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.info_outlined),
-              title: const Text('عن التطبيق'),
-              subtitle: const Text('شعار نور، الهوية، والتراخيص'),
+              title: Text(l10n.about),
+              subtitle: Text(l10n.aboutSubtitle),
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
@@ -216,8 +215,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.library_books_outlined),
-              title: const Text('الفهرس الشامل'),
-              subtitle: const Text('بحث وتصفح كل المحتوى والتنقل noor://'),
+              title: Text(l10n.globalIndex),
+              subtitle: Text(l10n.globalIndexSubtitle),
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -229,8 +228,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.description_outlined),
-              title: const Text('المصادر والتراخيص'),
-              subtitle: const Text('الخطوط وإسناد الميزات'),
+              title: Text(l10n.sources),
+              subtitle: Text(l10n.sourcesSubtitle),
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -240,34 +239,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const Divider(height: 32),
-          const SectionTitle('خدمة السؤال (اختيارية)'),
+          SectionTitle(l10n.askServiceTitle),
           const SizedBox(height: 8),
           TextField(
             controller: _endpoint,
             keyboardType: TextInputType.url,
-            decoration: const InputDecoration(
-              labelText: 'https://YOUR-WORKER.workers.dev/ask',
-              hintText: 'رابط Cloudflare Worker',
+            decoration: InputDecoration(
+              labelText: l10n.workerLabel,
+              hintText: l10n.workerHint,
             ),
           ),
           const SizedBox(height: 10),
           FilledButton(
             onPressed: _saveEndpoint,
-            child: Text(_hasEndpoint ? 'تحديث العنوان' : 'حفظ العنوان'),
+            child: Text(_hasEndpoint ? l10n.updateAddress : l10n.saveAddress),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'لا تكتب مفتاح API هنا. المفتاح واسم الطراز محفوظان على الخادم الوسيط. '
-            'يمكنك أيضًا ضبط العنوان عند البناء بـ --dart-define=NOOR_AI_ENDPOINT.',
-            style: TextStyle(fontSize: 12),
-          ),
+          Text(l10n.aiPrivacyNote, style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 8),
           Card(
             color: Theme.of(context).colorScheme.secondaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                AppConstants.aiPrivacyNotice,
+                l10n.aiExternalProviderNotice,
                 style: TextStyle(
                   fontSize: 13,
                   color: Theme.of(context).colorScheme.onSecondaryContainer,
@@ -276,23 +271,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const Divider(height: 32),
-          const SectionTitle('ضبط المواقيت'),
+          SectionTitle(l10n.prayerSettings),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             key: ValueKey<String>(_asrSchool),
             initialValue: _asrSchool,
             itemHeight: 48,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'مذهب العصر'),
-            items: const [
-              DropdownMenuItem(
-                value: 'shafi',
-                child: Text('الشافعي — العصر الأسبق'),
-              ),
-              DropdownMenuItem(
-                value: 'hanafi',
-                child: Text('الحنفي — العصر الآخر'),
-              ),
+            decoration: InputDecoration(labelText: l10n.asrSchool),
+            items: [
+              DropdownMenuItem(value: 'shafi', child: Text(l10n.asrShafi)),
+              DropdownMenuItem(value: 'hanafi', child: Text(l10n.asrHanafi)),
             ],
             onChanged: (value) => setState(() => _asrSchool = value ?? 'shafi'),
           ),
@@ -303,9 +292,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'تعديل الدقائق (من -60 إلى +60). اتركها صفرًا للقيمة الافتراضية.',
-                    style: TextStyle(fontSize: 12),
+                  Text(
+                    l10n.minutesAdjustNote,
+                    style: const TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 8),
                   ...kPrayerOrder.map(
@@ -317,8 +306,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           signed: true,
                         ),
                         decoration: InputDecoration(
-                          labelText: 'تعديل ${kPrayerNamesAr[key]} بالدقائق',
-                          suffixText: 'دقيقة',
+                          labelText: l10n.prayerOffset(kPrayerNamesAr[key]!),
+                          suffixText: l10n.prayerOffsetSuffix,
                         ),
                       ),
                     ),
@@ -326,7 +315,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 4),
                   FilledButton(
                     onPressed: _savePrayerSettings,
-                    child: const Text('حفظ إعدادات المواقيت'),
+                    child: Text(l10n.savePrayerSettings),
                   ),
                 ],
               ),
@@ -334,15 +323,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const Divider(height: 32),
           SwitchListTile(
-            title: const Text('الوضع الليلي'),
+            title: Text(l10n.darkMode),
             value: widget.isDark,
             onChanged: (_) => widget.onToggleTheme(),
           ),
           SwitchListTile(
-            title: const Text('اللغة'),
-            subtitle: const Text(
-              'العربية / English — RTL للعربية، LTR للإنجليزية',
-            ),
+            title: Text(l10n.language),
+            subtitle: Text(l10n.languageSubtitle),
             value: _localeCode == 'en',
             onChanged: (value) async {
               final code = value ? 'en' : 'ar';
@@ -353,8 +340,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           SwitchListTile(
-            title: const Text('الأرقام الهندية العربية في الفلك'),
-            subtitle: const Text('الافتراض ٠١٢٣ — يمكن عرض 1234 فورًا'),
+            title: Text(l10n.arabicDigits),
+            subtitle: Text(l10n.arabicDigitsSubtitle),
             value: _astronomyArabicDigits,
             onChanged: (value) async {
               await SkyNumerals.setEnabled(value);
@@ -363,7 +350,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           SwitchListTile(
-            title: const Text('التحميل على الواي فاي فقط'),
+            title: Text(l10n.wifiOnly),
             value: _wifiOnly,
             onChanged: (v) async {
               await downloadService.setWifiOnly(v);
@@ -372,15 +359,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           const Divider(height: 32),
-          const SectionTitle('التخزين والتحميلات'),
+          SectionTitle(l10n.storageTitle),
           const SizedBox(height: 8),
           Card(
             child: ListTile(
               leading: const Icon(Icons.storage_outlined),
-              title: const Text('إدارة تخزين التلاوات'),
-              subtitle: const Text(
-                'مساحة القارئ، ملفات .mp3 الموحّدة، حذف السور',
-              ),
+              title: Text(l10n.storageManagement),
+              subtitle: Text(l10n.storageManagementSubtitle),
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -397,30 +382,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('ملفات صوتية: $_downloadCount سورة'),
-                  Text(
-                    'الحجم المستخدم: ${(_usedBytes / 1048576).round()} ميجابايت',
-                  ),
+                  Text(l10n.downloadedSurahs(_downloadCount)),
+                  Text(l10n.usedSpace((_usedBytes / 1048576).round())),
                   const SizedBox(height: 8),
-                  const Text(
-                    'على iPhone: ثبّت التطبيق من زر المشاركة ← إضافة إلى الشاشة الرئيسية، '
-                    'وأبقِ التطبيق مفتوحًا أثناء التحميل. على Android يعمل التحميل في الخلفية.',
-                    style: TextStyle(fontSize: 12),
-                  ),
+                  Text(l10n.downloadNote, style: const TextStyle(fontSize: 12)),
                 ],
               ),
             ),
           ),
           const Divider(height: 32),
-          const SectionTitle('النسخة الاحتياطية المحلية'),
+          SectionTitle(l10n.backupTitle),
           const SizedBox(height: 8),
           // المرحلة الأولى: `LocalBackupService` نسخة محلية حقيقية بلا سحابة.
           AccountSyncTile(onSyncChanged: (_) {}),
           const SizedBox(height: 24),
-          const Center(
+          Center(
             child: Text(
-              'نور 1.0.0 — بياناتك كلها على جهازك',
-              style: TextStyle(fontSize: 12),
+              l10n.appVersion('1.0.0'),
+              style: const TextStyle(fontSize: 12),
             ),
           ),
         ],

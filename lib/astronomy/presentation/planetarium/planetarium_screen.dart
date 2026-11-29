@@ -52,6 +52,11 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
     _controller.setHeading(_orientation.heading.value);
   }
 
+  void _onCompassStateChanged() {
+    if (!_controller.liveOrientation) return;
+    setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
@@ -69,6 +74,7 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
     );
     _orientation = OrientationManager();
     _orientation.heading.addListener(_onHeadingChanged);
+    _orientation.state.addListener(_onCompassStateChanged);
     _twinkle = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 8),
@@ -90,6 +96,7 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
   @override
   void dispose() {
     _orientation.heading.removeListener(_onHeadingChanged);
+    _orientation.state.removeListener(_onCompassStateChanged);
     _orientation.dispose();
     _twinkle.dispose();
     _controller.dispose();
@@ -176,7 +183,7 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
         moonPhase: body.visual.id == 'moon' ? _controller.moon : null,
         constellation: constellation == null
             ? null
-            : '${l10n.isAr ? 'كوكبة' : 'Constellation'} $constellation',
+            : '${l10n.constellationPrefix} $constellation',
         onClose: () => Navigator.of(sheetContext).pop(),
       ),
     );
@@ -201,7 +208,7 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
         foregroundColor: const Color(0xFFFBF7EE),
       ),
       body: AnimatedBuilder(
-        animation: Listenable.merge([_controller, _twinkle]),
+        animation: _controller,
         builder: (context, _) {
           final heading = _controller.liveOrientation
               ? _controller.heading
@@ -214,13 +221,11 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
                 title: l10n.title,
                 subtitle:
                     '${l10n.skyConditionLabel}: $condition · '
-                    '${SkyNumerals.format(visibleCount)} ${l10n.isAr ? 'جرم فوق الأفق' : 'bodies above horizon'}',
+                    '${SkyNumerals.format(visibleCount)} ${l10n.bodiesAboveHorizon}',
               ),
               const SizedBox(height: 6),
               Semantics(
-                label: l10n.isAr
-                    ? 'قبة سماوية تفاعلية: اسحب للتدوير، قرّب للتكبير، واضغط على جرم لعرض دليل الرؤية.'
-                    : 'Interactive sky dome: drag to rotate, pinch to zoom, tap a body for a viewing guide.',
+                label: l10n.domeSemantics,
                 child: RepaintBoundary(
                   child: AspectRatio(
                     aspectRatio: 1.0,
@@ -256,6 +261,8 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
                                 constellations: _controller.constellations,
                                 isArabic: l10n.isAr,
                                 projection: projection,
+                                repaint: _twinkle,
+                                twinkle: _twinkle,
                                 twinklePhase: _twinkle.value,
                                 moonIlluminationPercent:
                                     _controller.moon.illuminationPercent,
@@ -305,6 +312,20 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
                   ),
                 ],
               ),
+              if (_controller.liveOrientation &&
+                  _orientation.state.value != CompassState.active)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    _orientation.state.value == CompassState.denied
+                        ? l10n.compassPermissionDenied
+                        : l10n.compassUnavailable,
+                    style: const TextStyle(
+                      color: Color(0xFFE4A79A),
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 12),
               TimeScrubber(
                 baseTime: _controller.baseTime,
@@ -316,7 +337,7 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    _controller.scrubError!,
+                    l10n.skyComputationError,
                     style: const TextStyle(
                       color: Color(0xFFE4A79A),
                       fontSize: 12,
@@ -333,7 +354,7 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
                     Semantics(
                       button: true,
                       label:
-                          '${l10n.isAr ? 'عرض' : 'View'} '
+                          '${l10n.viewLabel} '
                           '${l10n.isAr ? body.visual.nameAr : body.visual.nameEn}',
                       child: SizedBox(
                         height: skyTouchTarget,
@@ -386,16 +407,13 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
               ),
               const SizedBox(height: 12),
               SourceBadge(
-                source:
-                    'حسابات فلكية محلية موثقة (خوارزميات Meeus وبيانات NASA) '
-                    'وحدود كوكبات IAU',
+                source: l10n.skySource,
                 fetchedAt: _controller.shownTime,
               ),
               const SizedBox(height: 10),
-              const Text(
-                'هذه معلومات فلكية تعليمية عامة؛ القدر مرجع بصري تقريبي، '
-                'والرؤية الفعلية تعتمد على الغيوم والإضاءة المحلية.',
-                style: TextStyle(color: Color(0xFFA9C7E8), fontSize: 12),
+              Text(
+                l10n.skyDisclaimer,
+                style: const TextStyle(color: Color(0xFFA9C7E8), fontSize: 12),
                 textAlign: TextAlign.center,
               ),
             ],

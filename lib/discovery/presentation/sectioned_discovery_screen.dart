@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../identity/models/identity_models.dart';
 import '../../identity/repositories/identity_repository.dart';
 import '../../identity/services/adaptive_service.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/app_localizations_ar.dart';
 import '../models/discovery_sections.dart';
 import '../services/daily_discovery_engine.dart';
 import '../services/daily_discovery_service.dart';
@@ -109,9 +111,9 @@ class _SectionedDiscoveryScreenState extends State<SectionedDiscoveryScreen>
     }
     if (!mounted) return;
     setState(_reload);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('اعتمد المستخدم هذا الموضوع دون أي تقييم')),
-    );
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.confirmedTopic)));
   }
 
   bool _notificationEnabled(NoorIdentity identity, DiscoverySection section) =>
@@ -124,16 +126,17 @@ class _SectionedDiscoveryScreenState extends State<SectionedDiscoveryScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('اكتشاف اليوم — أقسام مستقلة'),
+        title: Text(l10n.sectionedTitle),
         bottom: TabBar(
           controller: _tabs,
           tabs: [
-            Tab(text: 'ديني'),
-            Tab(text: 'فلكي'),
-            Tab(text: 'تاريخي'),
-            Tab(text: 'علمي'),
+            Tab(text: l10n.sectionReligious),
+            Tab(text: l10n.sectionAstronomy),
+            Tab(text: l10n.sectionHistorical),
+            Tab(text: l10n.sectionScientific),
           ],
         ),
       ),
@@ -145,15 +148,13 @@ class _SectionedDiscoveryScreenState extends State<SectionedDiscoveryScreen>
           }
           final bundle = snapshot.data;
           if (bundle == null) {
-            return const Center(
-              child: Text('تعذّر تحميل الاكتشاف على الجهاز.'),
-            );
+            return Center(child: Text(l10n.loadFailed));
           }
           return TabBarView(
             controller: _tabs,
             children: [
               for (final section in DiscoverySection.values)
-                _sectionView(bundle, section),
+                _sectionView(context, bundle, section),
             ],
           );
         },
@@ -161,13 +162,18 @@ class _SectionedDiscoveryScreenState extends State<SectionedDiscoveryScreen>
     );
   }
 
-  Widget _sectionView(_DiscoveryBundle bundle, DiscoverySection section) {
+  Widget _sectionView(
+    BuildContext context,
+    _DiscoveryBundle bundle,
+    DiscoverySection section,
+  ) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     final data = bundle.sections.firstWhere(
       (item) => item.section == section,
       orElse: () => DiscoverySectionData(
         section: section,
         items: const [],
-        unavailableAr: 'القسم غير متاح.',
+        unavailableAr: l10n.sectionUnavailable,
       ),
     );
     final shown = data.filtered(_filters[section] ?? DiscoveryFilter.all);
@@ -178,8 +184,8 @@ class _SectionedDiscoveryScreenState extends State<SectionedDiscoveryScreen>
         Card(
           child: SwitchListTile(
             key: ValueKey('notify-${section.id}'),
-            title: Text('تنبيه ${section.labelAr}'),
-            subtitle: const Text('إعداد مستقل لهذا القسم وحده.'),
+            title: Text(l10n.notifySection(section.labelAr)),
+            subtitle: Text(l10n.notifySectionSub),
             value: _notificationEnabled(bundle.identity, section),
             onChanged: (value) => _toggleNotification(bundle, section, value),
           ),
@@ -197,10 +203,7 @@ class _SectionedDiscoveryScreenState extends State<SectionedDiscoveryScreen>
           ],
         ),
         const SizedBox(height: 10),
-        const Text(
-          'الأحداث الاستثنائية العالمية تظل ظاهرة في التغذية العامة بغض النظر عن الفلاتر.',
-          style: TextStyle(fontSize: 12),
-        ),
+        Text(l10n.exceptionalNote, style: const TextStyle(fontSize: 12)),
         const SizedBox(height: 8),
         if (bundle.feed.prayer != null &&
             (section == DiscoverySection.religious ||
@@ -211,9 +214,9 @@ class _SectionedDiscoveryScreenState extends State<SectionedDiscoveryScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'مواقيت اليوم',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  Text(
+                    l10n.todayTimes,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   Text(bundle.feed.prayer!.locationLabelAr),
                   for (final time in bundle.feed.prayer!.timesAr)
@@ -253,7 +256,7 @@ class _SectionedDiscoveryScreenState extends State<SectionedDiscoveryScreen>
                   ],
                   const SizedBox(height: 6),
                   Text(
-                    'المصدر: ${item.sourceAr}',
+                    l10n.source(item.sourceAr),
                     style: const TextStyle(fontSize: 11),
                   ),
                   if (bundle.identity.adaptive.enabled)
@@ -262,7 +265,7 @@ class _SectionedDiscoveryScreenState extends State<SectionedDiscoveryScreen>
                       child: TextButton(
                         key: ValueKey('confirm-${item.id}'),
                         onPressed: () => _confirm(bundle, item),
-                        child: const Text('اعتماد هذا الموضوع'),
+                        child: Text(l10n.confirmTopic),
                       ),
                     ),
                 ],

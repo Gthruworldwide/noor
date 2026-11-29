@@ -6,6 +6,8 @@ import '../../core/constants.dart';
 import '../../core/di.dart';
 import '../../core/failures.dart';
 import '../../core/prefs.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/app_localizations_ar.dart';
 import '../../widgets/common.dart';
 
 class AskScreen extends StatefulWidget {
@@ -65,19 +67,16 @@ class _AskScreenState extends State<AskScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        const Text(
-          'اكتب سؤالك أو مشكلتك بالعامية، وستحصل على معلومة عامة مبسّطة.',
-          style: TextStyle(fontSize: 16),
-        ),
+        Text(l10n.askDescription, style: const TextStyle(fontSize: 16)),
         if (!_hasEndpoint)
           Padding(
             padding: EdgeInsets.only(top: 10),
             child: Text(
-              'ميزة السؤال غير مفعّلة بعد. افتح الإعدادات وضبط عنوان خدمة الذكاء الاصطناعي '
-              '(Cloudflare Worker)، ثم جرّب مجددًا.',
+              l10n.notActivated,
               style: TextStyle(
                 fontSize: 13,
                 color: Theme.of(context).colorScheme.secondary,
@@ -90,8 +89,8 @@ class _AskScreenState extends State<AskScreen> {
           maxLines: 5,
           textAlign: TextAlign.right,
           inputFormatters: [LengthLimitingTextInputFormatter(1500)],
-          decoration: const InputDecoration(
-            hintText: 'مثال: عليّ دين وأنا مش قادر أدفع، إيه الحكم؟',
+          decoration: InputDecoration(
+            hintText: l10n.askHint,
             alignLabelWithHint: true,
           ),
         ),
@@ -105,7 +104,7 @@ class _AskScreenState extends State<AskScreen> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.send_outlined),
-          label: const Text('اسأل'),
+          label: Text(l10n.ask),
         ),
         if (_error != null) ...[
           const SizedBox(height: 16),
@@ -127,17 +126,17 @@ class _AskScreenState extends State<AskScreen> {
                   Row(
                     children: [
                       IconButton(
-                        tooltip: 'نسخ',
+                        tooltip: l10n.copy,
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: _answer!));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('تم النسخ')),
-                          );
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text(l10n.copied)));
                         },
                         icon: const Icon(Icons.copy_all_outlined),
                       ),
                       IconButton(
-                        tooltip: 'مشاركة',
+                        tooltip: l10n.share,
                         onPressed: () => SharePlus.instance.share(
                           ShareParams(text: _answer!),
                         ),
@@ -155,7 +154,7 @@ class _AskScreenState extends State<AskScreen> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Text(
-                AppConstants.askDisclaimer,
+                l10n.askDisclaimer,
                 style: TextStyle(
                   fontSize: 14,
                   color: Theme.of(context).colorScheme.onSecondaryContainer,

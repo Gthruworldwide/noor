@@ -10,6 +10,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../features/astronomy/engine/sky_engine.dart';
@@ -24,6 +25,164 @@ import 'sky_gradient.dart';
 /// قوس الكسوف sampling step in degrees.
 const double _kEclipticStepDeg = 10.0;
 
+/// نجمة خلفية بموضع طبيعي داخل وحدة الدائرة، تُولَّد مرة واحدة فقط.
+class _Star {
+  const _Star(this.x, this.y, this.base);
+
+  final double x;
+  final double y;
+  final double base;
+}
+
+final List<_Star> _fixedStars = _createFixedStars();
+
+List<_Star> _createFixedStars() {
+  final random = math.Random(20261129);
+  return List<_Star>.generate(140, (_) {
+    final angle = random.nextDouble() * math.pi * 2;
+    final distance = math.sqrt(random.nextDouble());
+    return _Star(
+      math.cos(angle) * distance,
+      math.sin(angle) * distance,
+      random.nextDouble(),
+    );
+  }, growable: false);
+}
+
+class _CachedLabel {
+  const _CachedLabel(this.offset, this.painter);
+
+  final Offset offset;
+  final TextPainter painter;
+}
+
+/// مفتاح يضمن إعادة حساب مسارات الكوكبات فقط عند تغيّر المعطيات البصرية.
+class _ConstellationCacheKey {
+  const _ConstellationCacheKey({
+    required this.timeMicros,
+    required this.latitude,
+    required this.longitude,
+    required this.size,
+    required this.center,
+    required this.radius,
+    required this.scale,
+    required this.translation,
+    required this.headingDeg,
+    required this.isArabic,
+    required this.constellations,
+  });
+
+  final int timeMicros;
+  final double latitude;
+  final double longitude;
+  final Size size;
+  final Offset center;
+  final double radius;
+  final double scale;
+  final Offset translation;
+  final double? headingDeg;
+  final bool isArabic;
+  final List<ConstellationData> constellations;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ConstellationCacheKey &&
+      timeMicros == other.timeMicros &&
+      latitude == other.latitude &&
+      longitude == other.longitude &&
+      size == other.size &&
+      center == other.center &&
+      radius == other.radius &&
+      scale == other.scale &&
+      translation == other.translation &&
+      headingDeg == other.headingDeg &&
+      isArabic == other.isArabic &&
+      identical(constellations, other.constellations);
+
+  @override
+  int get hashCode => Object.hash(
+    timeMicros,
+    latitude,
+    longitude,
+    size,
+    center,
+    radius,
+    scale,
+    translation,
+    headingDeg,
+    isArabic,
+    identityHashCode(constellations),
+  );
+}
+
+class _CachedConstellationProjection {
+  const _CachedConstellationProjection({
+    required this.key,
+    required this.paths,
+    required this.labels,
+  });
+
+  final _ConstellationCacheKey key;
+  final List<Path> paths;
+  final List<_CachedLabel> labels;
+}
+
+class _EclipticCacheKey {
+  const _EclipticCacheKey({
+    required this.timeMicros,
+    required this.latitude,
+    required this.longitude,
+    required this.size,
+    required this.center,
+    required this.radius,
+    required this.scale,
+    required this.translation,
+    required this.headingDeg,
+  });
+
+  final int timeMicros;
+  final double latitude;
+  final double longitude;
+  final Size size;
+  final Offset center;
+  final double radius;
+  final double scale;
+  final Offset translation;
+  final double? headingDeg;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _EclipticCacheKey &&
+      timeMicros == other.timeMicros &&
+      latitude == other.latitude &&
+      longitude == other.longitude &&
+      size == other.size &&
+      center == other.center &&
+      radius == other.radius &&
+      scale == other.scale &&
+      translation == other.translation &&
+      headingDeg == other.headingDeg;
+
+  @override
+  int get hashCode => Object.hash(
+    timeMicros,
+    latitude,
+    longitude,
+    size,
+    center,
+    radius,
+    scale,
+    translation,
+    headingDeg,
+  );
+}
+
+/// ذاكرة أحادية الإدخال: الإطار التالي يعيد استخدام نفس المسارات ما دام المفتاح ثابتًا.
+_ConstellationCacheKey? _constellationCacheKey;
+_CachedConstellationProjection? _constellationCache;
+_EclipticCacheKey? _eclipticCacheKey;
+Path? _cachedEclipticPath;
+
 ///لوحة القبة السماوية.
 class SkyDomePainter extends CustomPainter {
   SkyDomePainter({
@@ -35,9 +194,11 @@ class SkyDomePainter extends CustomPainter {
     required this.constellations,
     required this.isArabic,
     required this.projection,
+    required this.twinkle,
     required this.twinklePhase,
     required this.moonIlluminationPercent,
     required this.moonWaxing,
+    super.repaint,
     this.selectedBodyId,
   });
 
@@ -49,6 +210,13 @@ class SkyDomePainter extends CustomPainter {
   final List<ConstellationData> constellations;
   final bool isArabic;
   final DomeProjection projection;
+
+  /// يقرأ الرسام القيمة من هنا مباشرة، لذلك تكفي إعادة الرسم عبر [repaint]
+  /// دون إعادة بناء شجرة الواجهة في كل إطار وميض.
+  final ValueListenable<double> twinkle;
+
+  /// قيمة الوميض اللحظية تُمرَّر من الشاشة حتى تتمكن [shouldRepaint]
+  /// من اكتشاف إطار وميض جديد حتى لو كانت نسخة الرسام أُعيد بناؤها.
   final double twinklePhase;
   final double moonIlluminationPercent;
   final bool moonWaxing;
@@ -82,16 +250,13 @@ class SkyDomePainter extends CustomPainter {
   }
 
   /// نجوم خلفية متلألئة بمواضع ثابتة مشتقة من بذرة (بلا شبكة).
+  /// المواضع تُولَّد مرة واحدة في [_fixedStars]، ولا تتغير مع الإطارات.
   void _drawStars(Canvas canvas, Offset center, double radius) {
-    final random = math.Random(20261129);
-    final count = 140;
-    for (var i = 0; i < count; i++) {
-      final angle = random.nextDouble() * math.pi * 2;
-      final dist = math.sqrt(random.nextDouble()) * radius;
-      final point =
-          center + Offset(math.cos(angle) * dist, math.sin(angle) * dist);
-      final base = random.nextDouble();
-      final wave = (math.sin(twinklePhase * math.pi * 2 + base * 6.28) + 1) / 2;
+    final phase = twinkle.value;
+    for (final star in _fixedStars) {
+      final point = center + Offset(star.x * radius, star.y * radius);
+      final base = star.base;
+      final wave = (math.sin(phase * math.pi * 2 + base * 6.28) + 1) / 2;
       final alpha = 0.18 + wave * 0.55;
       final r = base > 0.86 ? 2.0 : (base > 0.6 ? 1.4 : 0.9);
       canvas.drawCircle(
@@ -123,16 +288,53 @@ class SkyDomePainter extends CustomPainter {
   }
 
   /// حدود الكوكبات + تسمياتها من أصول IAU (خطوط خفيفة تتكيف مع التكبير).
+  /// المسارات تُحسب مرة واحدة وتُخزَّن؛ إطارات الوميض تعيد استخدامها كما هي.
   void _drawConstellations(Canvas canvas, Offset center, double radius) {
+    final key = _ConstellationCacheKey(
+      timeMicros: time.toUtc().microsecondsSinceEpoch,
+      latitude: latitude,
+      longitude: longitude,
+      size: projection.size,
+      center: center,
+      radius: radius,
+      scale: projection.transform.scale,
+      translation: projection.transform.translation,
+      headingDeg: projection.headingDeg,
+      isArabic: isArabic,
+      constellations: constellations,
+    );
+    if (_constellationCacheKey != key || _constellationCache == null) {
+      _constellationCache = _buildConstellationProjection(key);
+      _constellationCacheKey = key;
+    }
+    final cache = _constellationCache!;
+
     final linePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.9
       ..color = const Color(0xFF9FC4E8).withValues(alpha: 0.3);
+    for (final path in cache.paths) {
+      canvas.drawPath(path, linePaint);
+    }
+    for (final label in cache.labels) {
+      label.painter.paint(
+        canvas,
+        label.offset -
+            Offset(label.painter.width / 2, label.painter.height / 2),
+      );
+    }
+  }
+
+  _CachedConstellationProjection _buildConstellationProjection(
+    _ConstellationCacheKey key,
+  ) {
+    final paths = <Path>[];
+    final labels = <_CachedLabel>[];
     final labelStyle = TextStyle(
       color: const Color(0xFFA9C7E8).withValues(alpha: 0.82),
-      fontSize: 10 + projection.transform.scale * 2,
+      fontSize: 10 + key.scale * 2,
     );
-    for (final constellation in constellations) {
+    for (final constellation in key.constellations) {
       // رسم حدود الكوكبة من IAU.
       for (final ring in constellation.rings) {
         final path = Path();
@@ -146,9 +348,9 @@ class SkyDomePainter extends CustomPainter {
           final point = horizontalToDome(
             altitudeDeg: h.alt,
             azimuthDeg: h.az,
-            size: projection.size,
-            center: center,
-            radius: radius,
+            size: key.size,
+            center: key.center,
+            radius: key.radius,
           );
           if (point == null) {
             started = false;
@@ -161,7 +363,7 @@ class SkyDomePainter extends CustomPainter {
             path.lineTo(point.offset.dx, point.offset.dy);
           }
         }
-        canvas.drawPath(path, linePaint);
+        paths.add(path);
       }
 
       // تسمية الكوكبة عند الموضع المقترح من IAU، وفوق الأفق فقط.
@@ -172,27 +374,55 @@ class SkyDomePainter extends CustomPainter {
       final point = horizontalToDome(
         altitudeDeg: h.alt,
         azimuthDeg: h.az,
-        size: projection.size,
-        center: center,
-        radius: radius,
+        size: key.size,
+        center: key.center,
+        radius: key.radius,
       );
       if (point == null) continue;
       final painter = TextPainter(
         text: TextSpan(
-          text: isArabic ? constellation.nameAr : constellation.nameLa,
+          text: key.isArabic ? constellation.nameAr : constellation.nameLa,
           style: labelStyle,
         ),
-        textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+        textDirection: key.isArabic ? TextDirection.rtl : TextDirection.ltr,
       )..layout();
-      painter.paint(
-        canvas,
-        point.offset - Offset(painter.width / 2, painter.height / 2),
-      );
+      labels.add(_CachedLabel(point.offset, painter));
     }
+    return _CachedConstellationProjection(
+      key: key,
+      paths: paths,
+      labels: labels,
+    );
   }
 
   /// قوس الكسوف (مسار الشمس والقمر) كما يظهر فوق الأفق الآن.
+  /// يُعاد حسابه فقط عند تغيّر الوقت/الموقع/التحويل، لا مع كل إطار وميض.
   void _drawEcliptic(Canvas canvas, Offset center, double radius) {
+    final key = _EclipticCacheKey(
+      timeMicros: time.toUtc().microsecondsSinceEpoch,
+      latitude: latitude,
+      longitude: longitude,
+      size: projection.size,
+      center: center,
+      radius: radius,
+      scale: projection.transform.scale,
+      translation: projection.transform.translation,
+      headingDeg: projection.headingDeg,
+    );
+    if (_eclipticCacheKey != key || _cachedEclipticPath == null) {
+      _cachedEclipticPath = _buildEclipticPath(key);
+      _eclipticCacheKey = key;
+    }
+    canvas.drawPath(
+      _cachedEclipticPath!,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = const Color(0xFFF0C674).withValues(alpha: 0.5),
+    );
+  }
+
+  Path _buildEclipticPath(_EclipticCacheKey key) {
     final eps = eclipticObliquityDeg(time.toUtc());
     final points = eclipticPoints(
       startDeg: 0,
@@ -211,9 +441,9 @@ class SkyDomePainter extends CustomPainter {
       final dome = horizontalToDome(
         altitudeDeg: h.alt,
         azimuthDeg: h.az,
-        size: projection.size,
-        center: center,
-        radius: radius,
+        size: key.size,
+        center: key.center,
+        radius: key.radius,
       )?.offset;
       if (dome == null) {
         started = false;
@@ -226,13 +456,7 @@ class SkyDomePainter extends CustomPainter {
         path.lineTo(dome.dx, dome.dy);
       }
     }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..color = const Color(0xFFF0C674).withValues(alpha: 0.5),
-    );
+    return path;
   }
 
   /// خط الأفق مع مؤشرات الاتجاهات الرئيسية والفرعية وإضاءة ناعمة.
@@ -477,7 +701,8 @@ class SkyDomePainter extends CustomPainter {
       old.projection.transform.translation !=
           projection.transform.translation ||
       old.projection.headingDeg != projection.headingDeg ||
-      (old.twinklePhase - twinklePhase).abs() > 0.01 ||
+      old.twinkle != twinkle ||
+      (old.twinklePhase - twinklePhase).abs() > 0.001 ||
       (old.moonIlluminationPercent - moonIlluminationPercent).abs() > 0.01 ||
       old.selectedBodyId != selectedBodyId;
 }

@@ -5,6 +5,8 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/noor_theme.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/app_localizations_ar.dart';
 import '../models/sky_models.dart';
 import 'design/sky_design.dart';
 import 'design/sky_numbers.dart';
@@ -16,38 +18,48 @@ String skyEventDateAr(DateTime local) => SkyNumerals.digits(
 );
 
 String skyEventTimeLabel(BuildContext context, SkyEvent event) {
+  final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
   switch (event.timePrecision) {
     case SkyEventTimePrecision.exactLocal:
       final time = SkyNumerals.digits(
         TimeOfDay.fromDateTime(event.startsAtLocal).format(context),
       );
-      return '${skyEventDateAr(event.startsAtLocal)} — $time (توقيت محلي)';
+      return l10n.eventTimeLocal(skyEventDateAr(event.startsAtLocal), time);
     case SkyEventTimePrecision.sourceNight:
       final end = event.endsAtLocal;
       return end == null
-          ? 'ليلة ${skyEventDateAr(event.startsAtLocal)} — لا يوجد وقت محدد في المصدر'
-          : 'ليلة ${skyEventDateAr(event.startsAtLocal)} – ${skyEventDateAr(end)} — لا يوجد وقت محدد في المصدر';
+          ? l10n.eventNightSingle(skyEventDateAr(event.startsAtLocal))
+          : l10n.eventNightRange(
+              skyEventDateAr(end),
+              skyEventDateAr(event.startsAtLocal),
+            );
     case SkyEventTimePrecision.sourceDateOnly:
-      return '${skyEventDateAr(event.startsAtLocal)} — التاريخ في المصدر، بدون وقت محدد';
+      return l10n.eventDateOnly(skyEventDateAr(event.startsAtLocal));
   }
 }
 
-String skyEventCategoryAr(SkyEventCategory category) => switch (category) {
-  SkyEventCategory.moonPhase => 'طور القمر',
-  SkyEventCategory.meteorShower => 'زخة شهب',
-  SkyEventCategory.eclipse => 'كسوف',
-  SkyEventCategory.conjunction => 'تقارب',
-  SkyEventCategory.observation => 'فرصة رصد',
-  SkyEventCategory.season => 'فصل فلكي',
-  SkyEventCategory.planetPhenomenon => 'ظاهرة كوكبية',
-  SkyEventCategory.riseSet => 'شروق وغروب',
-};
+String skyEventCategoryLabel(BuildContext context, SkyEventCategory category) {
+  final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
+  return switch (category) {
+    SkyEventCategory.moonPhase => l10n.categoryMoonPhase,
+    SkyEventCategory.meteorShower => l10n.categoryMeteorShower,
+    SkyEventCategory.eclipse => l10n.categoryEclipse,
+    SkyEventCategory.conjunction => l10n.categoryConjunction,
+    SkyEventCategory.observation => l10n.categoryObservation,
+    SkyEventCategory.season => l10n.categorySeason,
+    SkyEventCategory.planetPhenomenon => l10n.categoryPlanetPhenomenon,
+    SkyEventCategory.riseSet => l10n.categoryRiseSet,
+  };
+}
 
-String skyEventSourceKindAr(SkyEventSourceKind kind) => switch (kind) {
-  SkyEventSourceKind.nasaCatalog => 'كتالوج NASA',
-  SkyEventSourceKind.jplHorizons => 'NASA/JPL Horizons',
-  SkyEventSourceKind.localCalculation => 'حساب محلي موثّق',
-};
+String skyEventSourceKindLabel(BuildContext context, SkyEventSourceKind kind) {
+  final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
+  return switch (kind) {
+    SkyEventSourceKind.nasaCatalog => l10n.sourceNasaCatalog,
+    SkyEventSourceKind.jplHorizons => l10n.sourceJplHorizons,
+    SkyEventSourceKind.localCalculation => l10n.sourceLocalCalculation,
+  };
+}
 
 class SkyEventCard extends StatelessWidget {
   const SkyEventCard({super.key, required this.event, this.onTap});
@@ -57,9 +69,10 @@ class SkyEventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     final color = skyEventColor(event.category);
     return Semantics(
-      label: '${event.nameAr}، ${skyEventTimeLabel(context, event)}',
+      label: '${event.nameAr} — ${skyEventTimeLabel(context, event)}',
       button: onTap != null,
       child: GestureDetector(
         onTap: onTap,
@@ -91,7 +104,7 @@ class SkyEventCard extends StatelessWidget {
                       border: Border.all(color: color.withValues(alpha: 0.6)),
                     ),
                     child: Text(
-                      skyEventCategoryAr(event.category),
+                      skyEventCategoryLabel(context, event.category),
                       style: TextStyle(color: color, fontSize: 12),
                     ),
                   ),
@@ -116,7 +129,7 @@ class SkyEventCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'شروط الرصد: ${event.visibilityConditionsAr}',
+                l10n.observationConditions(event.visibilityConditionsAr),
                 style: const TextStyle(
                   color: SkyPalette.starDust,
                   fontSize: 12,
@@ -124,7 +137,7 @@ class SkyEventCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'الرؤية الجغرافية: ${event.geographicVisibilityAr}',
+                l10n.geographicVisibility(event.geographicVisibilityAr),
                 style: const TextStyle(
                   color: SkyPalette.starDust,
                   fontSize: 12,
@@ -142,8 +155,10 @@ class SkyEventCard extends StatelessWidget {
               ],
               const SizedBox(height: 8),
               Text(
-                'المصدر (${skyEventSourceKindAr(event.sourceKind)}): '
-                '${event.sourceName}',
+                l10n.eventSource(
+                  skyEventSourceKindLabel(context, event.sourceKind),
+                  event.sourceName,
+                ),
                 style: const TextStyle(
                   color: SkyPalette.starDust,
                   fontSize: 12,

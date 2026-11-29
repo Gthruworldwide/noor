@@ -5,6 +5,8 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/noor_theme.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/app_localizations_ar.dart';
 import '../data/astronomy_repository.dart';
 import '../models/sky_models.dart';
 import '../services/astronomy_location.dart';
@@ -15,32 +17,13 @@ import 'design/sky_palette.dart';
 import 'design/sky_painters.dart';
 import 'sky_event_card.dart';
 
-const List<String> kAstroMonthNamesAr = <String>[
-  'يناير',
-  'فبراير',
-  'مارس',
-  'أبريل',
-  'مايو',
-  'يونيو',
-  'يوليو',
-  'أغسطس',
-  'سبتمبر',
-  'أكتوبر',
-  'نوفمبر',
-  'ديسمبر',
-];
-
 enum _YearEventFilter {
-  all('الكل'),
-  moon('أطوار القمر'),
-  seasons('الفصول'),
-  planets('الظواهر الكوكبية'),
-  riseSet('الشروق والغروب'),
-  catalog('الشهب والكسوف');
-
-  const _YearEventFilter(this.labelAr);
-
-  final String labelAr;
+  all,
+  moon,
+  seasons,
+  planets,
+  riseSet,
+  catalog;
 
   Set<SkyEventCategory> get categories => switch (this) {
     _YearEventFilter.all => SkyEventCategory.values.toSet(),
@@ -54,6 +37,32 @@ enum _YearEventFilter {
     },
   };
 }
+
+String _monthName(AppLocalizations l10n, int month) => switch (month) {
+  1 => l10n.monthJanuary,
+  2 => l10n.monthFebruary,
+  3 => l10n.monthMarch,
+  4 => l10n.monthApril,
+  5 => l10n.monthMay,
+  6 => l10n.monthJune,
+  7 => l10n.monthJuly,
+  8 => l10n.monthAugust,
+  9 => l10n.monthSeptember,
+  10 => l10n.monthOctober,
+  11 => l10n.monthNovember,
+  12 => l10n.monthDecember,
+  _ => l10n.monthJanuary,
+};
+
+String _filterLabel(_YearEventFilter filter, AppLocalizations l10n) =>
+    switch (filter) {
+      _YearEventFilter.all => l10n.filterAll,
+      _YearEventFilter.moon => l10n.filterMoonPhases,
+      _YearEventFilter.seasons => l10n.filterSeasons,
+      _YearEventFilter.planets => l10n.filterPlanetary,
+      _YearEventFilter.riseSet => l10n.filterRiseSet,
+      _YearEventFilter.catalog => l10n.filterMeteorsEclipses,
+    };
 
 class AstronomyYearScreen extends StatefulWidget {
   const AstronomyYearScreen({
@@ -143,7 +152,10 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
       .toList(growable: false);
 
   /// كل سطر إما عنوان يوم أو حدث؛ الترتيب كما ورد من المصدر.
-  List<({String? dayLabel, SkyEvent? event})> _timeline(List<SkyEvent> events) {
+  List<({String? dayLabel, SkyEvent? event})> _timeline(
+    List<SkyEvent> events,
+    AppLocalizations l10n,
+  ) {
     final entries = <({String? dayLabel, SkyEvent? event})>[];
     String? currentDay;
     for (final event in events) {
@@ -152,8 +164,10 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
       if (day != currentDay) {
         currentDay = day;
         entries.add((
-          dayLabel:
-              '${kAstroMonthNamesAr[date.month - 1]} ${SkyNumerals.format(date.day)}',
+          dayLabel: l10n.yearDayHeader(
+            SkyNumerals.format(date.day),
+            _monthName(l10n, date.month),
+          ),
           event: null,
         ));
       }
@@ -162,26 +176,30 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
     return entries;
   }
 
-  String _countdown(List<SkyEvent> events) {
+  String _countdown(List<SkyEvent> events, AppLocalizations l10n) {
     final now = DateTime.now();
     final next = events
         .where((event) => !event.startsAtLocal.isBefore(now))
         .firstOrNull;
-    if (next == null) return 'لا حدث قادم في هذا الشهر';
+    if (next == null) return l10n.noUpcomingThisMonth;
     final delta = next.startsAtLocal.difference(now);
     if (next.timePrecision != SkyEventTimePrecision.exactLocal) {
-      return 'بعد ${SkyNumerals.format(delta.inDays)} يوم';
+      return l10n.inDays(SkyNumerals.format(delta.inDays));
     }
     final days = delta.inDays;
     final hours = delta.inHours.remainder(24);
     if (days > 0) {
-      return 'بعد ${SkyNumerals.format(days)} يوم و${SkyNumerals.format(hours)} ساعة';
+      return l10n.inDaysHours(
+        SkyNumerals.format(days),
+        SkyNumerals.format(hours),
+      );
     }
-    if (hours > 0) return 'بعد ${SkyNumerals.format(hours)} ساعة';
-    return 'الآن';
+    if (hours > 0) return l10n.inHours(SkyNumerals.format(hours));
+    return l10n.nowShort;
   }
 
   Future<void> _remind(SkyEvent event) async {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     try {
       final notice = await widget.scheduler.remind(event: event);
       if (!mounted) return;
@@ -189,20 +207,20 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
         SnackBar(
           content: Text(
             notice == null
-                ? 'هذا الحدث ماضٍ؛ لا يمكن جدولة تذكير له.'
-                : 'تم جدولة تذكير محلي: ${notice.titleAr}',
+                ? l10n.pastReminder
+                : l10n.reminderScheduled(notice.titleAr),
           ),
         ),
       );
     } on Object {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّرت جدولة التذكير على هذا الجهاز.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.reminderFailed)));
     }
   }
 
   void _showDetails(SkyEvent event) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -210,7 +228,7 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(skyRadius)),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -223,7 +241,7 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'تفاصيل الحدث',
+                          l10n.eventDetails,
                           style: const TextStyle(
                             color: NoorColors.goldLight,
                             fontSize: 20,
@@ -234,16 +252,17 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
                       SizedBox(
                         height: skyTouchTarget,
                         child: IconButton(
-                          onPressed: () => Navigator.of(context).pop(),
+                          onPressed: () => Navigator.of(sheetContext).pop(),
                           icon: const Icon(Icons.close),
-                          tooltip: 'إغلاق',
+                          tooltip: l10n.close,
                         ),
                       ),
                     ],
                   ),
                   Semantics(
-                    label:
-                        'رسم توضيحي لنوع ${skyEventCategoryAr(event.category)}',
+                    label: l10n.eventIllustration(
+                      skyEventCategoryLabel(sheetContext, event.category),
+                    ),
                     child: RepaintBoundary(
                       child: SizedBox(
                         height: 110,
@@ -262,11 +281,11 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
                     height: skyTouchTarget,
                     child: FilledButton.icon(
                       onPressed: () {
-                        Navigator.of(context).pop();
+                        Navigator.of(sheetContext).pop();
                         _remind(event);
                       },
                       icon: const Icon(Icons.notifications_active_outlined),
-                      label: const Text('ذكّرني'),
+                      label: Text(l10n.reminder),
                     ),
                   ),
                 ],
@@ -300,12 +319,13 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
     final visible = _visibleEvents;
-    final entries = _timeline(visible);
+    final entries = _timeline(visible, l10n);
     return Scaffold(
       backgroundColor: SkyPalette.nightStart,
       appBar: AppBar(
-        title: const Text('أحداث السنة'),
+        title: Text(l10n.yearEvents),
         backgroundColor: SkyPalette.nightStart,
         foregroundColor: NoorColors.sand,
       ),
@@ -321,8 +341,8 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: skyGap),
                     child: Text(
-                      'موقع الرصد: ${widget.location.labelAr}'
-                      '${widget.location.isDefault ? ' (افتراضي مُعلَن)' : ''}',
+                      '${l10n.observingSite(widget.location.labelAr)}'
+                      '${widget.location.isDefault ? l10n.defaultSiteSuffix : ''}',
                       style: const TextStyle(
                         color: SkyPalette.starDust,
                         fontSize: 12,
@@ -338,13 +358,13 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
                           onPressed: _year > AstronomyRepository.minYear
                               ? () => _changeYear(-1)
                               : null,
-                          tooltip: 'السنة السابقة',
+                          tooltip: l10n.previousYear,
                           icon: const Icon(Icons.keyboard_arrow_right),
                         ),
                       ),
                       Expanded(
                         child: Text(
-                          'سنة $_year',
+                          l10n.yearLabel(_year),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: NoorColors.sand,
@@ -360,7 +380,7 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
                           onPressed: _year < AstronomyRepository.maxYear
                               ? () => _changeYear(1)
                               : null,
-                          tooltip: 'السنة التالية',
+                          tooltip: l10n.nextYear,
                           icon: const Icon(Icons.keyboard_arrow_left),
                         ),
                       ),
@@ -375,7 +395,7 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
                         children: [
                           for (var month = 1; month <= 12; month++)
                             _chip(
-                              kAstroMonthNamesAr[month - 1],
+                              _monthName(l10n, month),
                               _month == month,
                               _month == month
                                   ? null
@@ -393,7 +413,7 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
                     children: [
                       for (final filter in _YearEventFilter.values)
                         _chip(
-                          filter.labelAr,
+                          _filterLabel(filter, l10n),
                           _filter == filter,
                           _filter == filter
                               ? null
@@ -403,35 +423,31 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
                   ),
                   const SizedBox(height: skyGap),
                   StatChip(
-                    label: 'الحدث القادم',
-                    value: _countdown(visible),
+                    label: l10n.nextEvent,
+                    value: _countdown(visible, l10n),
                     icon: Icons.schedule_outlined,
                   ),
                 ],
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
               child: Text(
-                'الفصول والظواهر وأطوار القمر وشروق/غروب الشمس والقمر محسوبة محليًا؛ '
-                'الكسوف والشهب من لقطة ناسا المراجعة. التذكيرات محلية ولا تُرسل بياناتك.',
-                style: TextStyle(color: SkyPalette.starDust, fontSize: 11),
+                l10n.yearDisclaimer,
+                style: const TextStyle(
+                  color: SkyPalette.starDust,
+                  fontSize: 11,
+                ),
                 textAlign: TextAlign.center,
               ),
             ),
             Expanded(
               child: _loading
-                  ? const _StateScroll(
-                      child: SkyLoadingView('جارٍ حساب أحداث الشهر…'),
-                    )
+                  ? _StateScroll(child: SkyLoadingView(l10n.loadingMonthEvents))
                   : _error != null
                   ? _StateScroll(child: SkyErrorView(_error!, onRetry: _load))
                   : entries.isEmpty
-                  ? const _StateScroll(
-                      child: SkyEmptyView(
-                        'لا توجد أحداث موثّقة في هذا الشهر ضمن البيانات المتاحة.',
-                      ),
-                    )
+                  ? _StateScroll(child: SkyEmptyView(l10n.noMonthEvents))
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 28),
                       itemCount: entries.length,
@@ -468,7 +484,7 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
                         return Stack(
                           children: [
                             Positioned.directional(
-                              textDirection: TextDirection.rtl,
+                              textDirection: Directionality.of(context),
                               start: 0,
                               top: 0,
                               bottom: 0,
@@ -500,7 +516,7 @@ class _AstronomyYearScreenState extends State<AstronomyYearScreen> {
                                       icon: const Icon(
                                         Icons.notifications_active_outlined,
                                       ),
-                                      label: const Text('ذكّرني'),
+                                      label: Text(l10n.reminder),
                                       style: FilledButton.styleFrom(
                                         backgroundColor: SkyPalette.tealGlow,
                                         foregroundColor: NoorColors.tealLight,

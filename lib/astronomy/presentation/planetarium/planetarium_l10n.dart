@@ -16,6 +16,9 @@ class PlanetariumL10n {
       : 'Sun, Moon, planets and stars above you — offline';
   String get skyConditionLabel => isAr ? 'حالة السماء' : 'Sky condition';
   String get localTime => isAr ? 'الوقت المحلي' : 'Local time';
+  String get domeSemantics => isAr
+      ? 'قبة سماوية تفاعلية: اسحب للتدوير، قرّب للتكبير، واضغط على جرم لعرض دليل الرؤية.'
+      : 'Interactive sky dome: drag to rotate, pinch to zoom, tap a body for a viewing guide.';
 
   // --- التحكم ---
   String get nowButton => isAr ? 'الآن' : 'Now';
@@ -52,4 +55,24 @@ class PlanetariumL10n {
   String get noLocation => isAr
       ? 'لا يوجد موقع رصد؛ يُستخدم موقع افتراضي.'
       : 'No observing site; default site used.';
+
+  String get bodiesAboveHorizon =>
+      isAr ? 'جرم فوق الأفق' : 'bodies above horizon';
+  String get viewLabel => isAr ? 'عرض' : 'View';
+  String get constellationPrefix => isAr ? 'كوكبة' : 'Constellation';
+  String get compassUnavailable => isAr
+      ? 'البوصلة غير متاحة على هذا الجهاز. استمرّ في التدوير والتكبير يدويًا.'
+      : 'Compass unavailable on this device. Manual pan and zoom remain active.';
+  String get compassPermissionDenied => isAr
+      ? 'تم رفض الوصول إلى المستشعر. فعّل الإذن من إعدادات الجهاز، أو استخدم التدوير اليدوي.'
+      : 'Sensor access denied. Enable permission in device settings, or use manual pan and zoom.';
+  String get skyComputationError => isAr
+      ? 'تعذّر حساب المواضع لهذا الوقت؛ عُرضت اللقطة السابقة.'
+      : 'Could not compute positions for this time; the previous view is shown.';
+  String get skySource => isAr
+      ? 'حسابات فلكية محلية موثقة (خوارزميات Meeus وبيانات NASA) وحدود كوكبات IAU'
+      : 'Verified local astronomy calculations (Meeus algorithms and NASA data) and IAU constellation boundaries';
+  String get skyDisclaimer => isAr
+      ? 'هذه معلومات فلكية تعليمية عامة؛ القدر مرجع بصري تقريبي، والرؤية الفعلية تعتمد على الغيوم والإضاءة المحلية.'
+      : 'General educational astronomy information; magnitude is an approximate visual guide, and actual visibility depends on clouds and local light.';
 }

@@ -8,6 +8,8 @@ import '../../core/constants.dart';
 import '../../core/di.dart';
 import '../../core/failures.dart';
 import '../../core/prefs.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/app_localizations_ar.dart';
 import '../../services/prayer_service.dart';
 import '../../widgets/common.dart';
 
@@ -23,6 +25,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
   PrayerTimes? _tomorrow;
   ({double lat, double lng})? _location;
   AppFailure? _error;
+  bool _errorIsPermission = false;
   bool _loading = true;
   double? _heading;
   StreamSubscription<CompassEvent>? _compassSub;
@@ -64,7 +67,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
     });
     try {
       final loc = await prayerService.cachedOrLocate();
-      if (loc == null) throw const PermissionFailure(what: 'الموقع');
+      if (loc == null) throw const PermissionFailure(what: 'location');
       final now = DateTime.now();
       final times = prayerService.today(loc.lat, loc.lng);
       final tomorrow = prayerService.tomorrow(loc.lat, loc.lng);
@@ -91,9 +94,8 @@ class _PrayerScreenState extends State<PrayerScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e is AppFailure
-            ? e
-            : const MessageFailure('تعذّر تحديد الموقع.');
+        _errorIsPermission = e is PermissionFailure;
+        _error = e is AppFailure ? e : const MessageFailure('locationFailed');
       });
     }
   }
@@ -115,6 +117,12 @@ class _PrayerScreenState extends State<PrayerScreen> {
     _remaining.value = next.time.difference(DateTime.now());
   }
 
+  String _prayerName(BuildContext context, String key) {
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+    final table = isEn ? kPrayerNamesEn : kPrayerNamesAr;
+    return table[key] ?? kPrayerNamesAr[key] ?? key;
+  }
+
   String _format(Duration d) {
     if (d.isNegative) return '00:00:00';
     final h = d.inHours.toString().padLeft(2, '0');
@@ -125,9 +133,17 @@ class _PrayerScreenState extends State<PrayerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const LoadingView('جارٍ جلب المواقيت…');
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
+    if (_loading) return LoadingView(l10n.loadingPrayer);
     if (_error != null) {
-      return ErrorView(failure: _error!, onRetry: _load);
+      return ErrorView(
+        failure: MessageFailure(
+          _errorIsPermission
+              ? l10n.locationPermissionRequired
+              : l10n.locationFailed,
+        ),
+        onRetry: _load,
+      );
     }
     final times = _times!;
     final qibla = PrayerService.qiblaBearing(_location!.lat, _location!.lng);
@@ -144,14 +160,14 @@ class _PrayerScreenState extends State<PrayerScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'الصلاة القادمة',
+                  l10n.nextPrayer,
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 const SizedBox(height: 4),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    kPrayerNamesAr[_nextKey] ?? '',
+                    _prayerName(context, _nextKey),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.primary,
@@ -175,7 +191,9 @@ class _PrayerScreenState extends State<PrayerScreen> {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'موعدها ${_nextAt!.hour.toString().padLeft(2, '0')}:${_nextAt!.minute.toString().padLeft(2, '0')}',
+                        l10n.scheduledAt(
+                          '${_nextAt!.hour.toString().padLeft(2, '0')}:${_nextAt!.minute.toString().padLeft(2, '0')}',
+                        ),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -185,9 +203,9 @@ class _PrayerScreenState extends State<PrayerScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'مواقيت اليوم',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        Text(
+          l10n.todayTimes,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
         ...kPrayerOrder.map((key) {
@@ -200,7 +218,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
               title: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  kPrayerNamesAr[key]!,
+                  _prayerName(context, key),
                   style: const TextStyle(fontSize: 14),
                 ),
               ),
@@ -212,7 +230,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
                 ),
               ),
               subtitle: key == 'sunrise'
-                  ? const Text('ليست صلاة')
+                  ? Text(l10n.notPrayer)
                   : FutureBuilder<bool>(
                       future: AppPrefs.notificationEnabled(key),
                       initialData: true,
@@ -222,9 +240,9 @@ class _PrayerScreenState extends State<PrayerScreen> {
                         contentPadding: EdgeInsets.zero,
                         title: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: const Text(
-                            'تنبيه الأذان',
-                            style: TextStyle(fontSize: 10),
+                          child: Text(
+                            l10n.adhanAlert,
+                            style: const TextStyle(fontSize: 10),
                           ),
                         ),
                         onChanged: (v) async {
@@ -237,9 +255,9 @@ class _PrayerScreenState extends State<PrayerScreen> {
           );
         }),
         const SizedBox(height: 12),
-        const Text(
-          'اتجاه القبلة',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        Text(
+          l10n.qiblaDirection,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
         Card(
@@ -250,10 +268,10 @@ class _PrayerScreenState extends State<PrayerScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (_heading == null)
-                  const Text(
-                    'البوصلة غير متاحة على هذا الجهاز. يمكنك استخدام الزاوية التقريبية أدناه.',
+                  Text(
+                    l10n.compassUnavailable,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: 12),
                   )
                 else
                   Transform.rotate(
@@ -268,7 +286,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    'الزاوية من الشمال: ${qibla.toStringAsFixed(1)}°',
+                    l10n.angleFromNorth(qibla.toStringAsFixed(1)),
                     style: const TextStyle(fontSize: 14),
                   ),
                 ),

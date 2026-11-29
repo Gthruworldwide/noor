@@ -223,4 +223,685 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allSections => 'All';
+
+  @override
+  String get globalIndex => 'Global index';
+
+  @override
+  String get globalIndexSubtitle =>
+      'Search and browse all content and navigation noor://';
+
+  @override
+  String get astronomyAndSky => 'Astronomy and sky secrets';
+
+  @override
+  String get identityCardTitle => 'Noor Identity Card';
+
+  @override
+  String get identityCardSubtitle =>
+      'Paths and learning level you choose — no score or personal inference';
+
+  @override
+  String get dailyDiscoverySubtitle =>
+      'Prayer times, your interests, verified astronomy events, and learning material';
+
+  @override
+  String get sectionedDiscoverySubtitle =>
+      'Religious, astronomy, historical, scientific — navigation, filters, independent notifications';
+
+  @override
+  String get aboutSubtitle => 'Noor logo, identity, and licenses';
+
+  @override
+  String get sourcesSubtitle => 'Fonts and feature attribution';
+
+  @override
+  String get askServiceTitle => 'Ask service (optional)';
+
+  @override
+  String get workerLabel => 'Cloudflare Worker URL';
+
+  @override
+  String get workerHint => 'https://YOUR-WORKER.workers.dev/ask';
+
+  @override
+  String get saveAddress => 'Save address';
+
+  @override
+  String get updateAddress => 'Update address';
+
+  @override
+  String get aiPrivacyNote =>
+      'Do not enter an API key here. The key and model name are stored on the proxy server. You can also set the address at build time with --dart-define=NOOR_AI_ENDPOINT.';
+
+  @override
+  String get prayerSettings => 'Prayer time adjustments';
+
+  @override
+  String get minutesAdjustNote =>
+      'Minutes adjustment (-60 to +60). Leave zero for the default.';
+
+  @override
+  String get arabicDigits => 'Arabic-Indic digits in astronomy';
+
+  @override
+  String get arabicDigitsSubtitle => 'Default ٠١٢٣ — can show 1234 immediately';
+
+  @override
+  String get storageTitle => 'Storage and downloads';
+
+  @override
+  String get storageManagement => 'Recitation storage';
+
+  @override
+  String get storageManagementSubtitle =>
+      'Reader space, unified .mp3 files, delete surahs';
+
+  @override
+  String get downloadNote =>
+      'On iPhone: install from Share → Add to Home Screen, and keep the app open while downloading. On Android downloads run in the background.';
+
+  @override
+  String get backupTitle => 'Local backup';
+
+  @override
+  String get nextPrayer => 'Next prayer';
+
+  @override
+  String scheduledAt(Object time) {
+    return 'at $time';
+  }
+
+  @override
+  String get todayTimes => 'Today\'s times';
+
+  @override
+  String get notPrayer => 'Not a prayer';
+
+  @override
+  String get adhanAlert => 'Adhan alert';
+
+  @override
+  String get qiblaDirection => 'Qibla direction';
+
+  @override
+  String get compassUnavailable =>
+      'Compass is unavailable on this device. You can use the approximate angle below.';
+
+  @override
+  String angleFromNorth(Object angle) {
+    return 'Angle from north: $angle°';
+  }
+
+  @override
+  String get loadingPrayer => 'Loading prayer times…';
+
+  @override
+  String get locationPermission => 'Location';
+
+  @override
+  String get locationFailed => 'Could not determine location.';
+
+  @override
+  String get indexTitle => 'Global index';
+
+  @override
+  String get searchInIndex => 'Search the index';
+
+  @override
+  String get notBuilt => 'The index has not been built yet';
+
+  @override
+  String get building => 'Building…';
+
+  @override
+  String indexFailed(Object message) {
+    return 'Index build failed: $message';
+  }
+
+  @override
+  String get indexedContent => 'Indexed app content';
+
+  @override
+  String get records => 'Records:';
+
+  @override
+  String itemCount(Object count) {
+    return '$count items';
+  }
+
+  @override
+  String get noResults => 'No results';
+
+  @override
+  String get askDescription =>
+      'Write your question in plain language and get a simple general answer.';
+
+  @override
+  String get notActivated =>
+      'The ask feature isn\'t activated yet. Open Settings and set the AI service address (Cloudflare Worker), then try again.';
+
+  @override
+  String get askHint =>
+      'Example: what does the religion say about this situation?';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get sectionedTitle => 'Daily Discovery — independent sections';
+
+  @override
+  String get sectionReligious => 'Religious';
+
+  @override
+  String get sectionAstronomy => 'Astronomy';
+
+  @override
+  String get sectionHistorical => 'Historical';
+
+  @override
+  String get sectionScientific => 'Scientific';
+
+  @override
+  String notifySection(Object name) {
+    return 'Notify $name';
+  }
+
+  @override
+  String get notifySectionSub => 'Independent setting for this section only.';
+
+  @override
+  String get exceptionalNote =>
+      'Exceptional global events remain visible in the general feed regardless of filters.';
+
+  @override
+  String source(Object source) {
+    return 'Source: $source';
+  }
+
+  @override
+  String sourceFetchedAt(Object source, Object time) {
+    return 'Source: $source — fetched at: $time';
+  }
+
+  @override
+  String get confirmTopic => 'Confirm this topic';
+
+  @override
+  String get confirmedTopic => 'User confirmed this topic without any rating';
+
+  @override
+  String get sectionUnavailable => 'Section unavailable.';
+
+  @override
+  String get loadFailed => 'Couldn\'t load discovery on this device.';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get reminder => 'Remind me';
+
+  @override
+  String get endpointCleared => 'Address removed';
+
+  @override
+  String get endpointSaved => 'Service address saved';
+
+  @override
+  String get prayerSettingsSaved => 'Prayer settings saved';
+
+  @override
+  String get aiExternalProviderNotice =>
+      'Questions in the AI feature are sent to an external provider (Google or Cloudflare) for processing';
+
+  @override
+  String get askDisclaimer =>
+      'This is general information, not a fatwa. For personal cases, consult the Egyptian Dar Al-Ifta or a qualified scholar.';
+
+  @override
+  String get indexSearchHint => 'Search the index...';
+
+  @override
+  String get skyLoadFailed => 'Could not calculate today\'s sky.';
+
+  @override
+  String skyDuration(Object hours, Object minutes) {
+    return '$hours hours and $minutes minutes';
+  }
+
+  @override
+  String get skyNoEventToday => 'Does not occur today';
+
+  @override
+  String get skyNoEvent => 'Does not occur';
+
+  @override
+  String get skyNoAltitude => 'Altitude is not calculated for this location';
+
+  @override
+  String get skyNotAboveHorizon => 'Not above the horizon now';
+
+  @override
+  String get skyDarkNow => 'Now — the sky is dark';
+
+  @override
+  String get skyLowMoonlight => 'Above the horizon now — low illumination';
+
+  @override
+  String get skyAboveHorizonNow => 'Now — above the horizon';
+
+  @override
+  String moonDiscSemantics(Object illumination, Object name) {
+    return 'Moon disc: $name, $illumination% illumination';
+  }
+
+  @override
+  String get moonTodayPhase => 'Moon — today\'s phase';
+
+  @override
+  String moonLabel(Object name) {
+    return 'Moon: $name';
+  }
+
+  @override
+  String moonAge(Object age) {
+    return 'Approximate age: $age days';
+  }
+
+  @override
+  String moonIllumination(Object value) {
+    return 'Illumination: $value%';
+  }
+
+  @override
+  String get phaseAngle => 'Phase angle';
+
+  @override
+  String get elongation => 'Elongation';
+
+  @override
+  String get elongationNote =>
+      'Elongation is an astronomical geometry description only, not a prediction.';
+
+  @override
+  String get timesEyebrow => 'Times of the day';
+
+  @override
+  String get sunMoonPath => 'Sun and Moon path';
+
+  @override
+  String get localTimesNote => 'All times are local to the observing site';
+
+  @override
+  String get dayArcSemantics =>
+      'A daily arc showing sunrise, solar noon, and sunset, with moonrise and moonset when present';
+
+  @override
+  String get sunrise => 'Sunrise';
+
+  @override
+  String get solarNoon => 'Solar noon';
+
+  @override
+  String get sunset => 'Sunset';
+
+  @override
+  String get moonrise => 'Moonrise';
+
+  @override
+  String get moonset => 'Moonset';
+
+  @override
+  String dayLength(Object duration) {
+    return 'Day length: $duration';
+  }
+
+  @override
+  String get polarDay => 'Polar day: no sunrise or sunset today.';
+
+  @override
+  String get polarNight => 'Polar night: no sunrise or sunset today.';
+
+  @override
+  String get magnitudeUnavailable =>
+      'Magnitude is not available from local data';
+
+  @override
+  String moonProximity(Object degrees) {
+    return 'Near Moon · $degrees°';
+  }
+
+  @override
+  String bestViewing(Object time) {
+    return 'Best viewing time: $time';
+  }
+
+  @override
+  String altitudeAzimuth(Object altitude, Object azimuth) {
+    return 'Altitude: $altitude° — azimuth: $azimuth°';
+  }
+
+  @override
+  String get magnitudeNote =>
+      'Magnitude: unavailable in local data; the marker is a visual guide only.';
+
+  @override
+  String get loadingSky => 'Calculating today\'s sky…';
+
+  @override
+  String get skyToday => 'Today\'s sky';
+
+  @override
+  String get localObservation => 'Local observation';
+
+  @override
+  String observingSite(Object site) {
+    return 'Observing site: $site';
+  }
+
+  @override
+  String get defaultLocationNote =>
+      'Approximate location; set your location in Prayer Times for more accurate times.';
+
+  @override
+  String timeZoneDate(Object date, Object zone) {
+    return 'Time zone: $zone — date: $date';
+  }
+
+  @override
+  String calculatedLocal(Object time) {
+    return 'Calculated at (local): $time';
+  }
+
+  @override
+  String sunriseLabel(Object time) {
+    return 'Sunrise: $time';
+  }
+
+  @override
+  String sunsetLabel(Object time) {
+    return 'Sunset: $time';
+  }
+
+  @override
+  String get skyNow => 'Sky now';
+
+  @override
+  String get visibleBodiesTitle => 'Visible bodies';
+
+  @override
+  String visibleBodies(Object total, Object visible) {
+    return '$visible of $total above the horizon';
+  }
+
+  @override
+  String get nightObservation => 'Night observation';
+
+  @override
+  String get worthWatching => 'Bodies worth watching';
+
+  @override
+  String get observationGeometry => 'Observation geometry';
+
+  @override
+  String get angularConjunctions => 'Angular conjunctions at observing time';
+
+  @override
+  String get noConjunctions =>
+      'No conjunctions within 5 degrees at this observing time.';
+
+  @override
+  String get apparentConjunctionNote =>
+      'Angular conjunctions are apparent geometry, not predictions.';
+
+  @override
+  String get verifiedSources => 'Verified sources';
+
+  @override
+  String upcomingEvents(Object days) {
+    return 'Upcoming events ($days days)';
+  }
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get noVerifiedEvents =>
+      'No verified events are available in this period in the local data.';
+
+  @override
+  String alertPrefix(Object message) {
+    return 'Note: $message';
+  }
+
+  @override
+  String get astronomyDisclaimerFull =>
+      'This is general educational astronomy information; it must not be used to infer personality, health, luck, or the future.';
+
+  @override
+  String get localCalculationSourceFull =>
+      'Verified local astronomy calculations (Meeus algorithms and NASA data)';
+
+  @override
+  String get monthJanuary => 'January';
+
+  @override
+  String get monthFebruary => 'February';
+
+  @override
+  String get monthMarch => 'March';
+
+  @override
+  String get monthApril => 'April';
+
+  @override
+  String get monthMay => 'May';
+
+  @override
+  String get monthJune => 'June';
+
+  @override
+  String get monthJuly => 'July';
+
+  @override
+  String get monthAugust => 'August';
+
+  @override
+  String get monthSeptember => 'September';
+
+  @override
+  String get monthOctober => 'October';
+
+  @override
+  String get monthNovember => 'November';
+
+  @override
+  String get monthDecember => 'December';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterMoonPhases => 'Moon phases';
+
+  @override
+  String get filterSeasons => 'Seasons';
+
+  @override
+  String get filterPlanetary => 'Planetary phenomena';
+
+  @override
+  String get filterRiseSet => 'Rise and set';
+
+  @override
+  String get filterMeteorsEclipses => 'Meteors and eclipses';
+
+  @override
+  String yearDayHeader(Object day, Object month) {
+    return '$month $day';
+  }
+
+  @override
+  String get noUpcomingThisMonth => 'No upcoming event this month';
+
+  @override
+  String inDays(Object days) {
+    return 'in $days days';
+  }
+
+  @override
+  String inDaysHours(Object days, Object hours) {
+    return 'in $days days and $hours hours';
+  }
+
+  @override
+  String inHours(Object hours) {
+    return 'in $hours hours';
+  }
+
+  @override
+  String get nowShort => 'Now';
+
+  @override
+  String get pastReminder =>
+      'This event has passed; a reminder cannot be scheduled.';
+
+  @override
+  String reminderScheduled(Object title) {
+    return 'Local reminder scheduled: $title';
+  }
+
+  @override
+  String get reminderFailed => 'Could not schedule a reminder on this device.';
+
+  @override
+  String get eventDetails => 'Event details';
+
+  @override
+  String eventIllustration(Object category) {
+    return 'Illustration of $category';
+  }
+
+  @override
+  String get yearEvents => 'Year events';
+
+  @override
+  String get defaultSiteSuffix => ' (declared default)';
+
+  @override
+  String get previousYear => 'Previous year';
+
+  @override
+  String yearLabel(Object year) {
+    return 'Year $year';
+  }
+
+  @override
+  String get nextYear => 'Next year';
+
+  @override
+  String get nextEvent => 'Next event';
+
+  @override
+  String get yearDisclaimer =>
+      'Seasons, planetary phenomena, moon phases, and sun/moon rise and set are calculated locally; eclipses and meteor showers come from the reviewed NASA snapshot. Reminders stay on your device and send no data.';
+
+  @override
+  String get loadingMonthEvents => 'Calculating monthly events…';
+
+  @override
+  String get noMonthEvents =>
+      'No verified events are available in this month in the local data.';
+
+  @override
+  String eventTimeLocal(Object date, Object time) {
+    return '$date — $time (local time)';
+  }
+
+  @override
+  String eventNightSingle(Object date) {
+    return 'Night of $date — no exact time in the source';
+  }
+
+  @override
+  String eventNightRange(Object end, Object start) {
+    return 'Night of $start – $end — no exact time in the source';
+  }
+
+  @override
+  String eventDateOnly(Object date) {
+    return '$date — source gives a date only, no exact time';
+  }
+
+  @override
+  String get categoryMoonPhase => 'Moon phase';
+
+  @override
+  String get categoryMeteorShower => 'Meteor shower';
+
+  @override
+  String get categoryEclipse => 'Eclipse';
+
+  @override
+  String get categoryConjunction => 'Conjunction';
+
+  @override
+  String get categoryObservation => 'Observation opportunity';
+
+  @override
+  String get categorySeason => 'Astronomical season';
+
+  @override
+  String get categoryPlanetPhenomenon => 'Planetary phenomenon';
+
+  @override
+  String get categoryRiseSet => 'Rise and set';
+
+  @override
+  String get sourceNasaCatalog => 'NASA catalog';
+
+  @override
+  String get sourceJplHorizons => 'NASA/JPL Horizons';
+
+  @override
+  String get sourceLocalCalculation => 'Verified local calculation';
+
+  @override
+  String observationConditions(Object value) {
+    return 'Observation conditions: $value';
+  }
+
+  @override
+  String geographicVisibility(Object value) {
+    return 'Geographic visibility: $value';
+  }
+
+  @override
+  String eventSource(Object kind, Object name) {
+    return 'Source ($kind): $name';
+  }
+
+  @override
+  String get locationPermissionRequired =>
+      'Location access must be enabled in device settings.';
+
+  @override
+  String get indexCategoryQuran => 'Quran';
+
+  @override
+  String get indexCategoryHadith => 'Hadith';
+
+  @override
+  String get indexCategoryAdhkar => 'Adhkar';
+
+  @override
+  String get indexCategoryEvent => 'Events';
+
+  @override
+  String get indexCategoryAstronomy => 'Astronomy';
+
+  @override
+  String get indexCategoryScreen => 'Screens';
 }

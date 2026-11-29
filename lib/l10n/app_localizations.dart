@@ -481,6 +481,1158 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الكل'**
   String get allSections;
+
+  /// No description provided for @globalIndex.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفهرس الشامل'**
+  String get globalIndex;
+
+  /// No description provided for @globalIndexSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بحث وتصفح كل المحتوى والتنقل noor://'**
+  String get globalIndexSubtitle;
+
+  /// No description provided for @astronomyAndSky.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفلك وأسرار السماء'**
+  String get astronomyAndSky;
+
+  /// No description provided for @identityCardTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بطاقة هوية نور'**
+  String get identityCardTitle;
+
+  /// No description provided for @identityCardSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسارات ومستوى تعلّم تختارها أنت — بلا درجة أو استنتاج شخصي'**
+  String get identityCardSubtitle;
+
+  /// No description provided for @dailyDiscoverySubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مواقيت، اهتماماتك، أحداث فلكية موثّقة، ومادة تعليمية'**
+  String get dailyDiscoverySubtitle;
+
+  /// No description provided for @sectionedDiscoverySubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ديني، فلكي، تاريخي، علمي — تنقّل وفلاتر وإشعارات مستقلة'**
+  String get sectionedDiscoverySubtitle;
+
+  /// No description provided for @aboutSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'شعار نور، الهوية، والتراخيص'**
+  String get aboutSubtitle;
+
+  /// No description provided for @sourcesSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخطوط وإسناد الميزات'**
+  String get sourcesSubtitle;
+
+  /// No description provided for @askServiceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمة السؤال (اختيارية)'**
+  String get askServiceTitle;
+
+  /// No description provided for @workerLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'رابط Cloudflare Worker'**
+  String get workerLabel;
+
+  /// No description provided for @workerHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'https://YOUR-WORKER.workers.dev/ask'**
+  String get workerHint;
+
+  /// No description provided for @saveAddress.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ العنوان'**
+  String get saveAddress;
+
+  /// No description provided for @updateAddress.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث العنوان'**
+  String get updateAddress;
+
+  /// No description provided for @aiPrivacyNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تكتب مفتاح API هنا. المفتاح واسم الطراز محفوظان على الخادم الوسيط. يمكنك أيضًا ضبط العنوان عند البناء بـ --dart-define=NOOR_AI_ENDPOINT.'**
+  String get aiPrivacyNote;
+
+  /// No description provided for @prayerSettings.
+  ///
+  /// In ar, this message translates to:
+  /// **'ضبط المواقيت'**
+  String get prayerSettings;
+
+  /// No description provided for @minutesAdjustNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل الدقائق (من -60 إلى +60). اتركها صفرًا للقيمة الافتراضية.'**
+  String get minutesAdjustNote;
+
+  /// No description provided for @arabicDigits.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأرقام الهندية العربية في الفلك'**
+  String get arabicDigits;
+
+  /// No description provided for @arabicDigitsSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الافتراض ٠١٢٣ — يمكن عرض 1234 فورًا'**
+  String get arabicDigitsSubtitle;
+
+  /// No description provided for @storageTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التخزين والتحميلات'**
+  String get storageTitle;
+
+  /// No description provided for @storageManagement.
+  ///
+  /// In ar, this message translates to:
+  /// **'إدارة تخزين التلاوات'**
+  String get storageManagement;
+
+  /// No description provided for @storageManagementSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مساحة القارئ، ملفات .mp3 الموحّدة، حذف السور'**
+  String get storageManagementSubtitle;
+
+  /// No description provided for @downloadNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'على iPhone: ثبّت التطبيق من زر المشاركة ← إضافة إلى الشاشة الرئيسية، وأبقِ التطبيق مفتوحًا أثناء التحميل. على Android يعمل التحميل في الخلفية.'**
+  String get downloadNote;
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'النسخة الاحتياطية المحلية'**
+  String get backupTitle;
+
+  /// No description provided for @nextPrayer.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصلاة القادمة'**
+  String get nextPrayer;
+
+  /// No description provided for @scheduledAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'موعدها {time}'**
+  String scheduledAt(Object time);
+
+  /// No description provided for @todayTimes.
+  ///
+  /// In ar, this message translates to:
+  /// **'مواقيت اليوم'**
+  String get todayTimes;
+
+  /// No description provided for @notPrayer.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليست صلاة'**
+  String get notPrayer;
+
+  /// No description provided for @adhanAlert.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيه الأذان'**
+  String get adhanAlert;
+
+  /// No description provided for @qiblaDirection.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتجاه القبلة'**
+  String get qiblaDirection;
+
+  /// No description provided for @compassUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'البوصلة غير متاحة على هذا الجهاز. يمكنك استخدام الزاوية التقريبية أدناه.'**
+  String get compassUnavailable;
+
+  /// No description provided for @angleFromNorth.
+  ///
+  /// In ar, this message translates to:
+  /// **'الزاوية من الشمال: {angle}°'**
+  String angleFromNorth(Object angle);
+
+  /// No description provided for @loadingPrayer.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ جلب المواقيت…'**
+  String get loadingPrayer;
+
+  /// No description provided for @locationPermission.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع'**
+  String get locationPermission;
+
+  /// No description provided for @locationFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحديد الموقع.'**
+  String get locationFailed;
+
+  /// No description provided for @indexTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفهرس الشامل'**
+  String get indexTitle;
+
+  /// No description provided for @searchInIndex.
+  ///
+  /// In ar, this message translates to:
+  /// **'البحث في الفهرس'**
+  String get searchInIndex;
+
+  /// No description provided for @notBuilt.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتم بناء الفهرس بعد'**
+  String get notBuilt;
+
+  /// No description provided for @building.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ البناء…'**
+  String get building;
+
+  /// No description provided for @indexFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'فشل بناء الفهرس: {message}'**
+  String indexFailed(Object message);
+
+  /// No description provided for @indexedContent.
+  ///
+  /// In ar, this message translates to:
+  /// **'محتوى التطبيق المفهرس'**
+  String get indexedContent;
+
+  /// No description provided for @records.
+  ///
+  /// In ar, this message translates to:
+  /// **'السجلات:'**
+  String get records;
+
+  /// No description provided for @itemCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} عنصر'**
+  String itemCount(Object count);
+
+  /// No description provided for @noResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا نتائج'**
+  String get noResults;
+
+  /// No description provided for @askDescription.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب سؤالك أو مشكلتك بالعامية، وستحصل على معلومة عامة مبسّطة.'**
+  String get askDescription;
+
+  /// No description provided for @notActivated.
+  ///
+  /// In ar, this message translates to:
+  /// **'ميزة السؤال غير مفعّلة بعد. افتح الإعدادات وضبط عنوان خدمة الذكاء الاصطناعي (Cloudflare Worker)، ثم جرّب مجددًا.'**
+  String get notActivated;
+
+  /// No description provided for @askHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: عليّ دين وأنا مش قادر أدفع، إيه الحكم؟'**
+  String get askHint;
+
+  /// No description provided for @copied.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم النسخ'**
+  String get copied;
+
+  /// No description provided for @sectionedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتشاف اليوم — أقسام مستقلة'**
+  String get sectionedTitle;
+
+  /// No description provided for @sectionReligious.
+  ///
+  /// In ar, this message translates to:
+  /// **'ديني'**
+  String get sectionReligious;
+
+  /// No description provided for @sectionAstronomy.
+  ///
+  /// In ar, this message translates to:
+  /// **'فلكي'**
+  String get sectionAstronomy;
+
+  /// No description provided for @sectionHistorical.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخي'**
+  String get sectionHistorical;
+
+  /// No description provided for @sectionScientific.
+  ///
+  /// In ar, this message translates to:
+  /// **'علمي'**
+  String get sectionScientific;
+
+  /// No description provided for @notifySection.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيه {name}'**
+  String notifySection(Object name);
+
+  /// No description provided for @notifySectionSub.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعداد مستقل لهذا القسم وحده.'**
+  String get notifySectionSub;
+
+  /// No description provided for @exceptionalNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأحداث الاستثنائية العالمية تظل ظاهرة في التغذية العامة بغض النظر عن الفلاتر.'**
+  String get exceptionalNote;
+
+  /// No description provided for @source.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصدر: {source}'**
+  String source(Object source);
+
+  /// No description provided for @sourceFetchedAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصدر: {source} — وقت الجلب: {time}'**
+  String sourceFetchedAt(Object source, Object time);
+
+  /// No description provided for @confirmTopic.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعتماد هذا الموضوع'**
+  String get confirmTopic;
+
+  /// No description provided for @confirmedTopic.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعتمد المستخدم هذا الموضوع دون أي تقييم'**
+  String get confirmedTopic;
+
+  /// No description provided for @sectionUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'القسم غير متاح.'**
+  String get sectionUnavailable;
+
+  /// No description provided for @loadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل الاكتشاف على الجهاز.'**
+  String get loadFailed;
+
+  /// No description provided for @close.
+  ///
+  /// In ar, this message translates to:
+  /// **'إغلاق'**
+  String get close;
+
+  /// No description provided for @reminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'ذكّرني'**
+  String get reminder;
+
+  /// No description provided for @endpointCleared.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حذف العنوان'**
+  String get endpointCleared;
+
+  /// No description provided for @endpointSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ عنوان الخدمة'**
+  String get endpointSaved;
+
+  /// No description provided for @prayerSettingsSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ إعدادات المواقيت'**
+  String get prayerSettingsSaved;
+
+  /// No description provided for @aiExternalProviderNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلتك في ميزة الذكاء الاصطناعي تُرسل إلى مزوّد خارجي (Google أو Cloudflare) لمعالجتها'**
+  String get aiExternalProviderNotice;
+
+  /// No description provided for @askDisclaimer.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه معلومات عامة وليست فتوى، وللحالات الخاصة راجع دار الإفتاء المصرية أو عالمًا مؤهلًا.'**
+  String get askDisclaimer;
+
+  /// No description provided for @indexSearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'بحث في الفهرس...'**
+  String get indexSearchHint;
+
+  /// No description provided for @skyLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر حساب سماء اليوم.'**
+  String get skyLoadFailed;
+
+  /// No description provided for @skyDuration.
+  ///
+  /// In ar, this message translates to:
+  /// **'{hours} ساعة و{minutes} دقيقة'**
+  String skyDuration(Object hours, Object minutes);
+
+  /// No description provided for @skyNoEventToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يحدث في هذا اليوم'**
+  String get skyNoEventToday;
+
+  /// No description provided for @skyNoEvent.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يحدث'**
+  String get skyNoEvent;
+
+  /// No description provided for @skyNoAltitude.
+  ///
+  /// In ar, this message translates to:
+  /// **'الارتفاع غير محسوب لهذا الموقع'**
+  String get skyNoAltitude;
+
+  /// No description provided for @skyNotAboveHorizon.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليس فوق الأفق الآن'**
+  String get skyNotAboveHorizon;
+
+  /// No description provided for @skyDarkNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآن — السماء مظلمة'**
+  String get skyDarkNow;
+
+  /// No description provided for @skyLowMoonlight.
+  ///
+  /// In ar, this message translates to:
+  /// **'فوق الأفق الآن — الإضاءة قليلة'**
+  String get skyLowMoonlight;
+
+  /// No description provided for @skyAboveHorizonNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآن — فوق الأفق'**
+  String get skyAboveHorizonNow;
+
+  /// No description provided for @moonDiscSemantics.
+  ///
+  /// In ar, this message translates to:
+  /// **'قرص القمر: {name}، إضاءة {illumination} بالمئة'**
+  String moonDiscSemantics(Object illumination, Object name);
+
+  /// No description provided for @moonTodayPhase.
+  ///
+  /// In ar, this message translates to:
+  /// **'القمر — طور اليوم'**
+  String get moonTodayPhase;
+
+  /// No description provided for @moonLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'القمر: {name}'**
+  String moonLabel(Object name);
+
+  /// No description provided for @moonAge.
+  ///
+  /// In ar, this message translates to:
+  /// **'العمر التقريبي: {age} يوم'**
+  String moonAge(Object age);
+
+  /// No description provided for @moonIllumination.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإضاءة: {value}٪'**
+  String moonIllumination(Object value);
+
+  /// No description provided for @phaseAngle.
+  ///
+  /// In ar, this message translates to:
+  /// **'زاوية الطور'**
+  String get phaseAngle;
+
+  /// No description provided for @elongation.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاستطالة'**
+  String get elongation;
+
+  /// No description provided for @elongationNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاستطالة وصف هندسي فلكي فقط، وليس تنبؤًا.'**
+  String get elongationNote;
+
+  /// No description provided for @timesEyebrow.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوقات اليوم'**
+  String get timesEyebrow;
+
+  /// No description provided for @sunMoonPath.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسار الشمس والقمر'**
+  String get sunMoonPath;
+
+  /// No description provided for @localTimesNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل الأوقات بالتوقيت المحلي لموقع الرصد'**
+  String get localTimesNote;
+
+  /// No description provided for @dayArcSemantics.
+  ///
+  /// In ar, this message translates to:
+  /// **'قوس يومي يوضّح شروق الشمس وظهرها وغروبها، مع طلوع القمر وغروبه إن وُجدا'**
+  String get dayArcSemantics;
+
+  /// No description provided for @sunrise.
+  ///
+  /// In ar, this message translates to:
+  /// **'شروق الشمس'**
+  String get sunrise;
+
+  /// No description provided for @solarNoon.
+  ///
+  /// In ar, this message translates to:
+  /// **'الظهر الفلكي'**
+  String get solarNoon;
+
+  /// No description provided for @sunset.
+  ///
+  /// In ar, this message translates to:
+  /// **'غروب الشمس'**
+  String get sunset;
+
+  /// No description provided for @moonrise.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلوع القمر'**
+  String get moonrise;
+
+  /// No description provided for @moonset.
+  ///
+  /// In ar, this message translates to:
+  /// **'غروب القمر'**
+  String get moonset;
+
+  /// No description provided for @dayLength.
+  ///
+  /// In ar, this message translates to:
+  /// **'طول النهار: {duration}'**
+  String dayLength(Object duration);
+
+  /// No description provided for @polarDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'نهار قطبي: لا شروق ولا غروب اليوم.'**
+  String get polarDay;
+
+  /// No description provided for @polarNight.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليل قطبي: لا شروق ولا غروب اليوم.'**
+  String get polarNight;
+
+  /// No description provided for @magnitudeUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'القدر غير متاح من البيانات المحلية'**
+  String get magnitudeUnavailable;
+
+  /// No description provided for @moonProximity.
+  ///
+  /// In ar, this message translates to:
+  /// **'قرب القمر · {degrees}°'**
+  String moonProximity(Object degrees);
+
+  /// No description provided for @bestViewing.
+  ///
+  /// In ar, this message translates to:
+  /// **'أفضل وقت للرصد: {time}'**
+  String bestViewing(Object time);
+
+  /// No description provided for @altitudeAzimuth.
+  ///
+  /// In ar, this message translates to:
+  /// **'الارتفاع: {altitude}° — السمت: {azimuth}°'**
+  String altitudeAzimuth(Object altitude, Object azimuth);
+
+  /// No description provided for @magnitudeNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'القدر: غير متاح في البيانات المحلية؛ النقطة تمييز بصري فقط.'**
+  String get magnitudeNote;
+
+  /// No description provided for @loadingSky.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ حساب سماء اليوم…'**
+  String get loadingSky;
+
+  /// No description provided for @skyToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'سماء اليوم'**
+  String get skyToday;
+
+  /// No description provided for @localObservation.
+  ///
+  /// In ar, this message translates to:
+  /// **'رصد محلي'**
+  String get localObservation;
+
+  /// No description provided for @observingSite.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقع الرصد: {site}'**
+  String observingSite(Object site);
+
+  /// No description provided for @defaultLocationNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقع تقريبي؛ اضبط موقعك من شاشة المواقيت للحصول على أوقات أدق.'**
+  String get defaultLocationNote;
+
+  /// No description provided for @timeZoneDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنطقة الزمنية: {zone} — التاريخ: {date}'**
+  String timeZoneDate(Object date, Object zone);
+
+  /// No description provided for @calculatedLocal.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت الحساب (المحلي): {time}'**
+  String calculatedLocal(Object time);
+
+  /// No description provided for @sunriseLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'شروق الشمس: {time}'**
+  String sunriseLabel(Object time);
+
+  /// No description provided for @sunsetLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'غروب الشمس: {time}'**
+  String sunsetLabel(Object time);
+
+  /// No description provided for @skyNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'السماء الآن'**
+  String get skyNow;
+
+  /// No description provided for @visibleBodiesTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأجرام الظاهرة'**
+  String get visibleBodiesTitle;
+
+  /// No description provided for @visibleBodies.
+  ///
+  /// In ar, this message translates to:
+  /// **'{visible} من {total} فوق الأفق'**
+  String visibleBodies(Object total, Object visible);
+
+  /// No description provided for @nightObservation.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرصد الليلي'**
+  String get nightObservation;
+
+  /// No description provided for @worthWatching.
+  ///
+  /// In ar, this message translates to:
+  /// **'أجرام تستحق النظر'**
+  String get worthWatching;
+
+  /// No description provided for @observationGeometry.
+  ///
+  /// In ar, this message translates to:
+  /// **'هندسة لحظة الرصد'**
+  String get observationGeometry;
+
+  /// No description provided for @angularConjunctions.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقاربات زاوية وقت الرصد'**
+  String get angularConjunctions;
+
+  /// No description provided for @noConjunctions.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تقاربات ضمن ٥ درجات في لحظة الرصد هذه.'**
+  String get noConjunctions;
+
+  /// No description provided for @apparentConjunctionNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'التقارب الزاوي حساب ظاهري، وليس تنبؤًا.'**
+  String get apparentConjunctionNote;
+
+  /// No description provided for @verifiedSources.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصادر موثّقة'**
+  String get verifiedSources;
+
+  /// No description provided for @upcomingEvents.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأحداث القادمة ({days} يومًا)'**
+  String upcomingEvents(Object days);
+
+  /// No description provided for @refresh.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث'**
+  String get refresh;
+
+  /// No description provided for @noVerifiedEvents.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد أحداث موثّقة في هذه الفترة ضمن البيانات المتاحة.'**
+  String get noVerifiedEvents;
+
+  /// No description provided for @alertPrefix.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيه: {message}'**
+  String alertPrefix(Object message);
+
+  /// No description provided for @astronomyDisclaimerFull.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه معلومات فلكية تعليمية عامة، ولا تُستخدم للاستدلال على الشخصية أو الصحة أو الحظ أو المستقبل.'**
+  String get astronomyDisclaimerFull;
+
+  /// No description provided for @localCalculationSourceFull.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابات فلكية محلية موثقة (خوارزميات Meeus وبيانات NASA)'**
+  String get localCalculationSourceFull;
+
+  /// No description provided for @monthJanuary.
+  ///
+  /// In ar, this message translates to:
+  /// **'يناير'**
+  String get monthJanuary;
+
+  /// No description provided for @monthFebruary.
+  ///
+  /// In ar, this message translates to:
+  /// **'فبراير'**
+  String get monthFebruary;
+
+  /// No description provided for @monthMarch.
+  ///
+  /// In ar, this message translates to:
+  /// **'مارس'**
+  String get monthMarch;
+
+  /// No description provided for @monthApril.
+  ///
+  /// In ar, this message translates to:
+  /// **'أبريل'**
+  String get monthApril;
+
+  /// No description provided for @monthMay.
+  ///
+  /// In ar, this message translates to:
+  /// **'مايو'**
+  String get monthMay;
+
+  /// No description provided for @monthJune.
+  ///
+  /// In ar, this message translates to:
+  /// **'يونيو'**
+  String get monthJune;
+
+  /// No description provided for @monthJuly.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوليو'**
+  String get monthJuly;
+
+  /// No description provided for @monthAugust.
+  ///
+  /// In ar, this message translates to:
+  /// **'أغسطس'**
+  String get monthAugust;
+
+  /// No description provided for @monthSeptember.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبتمبر'**
+  String get monthSeptember;
+
+  /// No description provided for @monthOctober.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكتوبر'**
+  String get monthOctober;
+
+  /// No description provided for @monthNovember.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوفمبر'**
+  String get monthNovember;
+
+  /// No description provided for @monthDecember.
+  ///
+  /// In ar, this message translates to:
+  /// **'ديسمبر'**
+  String get monthDecember;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكل'**
+  String get filterAll;
+
+  /// No description provided for @filterMoonPhases.
+  ///
+  /// In ar, this message translates to:
+  /// **'أطوار القمر'**
+  String get filterMoonPhases;
+
+  /// No description provided for @filterSeasons.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفصول'**
+  String get filterSeasons;
+
+  /// No description provided for @filterPlanetary.
+  ///
+  /// In ar, this message translates to:
+  /// **'الظواهر الكوكبية'**
+  String get filterPlanetary;
+
+  /// No description provided for @filterRiseSet.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشروق والغروب'**
+  String get filterRiseSet;
+
+  /// No description provided for @filterMeteorsEclipses.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشهب والكسوف'**
+  String get filterMeteorsEclipses;
+
+  /// No description provided for @yearDayHeader.
+  ///
+  /// In ar, this message translates to:
+  /// **'{month} {day}'**
+  String yearDayHeader(Object day, Object month);
+
+  /// No description provided for @noUpcomingThisMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا حدث قادم في هذا الشهر'**
+  String get noUpcomingThisMonth;
+
+  /// No description provided for @inDays.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعد {days} يوم'**
+  String inDays(Object days);
+
+  /// No description provided for @inDaysHours.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعد {days} يوم و{hours} ساعة'**
+  String inDaysHours(Object days, Object hours);
+
+  /// No description provided for @inHours.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعد {hours} ساعة'**
+  String inHours(Object hours);
+
+  /// No description provided for @nowShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآن'**
+  String get nowShort;
+
+  /// No description provided for @pastReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الحدث ماضٍ؛ لا يمكن جدولة تذكير له.'**
+  String get pastReminder;
+
+  /// No description provided for @reminderScheduled.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم جدولة تذكير محلي: {title}'**
+  String reminderScheduled(Object title);
+
+  /// No description provided for @reminderFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّرت جدولة التذكير على هذا الجهاز.'**
+  String get reminderFailed;
+
+  /// No description provided for @eventDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل الحدث'**
+  String get eventDetails;
+
+  /// No description provided for @eventIllustration.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسم توضيحي لنوع {category}'**
+  String eventIllustration(Object category);
+
+  /// No description provided for @yearEvents.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحداث السنة'**
+  String get yearEvents;
+
+  /// No description provided for @defaultSiteSuffix.
+  ///
+  /// In ar, this message translates to:
+  /// **' (افتراضي مُعلَن)'**
+  String get defaultSiteSuffix;
+
+  /// No description provided for @previousYear.
+  ///
+  /// In ar, this message translates to:
+  /// **'السنة السابقة'**
+  String get previousYear;
+
+  /// No description provided for @yearLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'سنة {year}'**
+  String yearLabel(Object year);
+
+  /// No description provided for @nextYear.
+  ///
+  /// In ar, this message translates to:
+  /// **'السنة التالية'**
+  String get nextYear;
+
+  /// No description provided for @nextEvent.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحدث القادم'**
+  String get nextEvent;
+
+  /// No description provided for @yearDisclaimer.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفصول والظواهر وأطوار القمر وشروق/غروب الشمس والقمر محسوبة محليًا؛ الكسوف والشهب من لقطة ناسا المراجعة. التذكيرات محلية ولا تُرسل بياناتك.'**
+  String get yearDisclaimer;
+
+  /// No description provided for @loadingMonthEvents.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ حساب أحداث الشهر…'**
+  String get loadingMonthEvents;
+
+  /// No description provided for @noMonthEvents.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد أحداث موثّقة في هذا الشهر ضمن البيانات المتاحة.'**
+  String get noMonthEvents;
+
+  /// No description provided for @eventTimeLocal.
+  ///
+  /// In ar, this message translates to:
+  /// **'{date} — {time} (توقيت محلي)'**
+  String eventTimeLocal(Object date, Object time);
+
+  /// No description provided for @eventNightSingle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليلة {date} — لا يوجد وقت محدد في المصدر'**
+  String eventNightSingle(Object date);
+
+  /// No description provided for @eventNightRange.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليلة {start} – {end} — لا يوجد وقت محدد في المصدر'**
+  String eventNightRange(Object end, Object start);
+
+  /// No description provided for @eventDateOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'{date} — التاريخ في المصدر، بدون وقت محدد'**
+  String eventDateOnly(Object date);
+
+  /// No description provided for @categoryMoonPhase.
+  ///
+  /// In ar, this message translates to:
+  /// **'طور القمر'**
+  String get categoryMoonPhase;
+
+  /// No description provided for @categoryMeteorShower.
+  ///
+  /// In ar, this message translates to:
+  /// **'زخة شهب'**
+  String get categoryMeteorShower;
+
+  /// No description provided for @categoryEclipse.
+  ///
+  /// In ar, this message translates to:
+  /// **'كسوف'**
+  String get categoryEclipse;
+
+  /// No description provided for @categoryConjunction.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقارب'**
+  String get categoryConjunction;
+
+  /// No description provided for @categoryObservation.
+  ///
+  /// In ar, this message translates to:
+  /// **'فرصة رصد'**
+  String get categoryObservation;
+
+  /// No description provided for @categorySeason.
+  ///
+  /// In ar, this message translates to:
+  /// **'فصل فلكي'**
+  String get categorySeason;
+
+  /// No description provided for @categoryPlanetPhenomenon.
+  ///
+  /// In ar, this message translates to:
+  /// **'ظاهرة كوكبية'**
+  String get categoryPlanetPhenomenon;
+
+  /// No description provided for @categoryRiseSet.
+  ///
+  /// In ar, this message translates to:
+  /// **'شروق وغروب'**
+  String get categoryRiseSet;
+
+  /// No description provided for @sourceNasaCatalog.
+  ///
+  /// In ar, this message translates to:
+  /// **'كتالوج NASA'**
+  String get sourceNasaCatalog;
+
+  /// No description provided for @sourceJplHorizons.
+  ///
+  /// In ar, this message translates to:
+  /// **'NASA/JPL Horizons'**
+  String get sourceJplHorizons;
+
+  /// No description provided for @sourceLocalCalculation.
+  ///
+  /// In ar, this message translates to:
+  /// **'حساب محلي موثّق'**
+  String get sourceLocalCalculation;
+
+  /// No description provided for @observationConditions.
+  ///
+  /// In ar, this message translates to:
+  /// **'شروط الرصد: {value}'**
+  String observationConditions(Object value);
+
+  /// No description provided for @geographicVisibility.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرؤية الجغرافية: {value}'**
+  String geographicVisibility(Object value);
+
+  /// No description provided for @eventSource.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصدر ({kind}): {name}'**
+  String eventSource(Object kind, Object name);
+
+  /// No description provided for @locationPermissionRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'يلزم السماح بالوصول إلى الموقع من إعدادات الجهاز.'**
+  String get locationPermissionRequired;
+
+  /// No description provided for @indexCategoryQuran.
+  ///
+  /// In ar, this message translates to:
+  /// **'القرآن'**
+  String get indexCategoryQuran;
+
+  /// No description provided for @indexCategoryHadith.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحديث'**
+  String get indexCategoryHadith;
+
+  /// No description provided for @indexCategoryAdhkar.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأذكار'**
+  String get indexCategoryAdhkar;
+
+  /// No description provided for @indexCategoryEvent.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأحداث'**
+  String get indexCategoryEvent;
+
+  /// No description provided for @indexCategoryAstronomy.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفلك'**
+  String get indexCategoryAstronomy;
+
+  /// No description provided for @indexCategoryScreen.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشاشات'**
+  String get indexCategoryScreen;
 }
 
 class _AppLocalizationsDelegate

@@ -9,11 +9,21 @@ import 'package:flutter_compass/flutter_compass.dart';
 /// حالة مستشعر التوجيه.
 enum CompassState { unavailable, denied, active }
 
-/// يدير استقبال اتجاه الهاتف (Heading) ويupplyه للرسام.
+/// أصغر تغيير في الاتجاه يُمرَّر إلى الرسام (بالدرجات).
+/// القيم الأصغر ضجيج مستشعر ولا تغيّر المشهد بصريًا.
+const double kMinHeadingDeltaDeg = 0.5;
+
+double _angularDelta(double a, double b) {
+  final diff = (a - b).abs() % 360.0;
+  return diff > 180.0 ? 360.0 - diff : diff;
+}
+
+/// يدير استقبال اتجاه الهاتف (Heading) ويُمرّره للرسام.
 /// إذا تعطل المستشعر، تُبلغ الحالة ويُترك التحكم اليدوي سائدًا.
 class OrientationManager {
   OrientationManager();
   StreamSubscription<CompassEvent>? _subscription;
+  double? _lastHeading;
   final ValueNotifier<double?> heading = ValueNotifier<double?>(null);
   final ValueNotifier<CompassState> state = ValueNotifier<CompassState>(
     CompassState.unavailable,
@@ -29,13 +39,29 @@ class OrientationManager {
     }
     _subscription = events.listen(
       (event) {
-        if (event.heading == null) return;
-        heading.value = event.heading!;
+        final next = event.heading;
+        if (next == null) {
+          _lastHeading = null;
+          heading.value = null;
+          if (state.value != CompassState.unavailable) {
+            state.value = CompassState.unavailable;
+          }
+          return;
+        }
+        // تجاهل ضجيج الحسّاس: لا نُعيد رسم القبة من أجل أجزاء الدرجة.
+        if (_lastHeading != null &&
+            _angularDelta(next, _lastHeading!) < kMinHeadingDeltaDeg) {
+          return;
+        }
+        _lastHeading = next;
+        heading.value = next;
         if (state.value != CompassState.active) {
           state.value = CompassState.active;
         }
       },
       onError: (_) {
+        _lastHeading = null;
+        heading.value = null;
         state.value = CompassState.denied;
       },
       cancelOnError: false,
@@ -46,6 +72,7 @@ class OrientationManager {
   void stop() {
     _subscription?.cancel();
     _subscription = null;
+    _lastHeading = null;
     heading.value = null;
     state.value = CompassState.unavailable;
   }
