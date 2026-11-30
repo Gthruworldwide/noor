@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
 import 'core/locale/locale_controller.dart';
+import 'core/navigation.dart';
 import 'core/prefs.dart';
 import 'core/theme/noor_theme.dart';
 import 'features/shell.dart';
@@ -47,6 +48,7 @@ class _NoorAppState extends State<NoorApp> {
     final textDirection = LocaleController.directionOf(_locale);
     return MaterialApp(
       title: AppLocalizations.of(context)?.appName ?? 'نور',
+      navigatorKey: rootNavigatorKey,
       debugShowCheckedModeBanner: false,
       locale: _locale,
       supportedLocales: AppLocalizations.supportedLocales,

@@ -18,11 +18,12 @@ dependencies:
   audio_service: 0.18.19
   # جلسة الصوت/Focus والمقاطعات؛ just_audio يستخدم نفس المثيل عند التشغيل.
   audio_session: 0.2.4
-  background_downloader: 9.6.6
   # 7.3.2 يطلب nm ^0.6 (dbus ^0.8) ويتعارض مع wakelock_plus 1.8.0.
   connectivity_plus: 7.3.1
   flutter_compass: 0.8.1
   flutter_local_notifications: 23.0.4
+  # يقرأ المنطقة الزمنية الحقيقية للجهاز (IANA) لجدولة الإشعارات المحلية.
+  flutter_timezone: 5.1.1
   # يُستخدم في main.dart لإبقاء شاشة البدء حتى جاهزية الخدمات، لذلك تبعية تشغيلية.
   flutter_native_splash: 2.4.8
   geolocator: 14.1.2
@@ -35,8 +36,8 @@ dependencies:
   material_ui: ^1.11.1
   # رياضيات المصفوفات/المتجهات لإسقاط القبة (مترابطة أصلًا عبر Flutter؛ مباشرة للاختبارات).
   vector_math: ^2.4.3
-  # فهرس SQLite FTS5 يُبنى داخل Isolate.run بلا منصة أصلية؛ sqlite3 3.x
-  # يوفّر المكتبة عبر build hooks لنفس VM المستخدم في الاختبارات.
+  # يوفّر SQLite للاختبارات على سطح المكتب؛ البحث الفعلي مطبَّع في الذاكرة
+  # مع استعلامات LIKE محلية، ولا يُستخدم FTS5 ولا Isolate.run.
   sqflite_common_ffi: 2.4.7
   # Platform interface used by tests to mock the app documents directory.
   path_provider_platform_interface: ^2.1.3

@@ -3,7 +3,8 @@
 /// روابط مستقرة: `noor://quran:<surah>`, `noor://quran:<surah>:<ayah>`,
 /// `noor://hadith`, `noor://hadith:<collection>`, `noor://astronomy`,
 /// `noor://event:<id>`, `noor://settings`, `noor://index`, `noor://prayer`,
-/// `noor://audio`, `noor://ask`. لا `debugPrint`. يفتح الشاشة/السورة/القسم.
+/// `noor://audio`, `noor://ask`, `noor://about`, `noor://sources`.
+/// لا `debugPrint`. يفتح الشاشة/السورة/القسم.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +16,9 @@ import '../../../features/audio/audio_screen.dart';
 import '../../../features/hadith/hadith_screen.dart';
 import '../../../features/prayer/prayer_screen.dart';
 import '../../../features/quran/quran_screen.dart';
+import '../../../features/settings/about_screen.dart';
 import '../../../features/settings/settings_screen.dart';
+import '../../../features/settings/sources_screen.dart';
 import '../presentation/global_index_screen.dart';
 
 /// يحلّ رابط `noor://` إلى Widget ويفتحه.
@@ -69,6 +72,10 @@ class NoorRouteHandler {
         return const AudioScreen();
       case 'ask':
         return const AskScreen();
+      case 'about':
+        return const AboutScreen();
+      case 'sources':
+        return const AppSourcesScreen();
       case 'screen':
         // noor://screen:<name> → إعادة توجيه لنفس المعالج بالاسم.
         if (parts.length >= 2) return resolve(parts[1]);

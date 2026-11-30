@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/db.dart';
 import '../services/recitation_storage_manager.dart';
 
 /// Screen for managing recitation storage (المرحلة الأولى — تخزين موحّد).
@@ -89,8 +91,7 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
           TextButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              widget.onDeleteConfirmed(action);
-              _deleteAllAndRefresh();
+              unawaited(_deleteAllAndRefresh(action));
             },
             child: const Text('Yes', style: TextStyle(color: Colors.red)),
           ),
@@ -99,11 +100,18 @@ class _StorageManagementScreenState extends State<StorageManagementScreen> {
     );
   }
 
-  Future<void> _deleteAllAndRefresh() async {
+  Future<void> _deleteAllAndRefresh(String action) async {
     final root = _root;
     if (root != null) {
       await RecitationStorageManager.deleteAll(root);
+      await RecitationStorageManager.syncDatabaseAfterDeletion(
+        AppDatabase.instance,
+        root: root,
+      );
     }
+    // يُبلَّغ المالك بعد اكتمال الحذف ومزامنة قاعدة البيانات فعليًا.
+    widget.onDeleteConfirmed(action);
+    if (!mounted) return;
     await _loadStorageInfo();
   }
 

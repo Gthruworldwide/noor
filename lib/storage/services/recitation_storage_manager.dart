@@ -2,6 +2,8 @@ import 'dart:io' show Directory, File, Platform;
 
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/db.dart';
+
 /// طبقة تخزين واحدة موحّدة لملفات التلاوة MP3 (المرحلة الأولى).
 ///
 /// `DownloadService` يحفظ الملفات في مجلد التطبيق الخاص:
@@ -250,6 +252,32 @@ class RecitationStorageManager {
       } catch (_) {}
     }
     return deleted;
+  }
+
+  /// بعد أي حذف فعلي: تُزال من `AppDatabase` كل سجلات التنزيل التي لم يعد
+  /// ملفها القياسي ولا مسارها المحفوظ موجودًا على القرص. بهذا لا تبقى حالة
+  /// «مكتمل» في الواجهة بعد حذف الملف، ولا تُعرض تنزيلات وهمية.
+  static Future<int> syncDatabaseAfterDeletion(
+    AppDatabase db, {
+    Directory? root,
+  }) async {
+    final base = root ?? await recitationsRoot();
+    final items = await db.downloads();
+    var removed = 0;
+    for (final item in items) {
+      final reader = await reciterDirectory(item.reciterKey, root: base);
+      final canonical = File(
+        '${reader.path}${Platform.pathSeparator}${surahFileName(item.surahNumber)}',
+      );
+      final saved = item.localPath.isNotEmpty ? File(item.localPath) : null;
+      final canonicalExists = await canonical.exists();
+      final savedExists = saved != null && await saved.exists();
+      if (!canonicalExists && !savedExists) {
+        await db.deleteDownload(item.id);
+        removed++;
+      }
+    }
+    return removed;
   }
 
   /// Delete all recitations (all files in directory)

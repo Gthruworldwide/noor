@@ -45,10 +45,10 @@ class NoorL10n {
       ? 'أبقِ التطبيق مفتوحًا وثبّته على الشاشة الرئيسية'
       : 'Keep the app open and pin it to the Home Screen';
 
-  /// رسالة Android عن الخلفية وتحسين البطارية، مع زر فتح الإعدادات.
+  /// رسالة Android توضّح أن التنزيل يعمل أثناء فتح التطبيق فقط.
   String get downloadAndroidBackground => isArabic
-      ? 'قد يوقف النظام التحميل في الخلفية لتوفير البطارية. اسمح للتطبيق بالعمل في الخلفية من الإعدادات.'
-      : 'Android may pause background downloads to save battery. Allow background activity in settings.';
+      ? 'التنزيل يعمل أثناء فتح التطبيق فقط؛ قد يوقفه تعليق التطبيق أو إغلاقه قسريًا.'
+      : 'Downloading only runs while the app is open; suspending or force-closing the app may stop it.';
 
   /// الرسائل الخاصة بالمنصة؛ تُختبر مباشرة دون الاعتماد على `Platform`.
   List<String> platformDownloadHints({

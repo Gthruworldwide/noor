@@ -22,14 +22,17 @@ import '../identity/services/birth_sky_service.dart';
 import '../identity/services/discovery_notification_scheduler.dart';
 import '../services/ai_service.dart';
 import '../services/audio_handler.dart';
+import '../services/device_timezone.dart';
 import '../services/download_service.dart';
 import '../services/hadith_service.dart';
 import '../services/notification_service.dart';
+import '../services/prayer_notification_coordinator.dart';
 import '../services/prayer_service.dart';
 import '../services/quran_service.dart';
 import '../services/search_service.dart';
 import 'api.dart';
 import 'db.dart';
+import 'navigation.dart';
 
 final ApiClient api = ApiClient();
 final AppDatabase database = AppDatabase.instance;
@@ -43,7 +46,15 @@ final SearchService searchService = SearchService(
   api: api,
 );
 final PrayerService prayerService = PrayerService();
-final NotificationService notificationService = NotificationService();
+final NotificationService notificationService = NotificationService(
+  timezoneReader: defaultDeviceTimezoneReader,
+);
+final PrayerNotificationCoordinator prayerNotificationCoordinator =
+    PrayerNotificationCoordinator(
+      notifications: notificationService,
+      prayerService: prayerService,
+      timezoneReader: defaultDeviceTimezoneReader,
+    );
 
 /// ميزة الفلك مستقلة عن التبويبات الخمسة؛ تُفتح من الإعدادات.
 final AstronomyRepository astronomyRepository = AstronomyRepository(
@@ -67,7 +78,7 @@ final DailyDiscoveryService dailyDiscoveryService = DailyDiscoveryService(
   prayerProvider: prayerSummaryProvider,
 );
 final DiscoveryNotificationScheduler identityNotificationScheduler =
-    DiscoveryNotificationScheduler();
+    DiscoveryNotificationScheduler(timezoneReader: defaultDeviceTimezoneReader);
 
 /// إعادة جدولة الإشعار اليومي المجمع (مكشوف للتشغيل/الاختبار).
 Future<void> rescheduleDiscoveryNotifications() =>
@@ -82,13 +93,30 @@ final DiscoverySectionService discoverySectionService = DiscoverySectionService(
 
 /// يُزاد عند تغيير إعدادات المواقيت كي تعيد شاشة الصلاة التحميل فورًا.
 final ValueNotifier<int> prayerSettingsRevision = ValueNotifier<int>(0);
+bool _prayerScheduleListenerAttached = false;
+
 final DownloadService downloadService = DownloadService(api: api, db: database);
 
 NoorAudioHandler audioHandler = SilentAudioHandler();
 
 /// يُستدعى بعد رسم الإطار الأول، في الخلفية. كل خطوة اختيارية ومحمية
 /// حتى لا يؤخر أو يوقف عرض الواجهة.
+Future<void> _reschedulePrayerAndDigest() async {
+  await prayerNotificationCoordinator.sync();
+  await rescheduleDiscoveryNotifications();
+}
+
 Future<void> initServices() async {
+  // توجيه ضغطة الإشعار اليومي إلى شاشة الاكتشاف اليومي.
+  NotificationService.onPayload = (payload) => unawaited(
+    handleNotificationPayload(
+      payload,
+      discoveryService: dailyDiscoveryService,
+      identityRepository: identityRepository,
+      scheduler: identityNotificationScheduler,
+    ),
+  );
+
   // audio_service يعتمد على Activity/خدمة أصلية؛ أي فشل هنا لا يجب أن يوقف
   // بقية الإقلاع. البديل الصامت جاهز بالفعل قبل محاولة التهيئة.
   try {
@@ -104,6 +132,19 @@ Future<void> initServices() async {
     audioHandler = SilentAudioHandler();
   }
   await _safeInit('prayer', prayerService.loadSettings);
+  if (!_prayerScheduleListenerAttached) {
+    prayerSettingsRevision.addListener(() {
+      unawaited(
+        _safeInit(
+          'prayer notifications after settings',
+          _reschedulePrayerAndDigest,
+        ),
+      );
+    });
+    _prayerScheduleListenerAttached = true;
+  }
+  await _safeInit('prayer notifications', _reschedulePrayerAndDigest);
+  prayerNotificationCoordinator.startMonitoring();
   await _safeInit('astronomy numerals', SkyNumerals.load);
   // لا تُطبَّق إعدادات الهوية عند التشغيل: شاشا الصلاة والفلك هما مصدر
   // إعدادات الإشعارات القائمة، ولا يجوز إعادة كتابتها بصمت.

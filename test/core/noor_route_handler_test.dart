@@ -6,7 +6,9 @@ import 'package:noor/core/index/presentation/global_index_screen.dart';
 import 'package:noor/core/index/domain/noor_route_handler.dart';
 import 'package:noor/features/hadith/hadith_screen.dart';
 import 'package:noor/features/quran/quran_screen.dart';
+import 'package:noor/features/settings/about_screen.dart';
 import 'package:noor/features/settings/settings_screen.dart';
+import 'package:noor/features/settings/sources_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -49,6 +51,17 @@ void main() {
       expect(
         NoorRouteHandler.resolve('noor://index'),
         isA<GlobalIndexScreen>(),
+      );
+    });
+
+    test('noor://about opens AboutScreen', () {
+      expect(NoorRouteHandler.resolve('noor://about'), isA<AboutScreen>());
+    });
+
+    test('noor://sources opens AppSourcesScreen', () {
+      expect(
+        NoorRouteHandler.resolve('noor://sources'),
+        isA<AppSourcesScreen>(),
       );
     });
 

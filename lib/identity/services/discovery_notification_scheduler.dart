@@ -12,6 +12,8 @@ import '../../discovery/models/daily_digest_settings.dart';
 import '../../discovery/services/daily_discovery_engine.dart';
 import '../../discovery/services/daily_discovery_service.dart';
 import '../../discovery/services/discovery_notification_planner.dart';
+import '../../services/device_timezone.dart';
+import '../../services/notification_service.dart';
 import '../repositories/identity_repository.dart';
 
 class DiscoveryNotificationScheduler {
@@ -20,9 +22,11 @@ class DiscoveryNotificationScheduler {
     this.planner = const DiscoveryNotificationPlanner(),
     this.firstId = 3000,
     this.lastId = 3099,
+    this.timezoneReader,
   }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
+  final DeviceTimezoneReader? timezoneReader;
   final DiscoveryNotificationPlanner planner;
   final int firstId;
   final int lastId;
@@ -31,7 +35,7 @@ class DiscoveryNotificationScheduler {
   Future<void> init() async {
     if (_ready) return;
     tzdata.initializeTimeZones();
-    _safeSetLocalZone();
+    await applyDeviceTimezone(reader: timezoneReader);
     const android = AndroidInitializationSettings('@drawable/ic_stat_noor');
     const darwin = DarwinInitializationSettings(
       requestAlertPermission: true,
@@ -40,6 +44,7 @@ class DiscoveryNotificationScheduler {
     );
     await _plugin.initialize(
       settings: const InitializationSettings(android: android, iOS: darwin),
+      onDidReceiveNotificationResponse: NotificationService.handleResponse,
     );
     if (Platform.isAndroid) {
       await _plugin
@@ -49,18 +54,6 @@ class DiscoveryNotificationScheduler {
           ?.requestNotificationsPermission();
     }
     _ready = true;
-  }
-
-  void _safeSetLocalZone() {
-    try {
-      tz.setLocalLocation(tz.getLocation(DateTime.now().timeZoneName));
-    } on Object {
-      try {
-        tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
-      } on Object {
-        // يبقى UTC؛ بقية الميزات لا تتوقف على الإشعارات.
-      }
-    }
   }
 
   /// يعيد ما جرى جدولته فعلًا؛ لا يدّعي جدولة تنبيه لم يُقبل على الجهاز.
@@ -95,7 +88,7 @@ class DiscoveryNotificationScheduler {
       titleAr: 'اكتشاف نور اليومي',
       bodyAr: snippets.join('\n\n'),
       scheduledLocal: scheduledLocal,
-      eventId: 'daily_digest',
+      eventId: 'daily_digest:${_dateStamp(moment)}',
     );
     await _plugin.zonedSchedule(
       id: firstId,
@@ -114,7 +107,7 @@ class DiscoveryNotificationScheduler {
         iOS: DarwinNotificationDetails(),
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      payload: reminder.eventId ?? reminder.channel,
+      payload: 'daily_digest:${_dateStamp(moment)}',
     );
     return <PlannedReminder>[reminder];
   }
@@ -164,6 +157,11 @@ class DiscoveryNotificationScheduler {
 
     return snippets;
   }
+
+  String _dateStamp(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}-'
+      '${value.day.toString().padLeft(2, '0')}';
 
   /// أول `hour:minute` محلي بعد `now`. الافتراض 07:00 بتوقيت الجهاز.
   DateTime _nextAt(DateTime now, int hour, int minute) {

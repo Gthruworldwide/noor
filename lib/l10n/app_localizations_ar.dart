@@ -178,7 +178,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get downloadAndroidBackground =>
-      'قد يوقف النظام التحميل في الخلفية لتوفير البطارية. اسمح للتطبيق بالعمل في الخلفية من الإعدادات.';
+      'التنزيل يعمل أثناء فتح التطبيق فقط؛ قد يوقفه تعليق التطبيق أو إغلاقه قسريًا.';
 
   @override
   String get searchHint => 'ابحث بكلمة، جزء آية، أو حديث…';
@@ -296,7 +296,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get downloadNote =>
-      'على iPhone: ثبّت التطبيق من زر المشاركة ← إضافة إلى الشاشة الرئيسية، وأبقِ التطبيق مفتوحًا أثناء التحميل. على Android يعمل التحميل في الخلفية.';
+      'التنزيل يعمل أثناء فتح التطبيق فقط على Android وiPhone. لا يُستخدم WorkManager ولا تحميل خلفي بعد تعليق التطبيق أو إغلاقه قسريًا.';
 
   @override
   String get backupTitle => 'النسخة الاحتياطية المحلية';

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../astronomy/presentation/astronomy_hub_screen.dart';
@@ -369,8 +371,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: const Icon(Icons.arrow_back_ios_new),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) =>
-                      StorageManagementScreen(onDeleteConfirmed: (_) {}),
+                  builder: (_) => StorageManagementScreen(
+                    onDeleteConfirmed: (_) => unawaited(_load()),
+                  ),
                 ),
               ),
             ),

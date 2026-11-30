@@ -13,7 +13,7 @@ Noor is a native Flutter application for Android and iOS. The app is Arabic-firs
 | Mushaf | AlQuran Cloud + SQLite cache | Text is local after first successful download |
 | Reciters | MP3Quran API v3 | Reciter catalogue needs network; downloaded files play offline |
 | Background audio | just_audio + audio_service | Local files can play offline; stream URLs need internet |
-| Background download | background_downloader | Native OS scheduler; constrained by OS and source server |
+| Mushaf download | Dart HTTP + `WakelockPlus` | Runs only while the app is open; resumes from local DB and `.part` files after restart |
 | Hadith | fawazahmed0/hadith-api editions | Only user-downloaded verified editions can be searched offline |
 | AI ask | Cloudflare Worker proxy → Gemini → Workers AI → optional Anthropic | Requires internet and a configured backend; strict validation is reapplied to every provider |
 | Global search | Local indexed data | Searches only data actually stored on device |
@@ -48,9 +48,9 @@ Do not store the AI provider secret in SQLite or SharedPreferences. Only the pub
 
 ## Large audio strategy
 
-One file per surah, with a persistent OS-managed background transfer task. Use Wi-Fi only by default, three retries, resumable transfer only if server supports byte ranges, and an explicit size/free-space confirmation before full-Mushaf downloads. A missing Content-Length means unknown size, not zero. Use actual files on disk as the source of truth after app restarts; reconcile with downloader task state.
+One file per surah. The current engine is sequential Dart HTTP with `WakelockPlus`; it is **not** an OS-managed background transfer and uses neither `background_downloader` nor WorkManager. Wi-Fi only is the default preference, with three retries and `Range` resume from `.part` files when the server accepts byte ranges. Show an explicit size/free-space confirmation before full-Mushaf downloads; a missing `Content-Length` is reported as "size will be determined while downloading", never as zero or a guess. On restart, reconcile the download table with valid files and `.part` files on disk. Suspending or force-closing the app can stop the queue.
 
-Do not enqueue 114 transfers without user confirmation. Prefer controlled concurrency (2-3 tasks at a time) only after the app's task restoration logic is implemented and tested. On Android, account for WorkManager scheduling limits and UIDT requirements. On iOS, account for URLSession system timeout and force-quit behavior.
+Do not enqueue 114 transfers without user confirmation. Keep the queue sequential and bounded; avoid claiming background execution on Android or iOS.
 
 ## Audio playback strategy
 
@@ -58,4 +58,4 @@ The `audio_service` handler owns the `just_audio` player and publishes queue, me
 
 ## Search strategy
 
-Keep original Arabic text unchanged. Store a second normalized string for matching. Normalization may remove tashkeel/tatweel and unify selected letter forms, but it must never modify the displayed Qur'an or Hadith text. Query on a debounce, run local SQLite FTS or indexed search, and return 20 results at a time. Only search hadith books the user has actually downloaded.
+Keep original Arabic text unchanged. Store a second normalized string for matching. Normalization may remove tashkeel/tatweel and unify selected letter forms, but it must never modify the displayed Qur'an or Hadith text. Query on a debounce, run bounded in-memory normalized search plus local SQLite `LIKE` queries, and return 20 results at a time. FTS5 is not enabled in the current build. Only search hadith books the user has actually downloaded.

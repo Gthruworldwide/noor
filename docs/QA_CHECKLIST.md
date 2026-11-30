@@ -39,8 +39,8 @@
 - [ ] Test unknown Content-Length, server without Range support, 404, slow connection, network loss, retry and pause/resume.
 - [ ] Test storage almost full and user denies Wi-Fi-only behavior change.
 - [ ] Test app restart while tasks are queued and while a task is running.
-- [ ] iOS: test background transfer, return from suspension, and force-quit behavior on real hardware.
-- [ ] Android: test WorkManager execution, notification permission, battery restrictions, and Android 14+ UIDT requirements.
+- [ ] iOS: confirm the app stays open during download; test return from suspension, force-quit, and `.part` resume on real hardware.
+- [ ] Android: confirm the app stays open with `WakelockPlus`; test notification permission, battery restrictions, and resume from local DB/files. Do not expect WorkManager or UIDT background execution.
 
 ## Hadith and AI
 - [ ] Inspect the exact edition JSON and metadata for each supported book.

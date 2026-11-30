@@ -72,11 +72,12 @@ void main() {
       );
     });
 
-    test('رسالة Android تذكر الخلفية والبطارية مع زر الإعدادات', () {
+    test('رسالة Android توضّح أن التنزيل يعمل أثناء فتح التطبيق فقط', () {
       final hints = l10n.platformDownloadHints(isIOS: false, isAndroid: true);
       expect(hints, hasLength(1));
-      expect(hints.single, contains('الخلفية'));
-      expect(hints.single, contains('البطارية'));
+      expect(hints.single, contains('فتح التطبيق'));
+      expect(hints.single, isNot(contains('يعمل التحميل في الخلفية')));
+      expect(hints.single, isNot(contains('اسمح للتطبيق بالعمل في الخلفية')));
       expect(l10n.downloadBatterySettings, 'إعدادات التطبيق');
     });
   });

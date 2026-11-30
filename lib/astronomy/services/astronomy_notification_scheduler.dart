@@ -7,6 +7,8 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/prefs.dart';
+import '../../services/device_timezone.dart';
+import '../../services/notification_service.dart';
 import '../data/astronomy_repository.dart';
 import '../models/sky_models.dart';
 import 'astronomy_notification_planner.dart';
@@ -37,7 +39,7 @@ class AstronomyNotificationScheduler {
   Future<void> init() async {
     if (_ready) return;
     tzdata.initializeTimeZones();
-    _safeSetLocalZone();
+    await applyDeviceTimezone();
     const android = AndroidInitializationSettings('@drawable/ic_stat_noor');
     const darwin = DarwinInitializationSettings(
       requestAlertPermission: true,
@@ -46,20 +48,9 @@ class AstronomyNotificationScheduler {
     );
     await _plugin.initialize(
       settings: const InitializationSettings(android: android, iOS: darwin),
+      onDidReceiveNotificationResponse: NotificationService.handleResponse,
     );
     _ready = true;
-  }
-
-  void _safeSetLocalZone() {
-    try {
-      tz.setLocalLocation(tz.getLocation(DateTime.now().timeZoneName));
-    } catch (_) {
-      try {
-        tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
-      } catch (_) {
-        // يبقى UTC؛ التنبيه لا يمنع بقية الميزات.
-      }
-    }
   }
 
   /// يعيد الإشعارات التي جرى جدولتها فعلًا، لعرضها للمستخدم دون ادّعاء أكثر.

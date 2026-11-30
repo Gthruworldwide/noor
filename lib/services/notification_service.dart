@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../core/constants.dart';
 import '../core/prefs.dart';
+import 'device_timezone.dart';
 
 /// نص إشعار التقدم الجماعي: سورة واحدة تُحدَّث، بلا إشعار لكل سورة.
 String downloadProgressTitle(int done, int total) =>
@@ -22,11 +23,17 @@ const String kDownloadDetailsActionLabel = 'التفاصيل';
 
 /// إشعارات الأذان محليًا بالكامل (بدون أي إرسال للخادم).
 class NotificationService {
-  NotificationService();
+  NotificationService({
+    FlutterLocalNotificationsPlugin? plugin,
+    this.timezoneReader,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   /// معرّفات أزرار الإشعار النهائي تُمرَّر إلى التطبيق دون فتح أي نص ديني أو سر.
   static const String retryAction = 'download_retry';
   static const String detailsAction = 'download_details';
+
+  /// يُستدعى عند ضغط أي إشعار؛ الحمولة تُوجَّه إلى التنقل في DI.
+  static void Function(String? payload)? onPayload;
 
   static const int downloadProgressId = 770010;
   static const int downloadSummaryId = 770002;
@@ -34,14 +41,14 @@ class NotificationService {
   /// تُسجَّل مرة واحدة من DownloadService؛ لا تُخزَّن أي بيانات في الإشعار.
   static void Function(String action)? onDownloadAction;
 
-  final FlutterLocalNotificationsPlugin _plugin =
-      FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin;
+  final DeviceTimezoneReader? timezoneReader;
   bool _ready = false;
 
   Future<void> init() async {
     if (_ready) return;
     tzdata.initializeTimeZones();
-    _safeSetLocalZone();
+    await _applyTimezone();
 
     const android = AndroidInitializationSettings('@drawable/ic_stat_noor');
     const darwin = DarwinInitializationSettings(
@@ -51,13 +58,7 @@ class NotificationService {
     );
     await _plugin.initialize(
       settings: const InitializationSettings(android: android, iOS: darwin),
-      onDidReceiveNotificationResponse: (response) {
-        final action = response.actionId;
-        if (action != null &&
-            (action == retryAction || action == detailsAction)) {
-          onDownloadAction?.call(action);
-        }
-      },
+      onDidReceiveNotificationResponse: handleResponse,
     );
 
     if (Platform.isAndroid) {
@@ -76,18 +77,37 @@ class NotificationService {
     _ready = true;
   }
 
-  void _safeSetLocalZone() {
+  /// معالج واحد مشترك بين كل خدمات الإشعارات حتى لا يتجاوز آخر initialize
+  /// معرّفات التنقل أو أزرار التحميل.
+  static void handleResponse(NotificationResponse response) {
+    final action = response.actionId;
+    if (action != null && (action == retryAction || action == detailsAction)) {
+      onDownloadAction?.call(action);
+    }
+    final payload = response.payload;
+    if (payload != null) onPayload?.call(payload);
+  }
+
+  /// تطبيق آمن للمنطقة الزمنية المُعطاة، مع رجوع إلى قراءة الجهاز.
+  Future<void> applyTimezone(String iana) async {
     try {
-      final name = DateTime.now().timeZoneName;
-      tz.setLocalLocation(tz.getLocation(name));
+      tz.setLocalLocation(tz.getLocation(iana));
     } catch (_) {
-      try {
-        tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
-      } catch (_) {
-        // يبقى UTC؛ التحذير لا يمنع عمل التطبيق.
-      }
+      await _applyTimezone();
     }
   }
+
+  Future<void> _applyTimezone() async {
+    final zone = await resolveDeviceTimezone(reader: timezoneReader);
+    try {
+      tz.setLocalLocation(tz.getLocation(zone));
+    } catch (_) {
+      //resolveDeviceTimezone يضمن معرّفًا صالحًا؛ لا شيء آخر نفعله هنا.
+    }
+  }
+
+  /// معرّفات الأذان المحجوزة: 1..5 فقط. باقي المعرّفات لا تُمسّ هنا.
+  static int prayerNotificationId(int index) => index + 1;
 
   Future<void> scheduleDay({
     required DateTime now,
@@ -95,7 +115,10 @@ class NotificationService {
     Map<String, DateTime>? tomorrowTimings,
   }) async {
     await init();
-    await _plugin.cancelAll();
+    // لا cancelAll: معرّفات التحميل والاكتشاف والفلك مستقلة ويجب أن تبقى.
+    for (var index = 0; index < kActualPrayers.length; index++) {
+      await _plugin.cancel(id: prayerNotificationId(index));
+    }
 
     for (final key in kActualPrayers) {
       if (!await AppPrefs.notificationEnabled(key)) continue;
@@ -106,7 +129,7 @@ class NotificationService {
       }
 
       await _plugin.zonedSchedule(
-        id: kActualPrayers.indexOf(key) + 1,
+        id: prayerNotificationId(kActualPrayers.indexOf(key)),
         title: 'حان وقت ${kPrayerNamesAr[key]}',
         body: 'حيّ على الصلاة، حيّ على الفلاح',
         scheduledDate: tz.TZDateTime.from(time, tz.local),

@@ -28,7 +28,7 @@
   - `domain/index_models.dart` — نماذج النطاق (`IndexKind`, `IndexRecord`, `SearchHit`, `IndexBuildSummary`, `IndexBuildState`).
   - `domain/master_index_repository.dart` — عقد المستودع (abstract interface).
   - `domain/search_normalizer.dart` — تطبيع البحث (SearchNormalizer).
-  - `master_index_repository.dart` — تنفيذ المستودع (singleton، ensureBuilt/rebuild/search/summary/close)، تحميل AssetBundle/`AssetTextReader`، `IndexFailed`.
+  - `master_index_repository.dart` — تنفيذ المستودع (singleton، ensureBuilt/rebuild/search/summary/close)، تحميل AssetBundle/`AssetTextReader`، `IndexFailed`، بصمة FNV-1a لمحتوى الأصل، بحث مطبَّع في الذاكرة.
   - `domain/noor_route_handler.dart` — موجّه تنقل `noor://` فعلي.
   - `presentation/global_index_screen.dart` — شاشة «الفهرس الشامل» (إحصائيات/سجلات فعلية، بحث، تنقل `noor://`).
 - `lib/core/assets/asset_text_reader.dart` — قارئ نصوص assets.
@@ -41,7 +41,7 @@
 - `lib/l10n/` — نصوص الواجهة في `app_ar.arb` و`app_en.arb` والفئات المولّدة؛ نصوص القرآن/الحديث/الأذكار تبقى في `assets/` ولا تُترجم هنا.
 
 ### 1.2 الأصول (`lib/core/assets/`)
-- `AssetTextReader` (RootBundleAssetTextReader / DirectoryAssetTextReader) — يقرأ assets دون شبكة.
+- `AssetTextReader` (RootBundleAssetTextReader للإنتاج / DirectoryAssetTextReader للاختبارات عند حقنه صراحةً) — يقرأ assets دون شبكة.
 
 ## 2. خريطة بيانات `assets/`
 
@@ -64,7 +64,7 @@
 
 ## 3. خريطة التخزين المحلي (SQLite + مجلدات الصوت)
 
-- SQLite (`sqflite`): نص المصحف، الأحاديث، الفهرس الموحد، علامة القراءة، التفضيلات. البحث محلي `LIKE` (ليس FTS5 حاليًا).
+- SQLite (`sqflite`): نص المصحف، الأحاديث، الفهرس الموحد، علامة القراءة، التفضيلات. البحث محلي مطبَّع في الذاكرة مع `LIKE` على البيانات المخزَّنة (ليس FTS5 حاليًا).
 - الصوتيات: مجلد خاص بالتطبيق `recitations/<reciter>/<NNN>.mp3` — `DownloadService` (Dart HTTP متسلسل) + `RecitationStorageManager`. لا بقاء بعد إلغاء التثبيت.
 - الإعدادات: SharedPreferences (`lib/core/prefs.dart`).
 - قاعدة البيانات: `lib/core/db.dart` (AppDatabase).

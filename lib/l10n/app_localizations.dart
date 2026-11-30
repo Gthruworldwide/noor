@@ -395,7 +395,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadAndroidBackground.
   ///
   /// In ar, this message translates to:
-  /// **'قد يوقف النظام التحميل في الخلفية لتوفير البطارية. اسمح للتطبيق بالعمل في الخلفية من الإعدادات.'**
+  /// **'التنزيل يعمل أثناء فتح التطبيق فقط؛ قد يوقفه تعليق التطبيق أو إغلاقه قسريًا.'**
   String get downloadAndroidBackground;
 
   /// No description provided for @searchHint.
@@ -617,7 +617,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadNote.
   ///
   /// In ar, this message translates to:
-  /// **'على iPhone: ثبّت التطبيق من زر المشاركة ← إضافة إلى الشاشة الرئيسية، وأبقِ التطبيق مفتوحًا أثناء التحميل. على Android يعمل التحميل في الخلفية.'**
+  /// **'التنزيل يعمل أثناء فتح التطبيق فقط على Android وiPhone. لا يُستخدم WorkManager ولا تحميل خلفي بعد تعليق التطبيق أو إغلاقه قسريًا.'**
   String get downloadNote;
 
   /// No description provided for @backupTitle.

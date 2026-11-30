@@ -30,6 +30,26 @@ bool isMp3Bytes(List<int> bytes) {
       (bytes[1] & 0xE0) == 0xE0; // MPEG frame sync
 }
 
+/// واجهة connectivity حقنة للاختبار؛ التنفيذ الإنتاجي يغلّف `Connectivity`.
+abstract interface class ConnectivityProbe {
+  Future<List<ConnectivityResult>> checkConnectivity();
+  Stream<List<ConnectivityResult>> get onConnectivityChanged;
+}
+
+final class _PlusConnectivityProbe implements ConnectivityProbe {
+  const _PlusConnectivityProbe(this._plus);
+
+  final Connectivity _plus;
+
+  @override
+  Future<List<ConnectivityResult>> checkConnectivity() =>
+      _plus.checkConnectivity();
+
+  @override
+  Stream<List<ConnectivityResult>> get onConnectivityChanged =>
+      _plus.onConnectivityChanged;
+}
+
 /// أسباب عربية بسيطة تُعرض للمستخدم؛ التفاصيل التقنية تبقى في السجل المحلي.
 String describeDownloadError(Object e) {
   if (e is _DownloadException) return e.message;
@@ -53,11 +73,13 @@ class DownloadService {
     AppDatabase? db,
     NotificationService? notifications,
     http.Client? httpClient,
+    ConnectivityProbe? connectivity,
     Future<void> Function(Duration)? sleepFor,
   }) : _api = api ?? ApiClient(),
        _db = db ?? AppDatabase.instance,
        _notifications = notifications ?? NotificationService(),
        _http = httpClient ?? http.Client(),
+       _connectivity = connectivity ?? _PlusConnectivityProbe(Connectivity()),
        _sleep = sleepFor ?? ((d) => Future<void>.delayed(d)) {
     NotificationService.onDownloadAction = _onNotificationAction;
   }
@@ -74,6 +96,7 @@ class DownloadService {
   /// أصغر حجم نقبله قبل إعلان اكتمال السورة: ٥٠ كيلوبايت، مع رأس MP3 صالح.
   static const int kMinMp3Bytes = 50 * 1024;
   static const Duration _requestTimeout = Duration(seconds: 100);
+  static const Duration _streamIdleTimeout = Duration(seconds: 30);
   static const Duration _notifyInterval = Duration(seconds: 2);
 
   final ApiClient _api;
@@ -83,13 +106,23 @@ class DownloadService {
   final Future<void> Function(Duration) _sleep;
   AppDatabase get database => _db;
 
-  final Connectivity _connectivity = Connectivity();
+  final ConnectivityProbe _connectivity;
   StreamSubscription<List<ConnectivityResult>>? _connSub;
   bool _started = false;
 
   bool _running = false;
-  bool _halted = false; // توقف فوري عند أول فشل
-  bool _cancelRequested = false;
+  bool _halted = false; // توقف عام عند فشل شبكة/اتصال، لا عند إلغاء مهمة
+  final Set<String> _pausedIds = <String>{};
+  final Set<String> _cancelledIds = <String>{};
+  String? _activeId;
+
+  /// حالات محاجبة للاختبار؛ لا تُستخدم لتعديل الحالة من الخارج.
+  bool get isQueueHalted => _halted;
+  Set<String> get pausedTaskIds => Set<String>.unmodifiable(_pausedIds);
+  Set<String> get cancelledTaskIds => Set<String>.unmodifiable(_cancelledIds);
+
+  bool _isTaskStopped(String id) =>
+      _cancelledIds.contains(id) || _pausedIds.contains(id);
   int _lastNotifyMs = 0;
   int _savedThisRun = 0;
   int _totalInBatch = 0;
@@ -181,11 +214,14 @@ class DownloadService {
     _processedInBatch = 0;
     _savedThisRun = 0;
     _halted = false;
-    _cancelRequested = false;
+    for (final item in retry) {
+      _pausedIds.remove(item.id);
+      _cancelledIds.remove(item.id);
+    }
     await _notifications.cancelDownloadProgress(
       NotificationService.downloadSummaryId,
     );
-    await WakelockPlus.enable();
+    await _acquireWakelock();
     unawaited(_runSequential(retry));
   }
 
@@ -264,7 +300,7 @@ class DownloadService {
     await _notifications.cancelDownloadProgress(
       NotificationService.downloadSummaryId,
     );
-    await WakelockPlus.enable();
+    await _acquireWakelock();
     unawaited(_runSequential(pending));
   }
 
@@ -281,7 +317,6 @@ class DownloadService {
     if (!await _hasSuitableConnection()) throw const NetworkFailure();
     // دفعة جديدة: لا تظهر حالات الفشل القديمة في الإشعار النهائي.
     await _db.clearFailedDownloads();
-    _cancelRequested = false;
     _halted = false;
     _savedThisRun = 0;
     _totalInBatch = surahNumbers.length;
@@ -308,7 +343,11 @@ class DownloadService {
         items.add(item);
       }
     }
-    await WakelockPlus.enable();
+    for (final item in items) {
+      _pausedIds.remove(item.id);
+      _cancelledIds.remove(item.id);
+    }
+    await _acquireWakelock();
     await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
     await _notifications.cancelDownloadProgress(
       NotificationService.downloadSummaryId,
@@ -325,8 +364,6 @@ class DownloadService {
     required int surah,
     required String url,
   }) async {
-    _cancelRequested = false;
-    _halted = false;
     _savedThisRun = 0;
     _totalInBatch = 0;
     _processedInBatch = 0;
@@ -339,6 +376,8 @@ class DownloadService {
       surahNumber: surah,
       url: url,
     );
+    _pausedIds.remove(item.id);
+    _cancelledIds.remove(item.id);
     final local = await _resolveLocal(item);
     if (local != null) {
       await _markDone(item, local);
@@ -352,9 +391,11 @@ class DownloadService {
       );
       return false;
     }
-    await WakelockPlus.enable();
+    await _acquireWakelock();
     await _db.saveDownload(item);
+    _activeId = item.id;
     final ok = await _downloadOne(item);
+    _activeId = null;
     await _releaseWakelock();
     await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
     if (ok) _savedThisRun++;
@@ -395,7 +436,9 @@ class DownloadService {
     _running = true;
     try {
       for (final item in items) {
-        if (_halted || _cancelRequested) break;
+        if (_halted) break;
+        if (_isTaskStopped(item.id)) continue;
+        _activeId = item.id;
         await _notifyBatchProgress(force: true);
         final ok = await _downloadOneWithRetries(item);
         if (ok) _savedThisRun++;
@@ -404,10 +447,11 @@ class DownloadService {
       }
     } finally {
       _running = false;
+      _activeId = null;
       await _releaseWakelock();
       await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
       // إشعار نهائي واحد فقط عند وجود سور فاشلة، بلا إشعار لكل سورة.
-      if (_failedItems.isNotEmpty && !_cancelRequested) {
+      if (_failedItems.isNotEmpty && _cancelledIds.isEmpty) {
         await _notifications.showDownloadSummary(
           failed: _failedItems.length,
           done: _savedThisRun,
@@ -423,14 +467,14 @@ class DownloadService {
     _currentBatchItem = item;
     try {
       for (var attempt = 0; attempt < attempts; attempt++) {
-        if (_halted || _cancelRequested) break;
+        if (_halted || _isTaskStopped(item.id)) break;
         final ok = await _downloadOne(item, withinBatch: true);
         if (ok) return true;
-        if (attempt < attempts - 1 && !_halted && !_cancelRequested) {
+        if (attempt < attempts - 1 && !_halted && !_isTaskStopped(item.id)) {
           await _sleep(Duration(seconds: 2 << attempt));
         }
       }
-      if (!_halted && !_cancelRequested) {
+      if (!_halted && !_isTaskStopped(item.id)) {
         await _recordFailed(item, item.error ?? 'تعذّر التحميل');
       }
       return false;
@@ -488,9 +532,27 @@ class DownloadService {
     );
     await target.parent.create(recursive: true);
     final part = File('${target.path}.part');
-    await _deleteQuietly(part);
 
-    await _notifyProgress(item, 0);
+    // استئناف من ملف `.part` صالح فقط؛ أي محتوى غير MP3 يُرمى ويُبدأ من الصفر.
+    var offset = 0;
+    if (await part.exists()) {
+      final partialLength = await part.length();
+      if (partialLength >= 3) {
+        final head = (await part.openRead(0, 16).toList())
+            .expand((c) => c)
+            .toList(growable: false);
+        if (isMp3Bytes(head)) {
+          offset = partialLength;
+        } else {
+          await _deleteQuietly(part);
+        }
+      } else {
+        await _deleteQuietly(part);
+      }
+    }
+
+    if (_isTaskStopped(item.id) || _halted) return false;
+    await _notifyProgress(item, offset > 0 ? 0.01 : 0);
 
     try {
       final request = http.Request('GET', Uri.parse(item.url))
@@ -498,6 +560,9 @@ class DownloadService {
         ..maxRedirects = 5
         ..headers['User-Agent'] = 'NoorApp/1.0 (Android)'
         ..headers['Accept'] = 'audio/*,*/*';
+      if (offset > 0) {
+        request.headers['Range'] = 'bytes=$offset-';
+      }
       final streamed = await _http.send(request).timeout(_requestTimeout);
 
       await recordDiagnostic(
@@ -507,31 +572,44 @@ class DownloadService {
         httpCode: streamed.statusCode,
         location: streamed.headers['location'],
         detail:
-            'content-type=${streamed.headers['content-type']} content-length=${streamed.contentLength}',
+            'content-type=${streamed.headers['content-type']} content-length=${streamed.contentLength} range=${request.headers['Range'] ?? 'none'}',
       );
 
-      if (streamed.statusCode != 200) {
+      // 206 يعني أن الخادم قبل الاستئناف؛ 200 يعني إعادة من البداية.
+      final resumed = streamed.statusCode == 206 && offset > 0;
+      if (streamed.statusCode != 200 && !resumed) {
         await _drainQuietly(streamed.stream);
         throw _DownloadException(
           'تعذّر الاتصال بالخادم',
           httpCode: streamed.statusCode,
         );
       }
+      if (!resumed && offset > 0) {
+        await _deleteQuietly(part);
+        offset = 0;
+      }
       // نقبل أي نوع استجابة صوتية؛ لا نرفض content-type، نتحقق لاحقًا من MP3.
 
-      final expectedLength = streamed.contentLength;
-      final sink = part.openWrite();
-      var received = 0;
+      final expectedRemaining = streamed.contentLength;
+      final total = expectedRemaining == null
+          ? null
+          : offset + expectedRemaining;
+      final sink = part.openWrite(mode: FileMode.append);
+      var received = offset;
       try {
-        await for (final chunk in streamed.stream) {
-          if (_cancelRequested || _halted) {
+        // مهلة خمول منفصلة عن مهلة الاتصال حتى لا يعلق التدفق بلا بايتات.
+        await for (final chunk in streamed.stream.timeout(_streamIdleTimeout)) {
+          if (_isTaskStopped(item.id) || _halted) {
             await sink.close();
-            await _deleteQuietly(part);
-            throw const _DownloadException('أُلغي التحميل');
+            if (_cancelledIds.contains(item.id)) await _deleteQuietly(part);
+            throw _DownloadException(
+              _cancelledIds.contains(item.id)
+                  ? 'أُلغي التحميل'
+                  : 'أُوقف التحميل',
+            );
           }
           sink.add(chunk);
           received += chunk.length;
-          final total = expectedLength;
           final p = total != null && total > 0 ? received / total : 0.0;
           await _notifyProgress(item, p.clamp(0.0, 0.99));
         }
@@ -562,6 +640,9 @@ class DownloadService {
       await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
       return true;
     } catch (e) {
+      // الإيقاف المؤقت/الإلغاء/توقف الشبكة ليست أخطاء تحميل؛ `.part` يُبقى
+      // للاستئناف إلا عند الإلغاء الصريح الذي يحذفه في `cancel`.
+      if (_isTaskStopped(item.id) || _halted) return false;
       await _deleteQuietly(part);
       final code = e is _DownloadException ? e.httpCode : null;
       final cause = _describe(e);
@@ -721,17 +802,37 @@ class DownloadService {
     changes.add(item);
   }
 
+  Future<void> _acquireWakelock() async {
+    try {
+      await WakelockPlus.enable();
+    } catch (_) {}
+  }
+
   Future<void> _releaseWakelock() async {
     try {
       await WakelockPlus.disable();
     } catch (_) {}
   }
 
+  /// إيقاف مؤقت لمهمة واحدة: لا يلمس باقي الطابور ولا `_halted` العام.
   Future<void> pause(String id) async {
-    _cancelRequested = true; // محرك متسلسل بسيط: يوقف بعد الحالي
+    if (_cancelledIds.contains(id)) return;
+    _pausedIds.add(id);
+    final all = await _db.downloads();
+    final item = all.where((i) => i.id == id).firstOrNull;
+    if (item != null) {
+      await _db.saveDownload(item..status = DownloadStatus.paused);
+      changes.add(item);
+    }
+    if (_activeId == id) {
+      await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
+    }
   }
 
+  /// استئناف مهمة واحدة من ملف `.part`؛ لا يعيد تعريف حالة الطابور العامة.
   Future<void> resume(String id) async {
+    _pausedIds.remove(id);
+    _cancelledIds.remove(id);
     final all = await _db.downloads();
     final item = all.where((i) => i.id == id).firstOrNull;
     if (item == null) return;
@@ -740,23 +841,38 @@ class DownloadService {
       await _markDone(item, local);
       return;
     }
-    _cancelRequested = false;
-    _halted = false;
-    await _downloadOne(item);
+    await _db.saveDownload(item..status = DownloadStatus.queued);
+    await _acquireWakelock();
+    _activeId = id;
+    // فشل هذه المهمة لا يوقف بقية الطابور؛ الإيقاف العام للشبكة فقط.
+    await _downloadOne(item, withinBatch: true);
+    _activeId = null;
+    await _releaseWakelock();
     await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
   }
 
+  /// إلغاء مهمة واحدة فقط: يحذف سجلها والملف القياسي و`.part` حتى لو كان
+  /// `localPath` فارغًا في قاعدة البيانات. لا يوقف الطابور ولا يلمس غيرها.
   Future<void> cancel(String id) async {
-    _cancelRequested = true;
-    _halted = true;
+    _cancelledIds.add(id);
+    _pausedIds.remove(id);
     final all = await _db.downloads();
     final item = all.where((i) => i.id == id).firstOrNull;
     if (item == null) return;
     await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
-    // P1: إلغاء فردي يحذف السجل المحدد فقط، لا كل تنزيلات القارئ/المصحف.
     await _db.deleteDownload(item.id);
-    final path = item.localPath;
-    if (path.isNotEmpty) await _deleteQuietly(File(path));
+    final canonical = await localSurahFile(
+      item.reciterKey,
+      item.moshafId,
+      item.surahNumber,
+    );
+    await _deleteQuietly(File('${canonical.path}.part'));
+    await _deleteQuietly(canonical);
+    if (item.localPath.isNotEmpty && item.localPath != canonical.path) {
+      await _deleteQuietly(File(item.localPath));
+    }
+    _failedItems.removeWhere((f) => f.id == id);
+    if (_activeId == id) _activeId = null;
   }
 
   Future<int> usedBytes() async {

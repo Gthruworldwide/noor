@@ -12,12 +12,16 @@ import 'request_diagnostics.dart';
 /// عميل HTTP واحد: مهلة واضحة، ترجمة أخطاء عربية، وضغط/تدفّق للملفات الكبيرة.
 /// كل خطأ يُسجَّل محليًا بنوع الاستثناء الحقيقي ورمز HTTP واسم المضيف.
 class ApiClient {
-  ApiClient({http.Client? client}) : _client = client ?? http.Client();
+  ApiClient({http.Client? client, this._internetProbe})
+    : _client = client ?? http.Client();
 
   final http.Client _client;
+  final Future<bool> Function()? _internetProbe;
   static const Duration timeout = Duration(seconds: 30);
 
   Future<bool> hasInternet() async {
+    final probe = _internetProbe;
+    if (probe != null) return probe();
     try {
       final results = await Connectivity().checkConnectivity();
       return !results.contains(ConnectivityResult.none);

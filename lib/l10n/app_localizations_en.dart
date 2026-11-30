@@ -178,7 +178,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadAndroidBackground =>
-      'Android may pause background downloads to save battery. Allow background activity in settings.';
+      'Downloading only runs while the app is open; suspending or force-closing the app may stop it.';
 
   @override
   String get searchHint => 'Search by word, part of a verse, or a hadith…';
@@ -299,7 +299,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadNote =>
-      'On iPhone: install from Share → Add to Home Screen, and keep the app open while downloading. On Android downloads run in the background.';
+      'Downloading only runs while the app is open on Android and iPhone. No WorkManager or background transfer is used after suspension or force-close.';
 
   @override
   String get backupTitle => 'Local backup';

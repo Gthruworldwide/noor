@@ -1,7 +1,7 @@
 /// تطبيع النص العربي والإنجليزي لبحث محلي حتمي، بلا أي مكتبة خارجية.
 ///
 /// القاعدة الذهبية: النص المعروض لا يُعدّل أبدًا. هذا الملف ينتج نسخة
-/// موازية للمقارنة فقط (تُخزَّن في أعمدة FTS5 منفصلة عن النص الأصلي).
+/// موازية للمقارنة فقط (تُستخدم في الذاكرة أو في استعلامات SQLite LIKE، دون FTS5).
 ///
 /// التطبيع هنا أوسع من `core/arabic.dart` في نقطتين محددتين: تصغير حروف
 /// الإنجليزية وردّ الأرقام العربية إلى أرقام لاتينية، مع تطابق كامل في
@@ -82,20 +82,6 @@ final class SearchNormalizer {
       if (tokens.length >= maxQueryTokens) break;
     }
     return tokens;
-  }
-
-  /// تعبير FTS5 آمن: كل كلمة بين علامات اقتباس كبادئة، والربط بـ AND.
-  ///
-  /// هذا يمنع أي حقن في صياغة MATCH ويجعل البحث اللحظي يطابق البادئات.
-  static String ftsMatchExpression(String input) {
-    final list = tokens(input);
-    if (list.isEmpty) return '';
-    final parts = <String>[];
-    for (final token in list) {
-      final escaped = token.replaceAll('"', '""');
-      parts.add('"$escaped"*');
-    }
-    return parts.join(' AND ');
   }
 
   /// هل يحتوي النص حروفًا عربية؟ (يُستخدم في اختبارات فصل اللغتين).

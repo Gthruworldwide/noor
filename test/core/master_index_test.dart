@@ -1,17 +1,50 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:noor/core/assets/asset_text_reader.dart';
 import 'package:noor/core/index/master_index_repository.dart';
+
+class _StringReader implements AssetTextReader {
+  const _StringReader(this.text);
+
+  final String text;
+
+  @override
+  Future<String> readString(String assetKey) async => text;
+}
+
+class _CountingReader implements AssetTextReader {
+  _CountingReader(this._inner);
+
+  final AssetTextReader _inner;
+  int reads = 0;
+
+  @override
+  Future<String> readString(String assetKey) async {
+    reads++;
+    return _inner.readString(assetKey);
+  }
+}
 
 void main() {
   group('MasterIndexRepository', () {
-    final repo = MasterIndexRepository();
+    // لا بديل صامت من القرص: الاختبارات تحقن القارئ صراحةً.
+    late MasterIndexRepository repo;
+
+    setUp(() {
+      repo = MasterIndexRepository(reader: DirectoryAssetTextReader());
+    });
+
+    tearDown(() async {
+      await repo.close();
+    });
 
     test('ensureBuilt initializes without error', () async {
       await expectLater(() async => await repo.ensureBuilt(), returnsNormally);
     });
 
     test('search returns empty list when not built', () async {
-      // Empty kinds → empty result (no categories selected).
       final result = await repo.search((
         text: '',
         kinds: <IndexCategory>{},
@@ -20,16 +53,101 @@ void main() {
       expect(result, isEmpty);
     });
 
-    test('summary returns null before building', () async {
+    test('summary reflects a successful build', () async {
+      await repo.ensureBuilt();
       final summary = await repo.summary();
-      // Either null (before build) or non-null (after); accept both safely.
-      expect(summary, isA<Object?>());
+      expect(summary, isNotNull);
+      expect(summary!.status, IndexBuildStatus.ready);
+      expect(summary.fingerprint, matches(RegExp(r'^[0-9a-f]{8}$')));
     });
 
-    test('fingerprint computation includes asset directories', () {
-      expect(() => repo.computeFingerprint(), returnsNormally);
-      expect(() => repo.fingerprint, returnsNormally);
+    test('fingerprint is deterministic and content-dependent', () async {
+      const first =
+          '{"entries":[{"id":"a","category":"screen",'
+          '"titleAr":"أول","routeTarget":"noor://index"}]}';
+      const second =
+          '{"entries":[{"id":"b","category":"screen",'
+          '"titleAr":"ثانٍ","routeTarget":"noor://index"}]}';
+
+      final a = MasterIndexRepository(reader: const _StringReader(first));
+      final b = MasterIndexRepository(reader: const _StringReader(first));
+      final c = MasterIndexRepository(reader: const _StringReader(second));
+      addTearDown(() async {
+        await a.close();
+        await b.close();
+        await c.close();
+      });
+
+      await a.ensureBuilt();
+      await b.ensureBuilt();
+      await c.ensureBuilt();
+
+      expect(a.fingerprint, b.fingerprint);
+      expect(a.fingerprint, isNot(c.fingerprint));
+      expect(a.computeFingerprint(), a.fingerprint);
     });
+
+    test('concurrent ensureBuilt shares one build', () async {
+      final counting = _CountingReader(DirectoryAssetTextReader());
+      final concurrent = MasterIndexRepository(reader: counting);
+      addTearDown(() async => concurrent.close());
+
+      await Future.wait(<Future<void>>[
+        concurrent.ensureBuilt(),
+        concurrent.ensureBuilt(),
+        concurrent.ensureBuilt(),
+      ]);
+
+      expect(counting.reads, 1);
+      expect(concurrent.entries, isNotEmpty);
+      expect(concurrent.state, isA<IndexReady>());
+    });
+
+    test('reopen after close rebuilds from a fresh stream', () async {
+      await repo.ensureBuilt();
+      final before = repo.entries.length;
+      await repo.close();
+      expect(repo.state, isA<IndexIdle>());
+      final probe = repo.states.listen((_) {});
+      expect(probe, isA<StreamSubscription<IndexBuildState>>());
+      await probe.cancel();
+
+      await repo.ensureBuilt();
+      expect(repo.entries, hasLength(before));
+      expect(repo.state, isA<IndexReady>());
+    });
+
+    test(
+      'incomplete entries are rejected; all-invalid means failure',
+      () async {
+        const partial =
+            '{"entries":['
+            '{"id":"ok","category":"screen","titleAr":"صحيح","routeTarget":"noor://index"},'
+            '{"id":"","category":"screen","titleAr":"بلا معرف","routeTarget":"noor://index"},'
+            '{"id":"bad","category":"unknown","titleAr":"بلا تصنيف","routeTarget":"noor://index"}'
+            ']}';
+
+        final filtered = MasterIndexRepository(
+          reader: const _StringReader(partial),
+        );
+        addTearDown(() async => filtered.close());
+        await filtered.ensureBuilt();
+        expect(filtered.entries, hasLength(1));
+        expect(filtered.entries.single.id, 'ok');
+
+        const allBad =
+            '{"entries":[{"id":"","category":"screen",'
+            '"titleAr":"ناقص","routeTarget":"noor://index"}]}';
+        final failed = MasterIndexRepository(
+          reader: const _StringReader(allBad),
+        );
+        addTearDown(() async => failed.close());
+        await failed.ensureBuilt();
+        expect(failed.state, isA<IndexFailed>());
+        expect(failed.entries, isEmpty);
+        expect(await failed.summary(), isNull);
+      },
+    );
 
     test('IndexEntry can be constructed with required fields', () {
       final entry = IndexEntry(
@@ -71,12 +189,10 @@ void main() {
       expect(cats, contains(IndexCategory.astronomy));
       expect(cats, contains(IndexCategory.event));
       expect(cats, contains(IndexCategory.screen));
-      // All entries have stable navigation targets.
       for (final e in repo.entries) {
         expect(e.routeTarget, startsWith('noor://'));
         expect(e.id, isNotEmpty);
       }
-      // IDs are unique.
       final ids = repo.entries.map((e) => e.id).toList();
       expect(ids.toSet().length, equals(ids.length));
     });
@@ -85,7 +201,6 @@ void main() {
       'Unified search accuracy in Arabic (hamza/tashkeel normalization)',
       () async {
         await repo.ensureBuilt();
-        // Search with tashkeel variant should still match (normalization).
         final hits = await repo.search((
           text: 'بَقَرَة',
           kinds: <IndexCategory>{IndexCategory.quran},
@@ -93,7 +208,6 @@ void main() {
         ));
         expect(hits, isNotEmpty);
         expect(hits.first.recordId, equals('quran:2'));
-        // Search with a normalized token.
         final hits2 = await repo.search((
           text: 'بقرة',
           kinds: <IndexCategory>{IndexCategory.quran},
