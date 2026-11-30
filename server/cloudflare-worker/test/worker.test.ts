@@ -152,7 +152,7 @@ test('returns a calculation table whose numbers come from astronomy-engine', asy
   assert.equal(body.disclaimer, 'معلومات فلكية تعليمية، وليست تنبؤًا');
 });
 
-test('uses the Gemini key header and pinned gemini-2.5-flash endpoint in ask mode', async () => {
+test('uses the Gemini key header and pinned gemini-3.5-flash-lite endpoint in ask mode', async () => {
   let url = '';
   let init: RequestInit | undefined;
   const handler = createHandler({
@@ -166,7 +166,7 @@ test('uses the Gemini key header and pinned gemini-2.5-flash endpoint in ask mod
   assert.equal(response.status, 200);
   assert.equal(
     url,
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
   );
   assert.equal(new Headers(init?.headers).get('x-goog-api-key'), 'test-key');
   const body = bodyOf(init);
