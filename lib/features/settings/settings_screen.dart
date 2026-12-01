@@ -132,6 +132,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
+    final usesFirebase = AppConstants.useFirebaseAi;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(
@@ -264,7 +265,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                l10n.aiExternalProviderNotice,
+                usesFirebase
+                    ? l10n.aiProviderNoticeFirebase
+                    : l10n.aiProviderNoticeWorker,
                 style: TextStyle(
                   fontSize: 13,
                   color: Theme.of(context).colorScheme.onSecondaryContainer,

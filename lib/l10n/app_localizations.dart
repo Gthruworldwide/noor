@@ -755,7 +755,7 @@ abstract class AppLocalizations {
   /// No description provided for @notActivated.
   ///
   /// In ar, this message translates to:
-  /// **'ميزة السؤال غير مفعّلة بعد. افتح الإعدادات وضبط عنوان خدمة الذكاء الاصطناعي (Cloudflare Worker)، ثم جرّب مجددًا.'**
+  /// **'ميزة السؤال غير مفعّلة بعد. اضبط خدمة الذكاء الاصطناعي من الإعدادات أو عند بناء التطبيق، ثم جرّب مجددًا.'**
   String get notActivated;
 
   /// No description provided for @askHint.
@@ -889,6 +889,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'أسئلتك في ميزة الذكاء الاصطناعي تُرسل إلى مزوّد خارجي (Google أو Cloudflare) لمعالجتها'**
   String get aiExternalProviderNotice;
+
+  /// No description provided for @aiProviderNoticeFirebase.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه النسخة تستخدم Firebase AI Logic من Google، وتُرسل أسئلة السؤال والبحث بالمعنى إلى Google Gemini مباشرة عبر Firebase. يظل عنوان Cloudflare Worker مطلوبًا لسؤال الفلك وللتراجع عند الحاجة.'**
+  String get aiProviderNoticeFirebase;
+
+  /// No description provided for @aiProviderNoticeWorker.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه النسخة تستخدم Cloudflare Worker، وتُرسل أسئلة السؤال والبحث بالمعنى إلى Cloudflare ثم إلى مزوّد النموذج المهيأ.'**
+  String get aiProviderNoticeWorker;
 
   /// No description provided for @askDisclaimer.
   ///

@@ -59,11 +59,11 @@ class MissingEndpointFailure extends AppFailure {
       );
 }
 
-/// الخادم الوسيط موجود لكنه لم يُضبط بعد (لا مزوّد متاح).
+/// لا يوجد مزوّد ذكاء اصطناعي مُعدّ في الخادم أو في بناء التطبيق.
 class AiNotConfiguredFailure extends AppFailure {
   const AiNotConfiguredFailure()
     : super(
-        'خدمة الذكاء الاصطناعي غير مُعدّة على الخادم. راجع إعدادات Worker.',
+        'خدمة الذكاء الاصطناعي غير مُعدّة. راجع إعدادات الخادم أو قيم بناء التطبيق.',
       );
 }
 

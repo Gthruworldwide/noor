@@ -246,3 +246,11 @@ Conclusion: the meaning/translation leak is confined to the raw `englishNameTran
 - done: Worker `npm run typecheck` passed; `npm test` 35/35 passed with the new prompt assertion for the verbatim transliteration rule and `Al-Baqarah`. Cache key bumped to `ai:answer:v2` so old cached answers cannot bypass the new prompt.
 - done (post-session conflict pass): the incomplete concurrent «islamic events / reminders» work was excluded (its files were restored/removed because it contained unverified religious claims and did not compile). Remaining import/syntax conflicts in `lib/features/shell.dart` and `lib/features/prayer/prayer_screen.dart` were fixed.
 - verified: `flutter analyze` — No issues found!; full `flutter test` — **219/219** passed, including the 4 new Latin-name tests. `dart format` applied to the touched Dart files.
+
+### Firebase AI Logic migration (opt-in; local verification only)
+
+- done: added a provider abstraction under `lib/services/ai` (`AiProvider`, `WorkerAiProvider`, `FirebaseAiProvider`). Only `ask`/`refs` can switch to Firebase; the astronomy tool loop always uses the Worker.
+- done: `NOOR_AI_PROVIDER` is a compile-time flag defaulting to `worker`. `DefaultFirebaseOptions` reads every identifier from `--dart-define`; no keys or project IDs live in Dart or Git. App Check uses Play Integrity on Android and App Attest/DeviceCheck on iOS, with debug providers in debug builds only and no committed debug token.
+- done: shared client guard (question/answer limits, refs sanitization, fixed source-claim rejection) and a local 3-second cooldown for both providers.
+- verified: `flutter analyze` clean; full `flutter test` passed (see the phase summary for the count); `dart format --set-exit-if-changed` clean.
+- not verified here: real-device App Check/Gemini requests and the iOS App Attest capability, because no Android device or macOS/Xcode environment is available. The Worker path remains the default and the rollback.
