@@ -262,6 +262,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get workerHint => 'https://YOUR-WORKER.workers.dev/ask';
 
   @override
+  String get testWorker => 'اختبار الاتصال بالخادم';
+
+  @override
+  String get workerChecking => 'جارٍ فحص الخادم...';
+
+  @override
+  String get workerReady =>
+      'تم الوصول إلى Worker والعثور على إعداد لمزوّد واحد على الأقل. لم يتم اختبار مفاتيح الوصول أو استجابة المزوّد.';
+
+  @override
   String get saveAddress => 'حفظ العنوان';
 
   @override

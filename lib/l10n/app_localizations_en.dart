@@ -265,6 +265,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workerHint => 'https://YOUR-WORKER.workers.dev/ask';
 
   @override
+  String get testWorker => 'Test server connection';
+
+  @override
+  String get workerChecking => 'Checking server...';
+
+  @override
+  String get workerReady =>
+      'Worker is reachable and at least one provider setting is present. Credentials and the live provider response were not tested.';
+
+  @override
   String get saveAddress => 'Save address';
 
   @override

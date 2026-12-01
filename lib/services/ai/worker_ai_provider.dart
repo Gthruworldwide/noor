@@ -23,6 +23,16 @@ class WorkerAiProvider implements AiProvider {
     return endpoint;
   }
 
+  /// Checks Worker reachability and provider configuration without calling an LLM.
+  /// [endpoint] lets Settings test the text field before it is saved.
+  Future<void> checkAvailability({String? endpoint}) async {
+    final supplied = endpoint?.trim();
+    if (supplied != null && supplied.isEmpty) {
+      throw const MissingEndpointFailure();
+    }
+    await _api.aiHealthCheck(endpoint: supplied ?? await _endpoint());
+  }
+
   @override
   Future<bool> isConfigured() async {
     try {

@@ -18,9 +18,10 @@ export interface ProviderDeps {
 /** Gemini → Workers AI → Anthropic. Optional providers are simply absent. */
 export function createProviders(env: Env, deps: ProviderDeps = {}): LlmProvider[] {
   const providers: LlmProvider[] = [];
-  if (env.GEMINI_API_KEY) {
+  const geminiApiKey = env.GEMINI_API_KEY?.trim();
+  if (geminiApiKey) {
     providers.push(new GeminiProvider({
-      apiKey: env.GEMINI_API_KEY,
+      apiKey: geminiApiKey,
       model: env.GEMINI_MODEL ?? GEMINI_MODEL,
       fetchImpl: deps.fetchImpl,
       defaultTimeoutMs: deps.defaultTimeoutMs,
@@ -33,9 +34,10 @@ export function createProviders(env: Env, deps: ProviderDeps = {}): LlmProvider[
       defaultTimeoutMs: deps.defaultTimeoutMs,
     }));
   }
-  if (env.ANTHROPIC_API_KEY) {
+  const anthropicApiKey = env.ANTHROPIC_API_KEY?.trim();
+  if (anthropicApiKey) {
     providers.push(new AnthropicProvider({
-      apiKey: env.ANTHROPIC_API_KEY,
+      apiKey: anthropicApiKey,
       model: env.ANTHROPIC_MODEL ?? ANTHROPIC_MODEL,
       fetchImpl: deps.fetchImpl,
       defaultTimeoutMs: deps.defaultTimeoutMs,

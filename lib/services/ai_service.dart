@@ -40,6 +40,12 @@ class AiService {
   /// Whether the selected provider has the configuration it needs.
   Future<bool> isConfigured() => _provider.isConfigured();
 
+  /// يفحص وصول التطبيق إلى Worker ووجود مزوّد مهيأ، دون إرسال سؤال.
+  /// لا يستهلك رصيد النموذج ولا يثبت صلاحية مفاتيح المزوّد. يظل هذا الفحص
+  /// خاصًا بـ Worker حتى في بناء Firebase، لأن الفلك والتراجع يعتمدان عليه.
+  Future<void> checkAvailability({String? endpoint}) =>
+      _worker.checkAvailability(endpoint: endpoint);
+
   /// إجابة معلومات عامة. التنبيه الثابت يُعرض في الواجهة دائمًا.
   Future<String> ask(String question) async {
     final normalized = normalizeAiQuestion(question);

@@ -10,6 +10,7 @@ import 'package:noor/core/api.dart';
 import 'package:noor/core/constants.dart';
 import 'package:noor/core/failures.dart';
 import 'package:noor/core/prefs.dart';
+import 'package:noor/services/ai_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -51,10 +52,137 @@ void main() {
     expect(failure, isA<AiNotConfiguredFailure>());
   });
 
-  test('a generic 503 keeps the local endpoint setup hint', () async {
-    final failure = await failureFor(http.Response('', 503));
-    expect(failure, isA<MissingEndpointFailure>());
+  test(
+    'a generic 503 is a server availability issue, not a missing endpoint',
+    () async {
+      final failure = await failureFor(http.Response('', 503));
+      expect(failure, isA<AiServiceUnavailableFailure>());
+      expect(failure, isNot(isA<MissingEndpointFailure>()));
+    },
+  );
+
+  test(
+    '503 rate-limit infrastructure failures are classified separately',
+    () async {
+      final failure = await failureFor(
+        http.Response(
+          jsonEncode(<String, String>{'code': 'AI_RATE_LIMIT_UNAVAILABLE'}),
+          503,
+          headers: <String, String>{'content-type': 'application/json'},
+        ),
+      );
+      expect(failure, isA<AiRateLimitServiceFailure>());
+    },
+  );
+
+  test(
+    '503 unavailable astronomical references have their own failure',
+    () async {
+      final failure = await failureFor(
+        http.Response(
+          jsonEncode(<String, String>{'code': 'AI_REFERENCES_NOT_CONFIGURED'}),
+          503,
+          headers: <String, String>{'content-type': 'application/json'},
+        ),
+      );
+      expect(failure, isA<AiReferencesNotConfiguredFailure>());
+    },
+  );
+
+  test('404 identifies a wrong Worker route', () async {
+    final failure = await failureFor(http.Response('', 404));
+    expect(failure, isA<AiEndpointNotFoundFailure>());
   });
+
+  test('405 identifies an outdated Worker without the health method', () async {
+    final failure = await failureFor(http.Response('', 405));
+    expect(failure, isA<AiEndpointNotFoundFailure>());
+  });
+
+  test('403 identifies a Worker access policy failure', () async {
+    final failure = await failureFor(http.Response('', 403));
+    expect(failure, isA<AiAccessDeniedFailure>());
+  });
+
+  test('429 identifies a rate limit response', () async {
+    final failure = await failureFor(http.Response('', 429));
+    expect(failure, isA<AiRateLimitedFailure>());
+  });
+
+  test('502 identifies an upstream gateway failure', () async {
+    final failure = await failureFor(
+      http.Response(
+        jsonEncode(<String, String>{'code': 'AI_GATEWAY_ERROR'}),
+        502,
+        headers: <String, String>{'content-type': 'application/json'},
+      ),
+    );
+    expect(failure, isA<AiGatewayFailure>());
+  });
+
+  test(
+    'empty endpoint is the only case reported as missing endpoint',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final service = AiService();
+      await expectLater(
+        service.ask('ما حكم الصوم؟'),
+        throwsA(isA<MissingEndpointFailure>()),
+      );
+    },
+  );
+
+  test('non-HTTPS endpoint is rejected before a request is sent', () async {
+    final client = ApiClient(
+      client: MockClient((_) async {
+        fail('No network request should be sent for an invalid endpoint');
+      }),
+    );
+    await expectLater(
+      client.aiRequest(
+        endpoint: 'http://example.test/ask',
+        question: 'ما حكم الصوم؟',
+      ),
+      throwsA(isA<InvalidAiEndpointFailure>()),
+    );
+  });
+
+  test(
+    'health check replaces the ask path with health and sends GET',
+    () async {
+      final client = ApiClient(
+        client: MockClient((request) async {
+          expect(request.method, 'GET');
+          expect(request.url.path, '/api/health');
+          return http.Response(
+            jsonEncode(<String, String>{'status': 'ready'}),
+            200,
+            headers: <String, String>{'content-type': 'application/json'},
+          );
+        }),
+      );
+      await client.aiHealthCheck(endpoint: 'https://example.test/api/ask');
+    },
+  );
+
+  test(
+    'health check distinguishes a deployed Worker without a provider',
+    () async {
+      final client = ApiClient(
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode(<String, String>{'code': 'AI_NOT_CONFIGURED'}),
+            503,
+            headers: <String, String>{'content-type': 'application/json'},
+          ),
+        ),
+      );
+      await expectLater(
+        client.aiHealthCheck(endpoint: endpoint),
+        throwsA(isA<AiNotConfiguredFailure>()),
+      );
+    },
+  );
 
   test(
     'a random local device id is accepted, persisted and sent only as a header',

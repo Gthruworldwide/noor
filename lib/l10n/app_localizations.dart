@@ -554,6 +554,24 @@ abstract class AppLocalizations {
   /// **'https://YOUR-WORKER.workers.dev/ask'**
   String get workerHint;
 
+  /// No description provided for @testWorker.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختبار الاتصال بالخادم'**
+  String get testWorker;
+
+  /// No description provided for @workerChecking.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ فحص الخادم...'**
+  String get workerChecking;
+
+  /// No description provided for @workerReady.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الوصول إلى Worker والعثور على إعداد لمزوّد واحد على الأقل. لم يتم اختبار مفاتيح الوصول أو استجابة المزوّد.'**
+  String get workerReady;
+
   /// No description provided for @saveAddress.
   ///
   /// In ar, this message translates to:

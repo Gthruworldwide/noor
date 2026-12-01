@@ -15,7 +15,7 @@ Noor is a native Flutter application for Android and iOS. The app is Arabic-firs
 | Background audio | just_audio + audio_service | Local files can play offline; stream URLs need internet |
 | Mushaf download | Dart HTTP + `WakelockPlus` | Runs only while the app is open; resumes from local DB and `.part` files after restart |
 | Hadith | fawazahmed0/hadith-api editions | Only user-downloaded verified editions can be searched offline |
-| AI ask | `lib/services/ai` provider abstraction: Cloudflare Worker proxy (default) or opt-in Firebase AI Logic → Gemini Developer API | Requires internet; the Worker is the rollback path, astronomy always uses the Worker tool loop, and strict validation is reapplied to every provider |
+| AI ask | `lib/services/ai` provider abstraction: Cloudflare Worker proxy (default) or opt-in Firebase AI Logic → Gemini Developer API | Requires internet; the Worker is the rollback path, astronomy always uses the Worker tool loop, and strict validation is reapplied to every provider. Worker `GET /health`, error codes and client failure mapping are documented in `AI_ERROR_CONTRACT.md`. |
 | Global search | Local indexed data | Searches only data actually stored on device |
 | Astronomy | `astronomia 1.1.1` (Meeus), reviewed NASA event catalog, optional JPL Horizons | Local calculations and cached NASA events work offline; Horizons verification needs network |
 

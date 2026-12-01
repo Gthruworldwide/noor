@@ -72,7 +72,7 @@ function allowedOrigin(request: Request, env: Env): string | null {
 function corsHeaders(origin: string): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, X-Device-ID',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': 'no-store',
@@ -160,14 +160,27 @@ export function createHandler(deps: HandlerDeps = {}) {
 
       const headers = corsHeaders(origin);
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-      if (request.method !== 'POST') {
-        return Response.json({ error: 'Method not allowed' }, { status: 405, headers });
-      }
 
       const providers = deps.providers ?? createProviders(env, {
         fetchImpl,
         defaultTimeoutMs: deps.upstreamTimeoutMs ?? DEFAULT_UPSTREAM_TIMEOUT_MS,
       });
+      const pathSegments = new URL(request.url).pathname.split('/').filter(Boolean);
+      const isHealthRequest = pathSegments.at(-1) === 'health';
+      if (request.method === 'GET' && isHealthRequest) {
+        if (providers.length === 0) {
+          return Response.json(
+            { code: 'AI_NOT_CONFIGURED', status: 'not_configured' },
+            { status: 503, headers },
+          );
+        }
+        // Deliberately does not call a provider or reveal provider names/secrets.
+        return Response.json({ status: 'ready' }, { status: 200, headers });
+      }
+      if (request.method !== 'POST') {
+        return Response.json({ error: 'Method not allowed' }, { status: 405, headers });
+      }
+
       if (providers.length === 0) {
         return Response.json(
           { code: 'AI_NOT_CONFIGURED', error: 'AI service is not configured' },
@@ -178,12 +191,20 @@ export function createHandler(deps: HandlerDeps = {}) {
       // Per-IP limit is enforced only when the Cloudflare binding is configured.
       // The binding is the abuse control; the size caps below are defence in depth.
       if (env.RATE_LIMITER) {
-        const key = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-        const outcome = await env.RATE_LIMITER.limit({ key });
-        if (!outcome.success) {
+        try {
+          const key = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+          const outcome = await env.RATE_LIMITER.limit({ key });
+          if (!outcome.success) {
+            return Response.json(
+              { code: 'AI_RATE_LIMITED', error: 'تم تجاوز حد الطلبات. حاول بعد قليل.' },
+              { status: 429, headers: { ...headers, 'Retry-After': '60' } },
+            );
+          }
+        } catch {
+          // Do not misreport a rate-limit infrastructure outage as an LLM outage.
           return Response.json(
-            { error: 'تم تجاوز حد الطلبات. حاول بعد قليل.' },
-            { status: 429, headers: { ...headers, 'Retry-After': '60' } },
+            { code: 'AI_RATE_LIMIT_UNAVAILABLE', error: 'Rate-limit service is unavailable' },
+            { status: 503, headers: { ...headers, 'Retry-After': '60' } },
           );
         }
       }
@@ -262,8 +283,8 @@ export function createHandler(deps: HandlerDeps = {}) {
       } catch {
         // Fail closed: an unavailable abuse counter must not silently disable limits.
         return Response.json(
-          { code: 'AI_UNAVAILABLE', error: 'AI service is not available' },
-          { status: 503, headers },
+          { code: 'AI_RATE_LIMIT_UNAVAILABLE', error: 'Rate-limit storage is unavailable' },
+          { status: 503, headers: { ...headers, 'Retry-After': '60' } },
         );
       }
 
@@ -287,7 +308,7 @@ export function createHandler(deps: HandlerDeps = {}) {
         if (mode === 'astronomy') {
           if (!deps.references) {
             return Response.json(
-              { error: 'Reference library is not configured' },
+              { code: 'AI_REFERENCES_NOT_CONFIGURED', error: 'Reference library is not configured' },
               { status: 503, headers },
             );
           }
@@ -343,7 +364,10 @@ export function createHandler(deps: HandlerDeps = {}) {
           return Response.json({ error: 'أداة غير مسموحة.' }, { status: 400, headers });
         }
         // Do not forward provider response bodies; they can contain sensitive diagnostics.
-        return Response.json({ error: 'تعذر الحصول على إجابة من مزود الخدمة.' }, { status: 502, headers });
+        return Response.json(
+          { code: 'AI_GATEWAY_ERROR', error: 'تعذر الحصول على إجابة من مزود الخدمة.' },
+          { status: 502, headers },
+        );
       }
     },
   };
