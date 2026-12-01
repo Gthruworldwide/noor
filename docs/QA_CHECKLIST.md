@@ -52,6 +52,13 @@
 - [ ] AI cannot generate canonical Qur'an/Hadith text; verified local source is used for quotations.
 - [ ] Provider fallback works on 429/timeout/invalid JSON; all providers failing shows exactly `ميزة الذكاء الاصطناعي غير متاحة الآن، حاول لاحقًا`.
 - [ ] Settings and About show exactly `أسئلتك في ميزة الذكاء الاصطناعي تُرسل إلى مزوّد خارجي (Google أو Cloudflare) لمعالجتها`; no location is sent.
+- [ ] A `NOOR_AI_PROVIDER=firebase` build initializes Firebase lazily, obtains an App Check token, and returns the same fixed refusal for source-claim output; the Worker build still works as the rollback.
+- [ ] Firebase identifiers appear only in build-time `--dart-define` values; no `google-services.json`, `GoogleService-Info.plist`, API key or project ID is committed.
+- [ ] Astronomy asks still reach the Worker even when the text provider is Firebase.
+- [ ] A generic `503` with no known `code` is shown as a server-availability failure, never as “set the Worker URL”; only an empty saved/build endpoint triggers `MissingEndpointFailure`.
+- [ ] A non-HTTPS or malformed endpoint is rejected before any request is sent.
+- [ ] Settings → “Test server connection” calls `GET /health`: `200 ready` succeeds, `503 AI_NOT_CONFIGURED` reports a missing Worker provider, and an older Worker returning `405` is reported as an outdated/unsupported route.
+- [ ] A failing Cloudflare Rate Limiting binding or abuse-counter store shows the rate-limit-service failure, not the all-providers failure.
 - [ ] Worker cache (24 h), per-device/global daily caps, per-IP rate limiting and budget alerts are active before any public release.
 
 ## Astronomy (education-only guardrails)

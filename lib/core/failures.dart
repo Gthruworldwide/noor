@@ -59,11 +59,74 @@ class MissingEndpointFailure extends AppFailure {
       );
 }
 
-/// الخادم الوسيط موجود لكنه لم يُضبط بعد (لا مزوّد متاح).
+/// عنوان Worker مُعدّ لكنه غير صالح: ليس HTTPS كاملًا، أو يحوي بيانات دخول
+/// أو معاملات استعلام أو مقطعًا غير مسموح.
+class InvalidAiEndpointFailure extends AppFailure {
+  const InvalidAiEndpointFailure()
+    : super(
+        'عنوان خدمة الذكاء الاصطناعي غير صالح. أدخل رابط HTTPS كاملًا دون بيانات دخول أو معاملات إضافية.',
+      );
+}
+
+/// المسار غير موجود أو أن إصدار Worker المنشور لا يدعم العملية المطلوبة.
+class AiEndpointNotFoundFailure extends AppFailure {
+  const AiEndpointNotFoundFailure()
+    : super(
+        'تعذر العثور على مسار خدمة الذكاء الاصطناعي أو أن إصدار Worker لا يدعمه. تحقق من نشر Worker وعنوان الخدمة.',
+      );
+}
+
+/// سياسة الوصول أو المصادقة على Worker رفضت الطلب.
+class AiAccessDeniedFailure extends AppFailure {
+  const AiAccessDeniedFailure()
+    : super(
+        'رفض الخادم الوسيط الوصول إلى الطلب. راجع سياسات الوصول وإعدادات Worker.',
+      );
+}
+
+/// لا يوجد مزوّد مهيأ على Worker، أو أن قيم بناء Firebase ناقصة.
+/// يبقى النص محايدًا لأن المسارين يستخدمون هذا النوع.
 class AiNotConfiguredFailure extends AppFailure {
   const AiNotConfiguredFailure()
     : super(
-        'خدمة الذكاء الاصطناعي غير مُعدّة على الخادم. راجع إعدادات Worker.',
+        'خدمة الذكاء الاصطناعي غير مُعدّة. راجع إعدادات الخادم أو قيم بناء التطبيق.',
+      );
+}
+
+/// تعذّر مخزن حدود الاستخدام أو Cloudflare Rate Limiting؛ مشكلة بنية تحتية
+/// وليست عطلًا في مزوّد النموذج.
+class AiRateLimitServiceFailure extends AppFailure {
+  const AiRateLimitServiceFailure()
+    : super(
+        'خدمة الحماية من كثرة الطلبات لا تستجيب الآن. حاول مرة أخرى لاحقًا.',
+      );
+}
+
+/// طُلب وضع الفلك دون أن تكون مكتبة المراجع مهيأة على Worker.
+class AiReferencesNotConfiguredFailure extends AppFailure {
+  const AiReferencesNotConfiguredFailure()
+    : super('خدمة المراجع الفلكية غير مُعدّة على الخادم حاليًا.');
+}
+
+/// تجاوز حد الطلبات (لكل جهاز أو عالمي أو لكل IP).
+class AiRateLimitedFailure extends AppFailure {
+  const AiRateLimitedFailure()
+    : super('وصلت إلى الحد المسموح من الطلبات. انتظر قليلًا ثم حاول مجددًا.');
+}
+
+/// فشل غير متوقع في بوابة Worker نحو مزوّد النموذج.
+class AiGatewayFailure extends AppFailure {
+  const AiGatewayFailure()
+    : super(
+        'تعذّر على الخادم الوسيط إكمال الطلب إلى مزوّد الذكاء الاصطناعي. حاول لاحقًا.',
+      );
+}
+
+/// Worker نفسه لا يستجيب أو أعاد 503 بلا رمز معروف.
+class AiServiceUnavailableFailure extends AppFailure {
+  const AiServiceUnavailableFailure()
+    : super(
+        'خدمة الذكاء الاصطناعي لا تستجيب حاليًا. تحقق من حالة Worker وحاول لاحقًا.',
       );
 }
 

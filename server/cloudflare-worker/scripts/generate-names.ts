@@ -20,6 +20,16 @@ const OUTPUT = join(
   'llm',
   'proper_names.ts',
 );
+const DART_OUTPUT = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+  'lib',
+  'services',
+  'ai',
+  'ai_proper_names.dart',
+);
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url);
@@ -73,6 +83,21 @@ ${hadithNames.map((n) => `  ${quote(n)},`).join('\n')}
 `;
 
 await writeFile(OUTPUT, body, 'utf8');
+
+// Keep the Flutter prompt list byte-for-byte aligned with the Worker list.
+const allNames = [...surahs, ...reciterNames, ...hadithNames];
+const dartBody = `// Generated from server/cloudflare-worker/src/llm/proper_names.ts.
+// Source generated at: ${generatedAt}
+// Proper names only; never translate them and never use them as religious text.
+// Regenerate with: cd server/cloudflare-worker && npm run generate:names
+
+const kAiProperNames = <String>[
+${allNames.map((name) => `  ${JSON.stringify(name)},`).join('\n')}
+];
+`;
+await writeFile(DART_OUTPUT, dartBody, 'utf8');
+
 console.log(
   `Generated ${OUTPUT} (${surahs.length} surahs, ${reciterNames.length} reciters, ${hadithNames.length} books)`,
 );
+console.log(`Generated ${DART_OUTPUT} (${allNames.length} names)`);

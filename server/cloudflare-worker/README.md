@@ -6,11 +6,11 @@ Providers are tried in order and each receives the **same prompts and the same s
 
 | Order | Provider | Model | Configuration |
 |---|---|---|---|
-| 1 | Gemini REST | `gemini-2.5-flash` | Secret `GEMINI_API_KEY` |
+| 1 | Gemini REST | `gemini-3.5-flash-lite` | Secret `GEMINI_API_KEY` |
 | 2 | Workers AI | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | `AI` binding in `wrangler.toml` |
 | 3 | Anthropic (optional) | `claude-haiku-5-5` | Secret `ANTHROPIC_API_KEY` only when present |
 
-A 429/quota response, a timeout, or output that fails validation moves to the next provider. If all configured providers fail, the Worker returns `503 {"code":"AI_UNAVAILABLE"}` and the app shows the fixed message `ميزة الذكاء الاصطناعي غير متاحة الآن، حاول لاحقًا`. With no provider configured it returns `503 {"code":"AI_NOT_CONFIGURED"}`. Provider response bodies are never forwarded.
+A 429/quota response, a timeout, or output that fails validation moves to the next provider. If all configured providers fail, the Worker returns `503 {"code":"AI_UNAVAILABLE"}` and the app shows the fixed message `ميزة الذكاء الاصطناعي غير متاحة الآن، حاول لاحقًا`. With no provider configured it returns `503 {"code":"AI_NOT_CONFIGURED"}`. The unauthenticated `GET /health` endpoint checks Worker reachability and whether at least one provider binding/secret is configured; it does not call a model, validate credentials, or check quota. Provider response bodies are never forwarded.
 
 Three modes are served from the same `/ask` endpoint:
 
@@ -26,11 +26,11 @@ Three modes are served from the same `/ask` endpoint:
 
 - The app sends only the normalized question text and an optional random 32-hex `X-Device-ID` header for abuse limits. Location, birth data, prayer data and downloaded file paths are never sent. The exact notice `أسئلتك في ميزة الذكاء الاصطناعي تُرسل إلى مزوّد خارجي (Google أو Cloudflare) لمعالجتها` is rendered by the app in Settings and About.
 - Repeated normalized questions reuse a **24-hour** cached answer. Cache keys are SHA-256 hashes of `mode|question|model pins`; no question text is used as a storage key. Optional KV bindings `AI_CACHE` and `AI_LIMITS` are preferred; without them the Worker falls back to the Cache API.
-- Counters hash the day plus device ID (or a fixed global key) only. Defaults: **30 requests/day/device** and **10,000 requests/day globally**; tune with `AI_DEVICE_LIMIT` and `AI_GLOBAL_DAILY_LIMIT`. If a counter store fails, requests fail closed with `AI_UNAVAILABLE`.
+- Counters hash the day plus device ID (or a fixed global key) only. Defaults: **30 requests/day/device** and **10,000 requests/day globally**; tune with `AI_DEVICE_LIMIT` and `AI_GLOBAL_DAILY_LIMIT`. If a counter store or the Cloudflare Rate Limiting binding fails, requests fail closed with `AI_RATE_LIMIT_UNAVAILABLE` (distinct from model/provider failure).
 - The optional `RATE_LIMITER` binding adds 30 requests per 60 seconds per IP. It is enforced only when bound and does not replace WAF rules or budget alerts.
 - The body is capped at **12 KB** by streaming, so omitting `Content-Length` cannot bypass the cap; a question is 5–1500 characters after whitespace is collapsed, and control characters, unknown `mode` values and invalid device IDs are rejected or treated as `unknown`.
 - `ask`/`refs` abort upstream calls after **20 s**; astronomy keeps its 25 s budget. Suggested references are bounded before they reach the app (surah 1–114, ayah 1–286, known book codes, hadith 1–100000); answers are capped at 4000 characters and source-text claims from the model are rejected.
-- Status codes: `400` invalid JSON/mode/question/tool, `403` disallowed Origin, `413` oversized body, `429` per-IP/per-device/global limit or astronomy deadline, `502` uncategorised upstream failure, `503` `AI_UNAVAILABLE` or `AI_NOT_CONFIGURED`, `504` reserved for local proxy timeouts.
+- Status codes: `400` invalid JSON/mode/question/tool, `403` disallowed Origin, `413` oversized body, `429` per-IP/per-device/global limit or astronomy deadline, `502` `AI_GATEWAY_ERROR`, `503` `AI_UNAVAILABLE`, `AI_NOT_CONFIGURED`, `AI_RATE_LIMIT_UNAVAILABLE` or `AI_REFERENCES_NOT_CONFIGURED`, `504` reserved for local proxy timeouts. An unlabelled `503` is treated by the app as Worker/service unavailability, never as a missing local endpoint.
 - Responses carry `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`; provider bodies, question text and device IDs are never logged.
 
 ## Local checks

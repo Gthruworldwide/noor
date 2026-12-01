@@ -123,12 +123,7 @@ class ApiClient {
     String mode = 'ask',
     String? deviceId,
   }) async {
-    final uri = Uri.tryParse(endpoint.trim());
-    if (uri == null || !uri.isAbsolute || uri.scheme != 'https') {
-      throw const MessageFailure(
-        'عنوان خدمة الذكاء الاصطناعي غير صالح. استخدم رابط HTTPS.',
-      );
-    }
+    final uri = _validatedAiEndpoint(endpoint);
     if (!await hasInternet()) throw const NetworkFailure();
 
     final body = jsonEncode(<String, dynamic>{
@@ -148,9 +143,21 @@ class ApiClient {
     } on SocketException catch (e) {
       _record('خدمة السؤال', endpoint, e);
       throw const SourceUnavailableFailure();
+    } on HandshakeException catch (e) {
+      _record('خدمة السؤال', endpoint, e);
+      throw const SourceUnavailableFailure();
+    } on HttpException catch (e) {
+      _record('خدمة السؤال', endpoint, e);
+      throw const SourceUnavailableFailure();
+    } on http.ClientException catch (e) {
+      _record('خدمة السؤال', endpoint, e);
+      throw const SourceUnavailableFailure();
     } on TimeoutException catch (e) {
       _record('خدمة السؤال', endpoint, e);
       throw const TimeoutFailure();
+    } catch (e) {
+      _record('خدمة السؤال', endpoint, e);
+      throw unexpectedFailure(e);
     }
 
     Map<String, dynamic>? decoded;
@@ -162,25 +169,148 @@ class ApiClient {
     }
     final code = decoded?['code'];
 
-    // رموز الخادم الوسيط تُقرأ من الجسم قبل ترجمة الحالة العامة.
-    if (res.statusCode == 503) {
-      if (code == 'AI_UNAVAILABLE') throw const AiUnavailableFailure();
-      if (code == 'AI_NOT_CONFIGURED') throw const AiNotConfiguredFailure();
-      throw const MissingEndpointFailure();
-    }
-    if (res.statusCode == 504) throw const TimeoutFailure();
-    if (res.statusCode == 429) {
-      throw const MessageFailure(
-        'وصلت للحد المسموح به من الطلبات. انتظر قليلًا وحاول مجددًا.',
-      );
-    }
+    // لا نستنتج أبدًا أن عنوان التطبيق مفقود من استجابة HTTP.
+    // MissingEndpointFailure يُطلق فقط قبل إرسال الطلب عندما تكون القيمة فارغة.
     if (res.statusCode != 200) {
-      throw MessageFailure(
-        'تعذّر الحصول على إجابة من خدمة الذكاء الاصطناعي (${res.statusCode}).',
-      );
+      final failure = _mapAiHttpFailure(res.statusCode, code);
+      _record('خدمة السؤال', endpoint, failure, httpCode: res.statusCode);
+      throw failure;
     }
-    if (decoded == null) throw const ParseFailure();
+    if (decoded == null) {
+      const failure = ParseFailure();
+      _record('خدمة السؤال', endpoint, failure, httpCode: res.statusCode);
+      throw failure;
+    }
     return decoded;
+  }
+
+  /// Checks Worker reachability and provider configuration without calling an LLM.
+  /// This is a deployment/configuration check, not a live provider/quota test.
+  Future<void> aiHealthCheck({required String endpoint}) async {
+    final baseUri = _validatedAiEndpoint(endpoint);
+    final segments = baseUri.pathSegments
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (segments.isNotEmpty && segments.last == 'ask') {
+      segments[segments.length - 1] = 'health';
+    } else {
+      segments.add('health');
+    }
+    final healthUri = baseUri.replace(pathSegments: segments);
+
+    if (!await hasInternet()) throw const NetworkFailure();
+
+    late final http.Response response;
+    try {
+      response = await _client
+          .get(healthUri)
+          .timeout(const Duration(seconds: 10));
+    } on SocketException catch (error) {
+      _record('فحص خدمة السؤال', healthUri.toString(), error);
+      throw const SourceUnavailableFailure();
+    } on HandshakeException catch (error) {
+      _record('فحص خدمة السؤال', healthUri.toString(), error);
+      throw const SourceUnavailableFailure();
+    } on HttpException catch (error) {
+      _record('فحص خدمة السؤال', healthUri.toString(), error);
+      throw const SourceUnavailableFailure();
+    } on http.ClientException catch (error) {
+      _record('فحص خدمة السؤال', healthUri.toString(), error);
+      throw const SourceUnavailableFailure();
+    } on TimeoutException catch (error) {
+      _record('فحص خدمة السؤال', healthUri.toString(), error);
+      throw const TimeoutFailure();
+    } catch (error) {
+      _record('فحص خدمة السؤال', healthUri.toString(), error);
+      throw unexpectedFailure(error);
+    }
+
+    Map<String, dynamic>? payload;
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is Map<String, dynamic>) payload = decoded;
+    } on FormatException {
+      payload = null;
+    }
+
+    if (response.statusCode != 200) {
+      final failure = _mapAiHttpFailure(response.statusCode, payload?['code']);
+      _record(
+        'فحص خدمة السؤال',
+        healthUri.toString(),
+        failure,
+        httpCode: response.statusCode,
+      );
+      throw failure;
+    }
+    if (payload?['status'] != 'ready') {
+      const failure = ParseFailure();
+      _record(
+        'فحص خدمة السؤال',
+        healthUri.toString(),
+        failure,
+        httpCode: response.statusCode,
+      );
+      throw failure;
+    }
+  }
+
+  Uri _validatedAiEndpoint(String endpoint) {
+    final uri = Uri.tryParse(endpoint.trim());
+    if (uri == null ||
+        !uri.isAbsolute ||
+        uri.scheme.toLowerCase() != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasFragment ||
+        uri.hasQuery) {
+      throw const InvalidAiEndpointFailure();
+    }
+    return uri;
+  }
+
+  AppFailure _mapAiHttpFailure(int statusCode, Object? code) {
+    switch (code) {
+      case 'AI_NOT_CONFIGURED':
+        return const AiNotConfiguredFailure();
+      case 'AI_UNAVAILABLE':
+        return const AiUnavailableFailure();
+      case 'AI_RATE_LIMIT_UNAVAILABLE':
+        return const AiRateLimitServiceFailure();
+      case 'AI_REFERENCES_NOT_CONFIGURED':
+        return const AiReferencesNotConfiguredFailure();
+      case 'AI_GATEWAY_ERROR':
+        return const AiGatewayFailure();
+      case 'AI_RATE_LIMITED':
+        return const AiRateLimitedFailure();
+    }
+
+    switch (statusCode) {
+      case 400:
+        return const MessageFailure(
+          'تعذر قبول السؤال. راجع محتواه وحاول مجددًا.',
+        );
+      case 413:
+        return const MessageFailure(
+          'السؤال أطول من الحد المسموح. اختصره ثم حاول مجددًا.',
+        );
+      case 401:
+      case 403:
+        return const AiAccessDeniedFailure();
+      case 404:
+      case 405:
+        return const AiEndpointNotFoundFailure();
+      case 429:
+        return const AiRateLimitedFailure();
+      case 502:
+        return const AiGatewayFailure();
+      case 503:
+        return const AiServiceUnavailableFailure();
+      case 504:
+        return const TimeoutFailure();
+      default:
+        return const AiServiceUnavailableFailure();
+    }
   }
 
   void _record(String scope, String url, Object error, {int? httpCode}) {

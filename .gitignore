@@ -37,10 +37,13 @@ migrate_working_dir/
 node_modules/
 server/cloudflare-worker/dist/
 
-# Google/Firebase service configs contain project identifiers and API keys.
-# This app does not use Firebase; keep these files out of version control.
+# Google/Firebase service configs and CLI state contain project identifiers
+# and keys. Values are supplied through --dart-define instead.
 /ios/GoogleService-Info.plist
+/ios/Runner/GoogleService-Info.plist
 /android/app/google-services.json
+/firebase.json
+/.firebaserc
 
 # Dropped-in brand source pack. The integrated assets live under assets/brand/.
 /icon/

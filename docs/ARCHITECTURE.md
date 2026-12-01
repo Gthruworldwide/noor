@@ -15,7 +15,7 @@ Noor is a native Flutter application for Android and iOS. The app is Arabic-firs
 | Background audio | just_audio + audio_service | Local files can play offline; stream URLs need internet |
 | Mushaf download | Dart HTTP + `WakelockPlus` | Runs only while the app is open; resumes from local DB and `.part` files after restart |
 | Hadith | fawazahmed0/hadith-api editions | Only user-downloaded verified editions can be searched offline |
-| AI ask | Cloudflare Worker proxy → Gemini → Workers AI → optional Anthropic | Requires internet and a configured backend; strict validation is reapplied to every provider |
+| AI ask | `lib/services/ai` provider abstraction: Cloudflare Worker proxy (default) or opt-in Firebase AI Logic → Gemini Developer API | Requires internet; the Worker is the rollback path, astronomy always uses the Worker tool loop, and strict validation is reapplied to every provider. Worker `GET /health`, error codes and client failure mapping are documented in `AI_ERROR_CONTRACT.md`. |
 | Global search | Local indexed data | Searches only data actually stored on device |
 | Astronomy | `astronomia 1.1.1` (Meeus), reviewed NASA event catalog, optional JPL Horizons | Local calculations and cached NASA events work offline; Horizons verification needs network |
 
@@ -44,7 +44,7 @@ Proposed tables for the next implementation stage:
 - `favorites`: typed local references to ayah/hadith/recitation.
 - `settings`: non-secret user preferences.
 
-Do not store the AI provider secret in SQLite or SharedPreferences. Only the public Worker endpoint and a random, non-identifying device ID may be configured/stored in the app; the ID is used solely for abuse limits. Cache and counter keys in the Worker are SHA-256 hashes, never question text.
+Do not store the AI provider secret in SQLite or SharedPreferences. In the Worker path only the public endpoint and a random, non-identifying device ID may be configured/stored in the app; the ID is used solely for abuse limits. Cache and counter keys in the Worker are SHA-256 hashes, never question text. The opt-in Firebase AI Logic path stores no API key at all: Firebase identifiers come from `--dart-define` at build time and requests carry an App Check token.
 
 ## Large audio strategy
 

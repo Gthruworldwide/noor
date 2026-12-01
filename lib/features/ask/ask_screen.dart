@@ -2,10 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../core/constants.dart';
 import '../../core/di.dart';
 import '../../core/failures.dart';
-import '../../core/prefs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/app_localizations_ar.dart';
 import '../../widgets/common.dart';
@@ -22,18 +20,17 @@ class _AskScreenState extends State<AskScreen> {
   String? _answer;
   bool _loading = false;
   AppFailure? _error;
-  bool _hasEndpoint = false;
+  bool _isConfigured = false;
 
   @override
   void initState() {
     super.initState();
-    _loadEndpoint();
+    _loadConfiguration();
   }
 
-  Future<void> _loadEndpoint() async {
-    final saved = await AppPrefs.aiEndpoint();
-    final endpoint = (saved ?? AppConstants.aiEndpoint).trim();
-    if (mounted) setState(() => _hasEndpoint = endpoint.isNotEmpty);
+  Future<void> _loadConfiguration() async {
+    final configured = await aiService.isConfigured();
+    if (mounted) setState(() => _isConfigured = configured);
   }
 
   @override
@@ -72,7 +69,7 @@ class _AskScreenState extends State<AskScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         Text(l10n.askDescription, style: const TextStyle(fontSize: 16)),
-        if (!_hasEndpoint)
+        if (!_isConfigured)
           Padding(
             padding: EdgeInsets.only(top: 10),
             child: Text(

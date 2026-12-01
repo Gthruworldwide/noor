@@ -27,9 +27,23 @@ class AppConstants {
   /// ويمكن للمستخدم تغييره لاحقًا من الإعدادات (قيمة غير حساسة).
   static const aiEndpoint = String.fromEnvironment('NOOR_AI_ENDPOINT');
 
-  /// للتوثيق فقط: القيم الفعلية مُثبَّتة في server/cloudflare-worker/src/env.ts
-  /// وwrangler.toml؛ التطبيق لا يختار نموذجًا ولا يرسل مفتاحًا.
+  /// اسم الطراز مُثبَّت عن قصد ويُستخدم في مساري Worker وFirebase فقط؛
+  /// لا يختاره المستخدم ولا يُرسل أي مفتاح من التطبيق. القيم الفعلية للـ Worker
+  /// في server/cloudflare-worker/src/env.ts وwrangler.toml.
   static const aiModel = 'gemini-3.5-flash-lite';
+
+  /// المزوّد الافتراضي هو Worker. لا يُفعّل مسار Firebase إلا بعد تحقّق
+  /// جهازي حقيقي، عبر --dart-define=NOOR_AI_PROVIDER=firebase.
+  static const aiProvider = String.fromEnvironment(
+    'NOOR_AI_PROVIDER',
+    defaultValue: 'worker',
+  );
+
+  /// مهلة بسيطة محلية تمنع الضغط المتكرر على زر الإرسال أو البحث بالمعنى.
+  static const aiCooldown = Duration(seconds: 3);
+
+  static bool get useFirebaseAi =>
+      aiProvider.trim().toLowerCase() == 'firebase';
 
   /// إشعار الخصوصية الثابت في الإعدادات و«عن التطبيق».
   static const aiPrivacyNotice =

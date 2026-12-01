@@ -265,6 +265,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workerHint => 'https://YOUR-WORKER.workers.dev/ask';
 
   @override
+  String get testWorker => 'Test server connection';
+
+  @override
+  String get workerChecking => 'Checking server...';
+
+  @override
+  String get workerReady =>
+      'Worker is reachable and at least one provider setting is present. Credentials and the live provider response were not tested.';
+
+  @override
   String get saveAddress => 'Save address';
 
   @override
@@ -379,7 +389,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notActivated =>
-      'The ask feature isn\'t activated yet. Open Settings and set the AI service address (Cloudflare Worker), then try again.';
+      'The ask feature isn\'t activated yet. Configure the AI service in Settings or at build time, then try again.';
 
   @override
   String get askHint =>
@@ -455,6 +465,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiExternalProviderNotice =>
       'Questions in the AI feature are sent to an external provider (Google or Cloudflare) for processing';
+
+  @override
+  String get aiProviderNoticeFirebase =>
+      'This build uses Firebase AI Logic from Google. Ask and meaning-search questions go to Google Gemini directly through Firebase. A Cloudflare Worker address is still required for astronomy questions and for rollback.';
+
+  @override
+  String get aiProviderNoticeWorker =>
+      'This build uses a Cloudflare Worker. Ask and meaning-search questions go to Cloudflare and then to the configured model provider.';
 
   @override
   String get askDisclaimer =>

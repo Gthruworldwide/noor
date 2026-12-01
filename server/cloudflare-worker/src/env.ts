@@ -27,7 +27,7 @@ export interface Env {
 }
 
 /** Configured Gemini model (primary provider). */
-export const GEMINI_MODEL = 'gemini-2.5-flash';
+export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 /** Configured Workers AI model (fallback provider). */
 export const WORKERS_AI_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 /** Verified live Anthropic model ID (optional third provider only). */

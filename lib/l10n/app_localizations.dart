@@ -554,6 +554,24 @@ abstract class AppLocalizations {
   /// **'https://YOUR-WORKER.workers.dev/ask'**
   String get workerHint;
 
+  /// No description provided for @testWorker.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختبار الاتصال بالخادم'**
+  String get testWorker;
+
+  /// No description provided for @workerChecking.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ فحص الخادم...'**
+  String get workerChecking;
+
+  /// No description provided for @workerReady.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الوصول إلى Worker والعثور على إعداد لمزوّد واحد على الأقل. لم يتم اختبار مفاتيح الوصول أو استجابة المزوّد.'**
+  String get workerReady;
+
   /// No description provided for @saveAddress.
   ///
   /// In ar, this message translates to:
@@ -755,7 +773,7 @@ abstract class AppLocalizations {
   /// No description provided for @notActivated.
   ///
   /// In ar, this message translates to:
-  /// **'ميزة السؤال غير مفعّلة بعد. افتح الإعدادات وضبط عنوان خدمة الذكاء الاصطناعي (Cloudflare Worker)، ثم جرّب مجددًا.'**
+  /// **'ميزة السؤال غير مفعّلة بعد. اضبط خدمة الذكاء الاصطناعي من الإعدادات أو عند بناء التطبيق، ثم جرّب مجددًا.'**
   String get notActivated;
 
   /// No description provided for @askHint.
@@ -889,6 +907,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'أسئلتك في ميزة الذكاء الاصطناعي تُرسل إلى مزوّد خارجي (Google أو Cloudflare) لمعالجتها'**
   String get aiExternalProviderNotice;
+
+  /// No description provided for @aiProviderNoticeFirebase.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه النسخة تستخدم Firebase AI Logic من Google، وتُرسل أسئلة السؤال والبحث بالمعنى إلى Google Gemini مباشرة عبر Firebase. يظل عنوان Cloudflare Worker مطلوبًا لسؤال الفلك وللتراجع عند الحاجة.'**
+  String get aiProviderNoticeFirebase;
+
+  /// No description provided for @aiProviderNoticeWorker.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه النسخة تستخدم Cloudflare Worker، وتُرسل أسئلة السؤال والبحث بالمعنى إلى Cloudflare ثم إلى مزوّد النموذج المهيأ.'**
+  String get aiProviderNoticeWorker;
 
   /// No description provided for @askDisclaimer.
   ///

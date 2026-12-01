@@ -152,7 +152,7 @@ test('returns a calculation table whose numbers come from astronomy-engine', asy
   assert.equal(body.disclaimer, 'معلومات فلكية تعليمية، وليست تنبؤًا');
 });
 
-test('uses the Gemini key header and pinned gemini-2.5-flash endpoint in ask mode', async () => {
+test('uses the Gemini key header and pinned gemini-3.5-flash-lite endpoint in ask mode', async () => {
   let url = '';
   let init: RequestInit | undefined;
   const handler = createHandler({
@@ -166,7 +166,7 @@ test('uses the Gemini key header and pinned gemini-2.5-flash endpoint in ask mod
   assert.equal(response.status, 200);
   assert.equal(
     url,
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
   );
   assert.equal(new Headers(init?.headers).get('x-goog-api-key'), 'test-key');
   const body = bodyOf(init);
@@ -430,6 +430,34 @@ const textGeneration = (
   text: string,
 ): LlmGeneration => ({ provider, text, toolCalls: [] });
 
+test('GET /health confirms Worker reachability and provider configuration without invoking a model', async () => {
+  let providerCalls = 0;
+  const handler = createHandler({
+    providers: [fakeProvider('gemini', async () => {
+      providerCalls += 1;
+      return textGeneration('gemini', 'must not be called');
+    })],
+  });
+  const response = await handler.fetch(new Request('https://example.test/api/health'), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: 'ready' });
+  assert.equal(providerCalls, 0);
+});
+
+test('GET /health distinguishes a deployed Worker with no configured provider', async () => {
+  const handler = createHandler();
+  const response = await handler.fetch(
+    new Request('https://example.test/health'),
+    { ALLOWED_ORIGINS: '' },
+  );
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    code: 'AI_NOT_CONFIGURED',
+    status: 'not_configured',
+  });
+});
+
+
 class FakeKv {
   readonly data = new Map<string, string>();
 
@@ -525,6 +553,55 @@ test('all providers failing returns AI_UNAVAILABLE, not a provider body', async 
   const body = await response.json() as { code: string; error: string };
   assert.equal(body.code, 'AI_UNAVAILABLE');
   assert.equal(body.error.includes('secret'), false);
+});
+
+
+test('the Cloudflare Rate Limiting binding uses the same explicit rate-limit code', async () => {
+  const handler = createHandler();
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), {
+    ...env,
+    RATE_LIMITER: { limit: async () => ({ success: false }) } as never,
+  });
+  assert.equal(response.status, 429);
+  assert.equal((await response.json() as { code: string }).code, 'AI_RATE_LIMITED');
+});
+
+test('a failing Cloudflare Rate Limiting binding returns a distinct infrastructure code', async () => {
+  const handler = createHandler();
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), {
+    ...env,
+    RATE_LIMITER: {
+      limit: async () => { throw new Error('rate limiter unavailable'); },
+    } as never,
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json() as { code: string }).code, 'AI_RATE_LIMIT_UNAVAILABLE');
+});
+
+test('a failing abuse-counter store is not misreported as an LLM outage', async () => {
+  const handler = createHandler({
+    store: {
+      kv: {
+        get: async () => { throw new Error('counter store unavailable'); },
+        put: async () => undefined,
+      },
+    },
+  });
+  const response = await handler.fetch(request({ question: 'ما حكم الصوم؟' }), env);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json() as { code: string }).code, 'AI_RATE_LIMIT_UNAVAILABLE');
+});
+
+test('missing astronomy reference data has a distinct configuration code', async () => {
+  const handler = createHandler({
+    providers: [fakeProvider('gemini', async () => textGeneration('gemini', 'إجابة عامة'))],
+  });
+  const response = await handler.fetch(
+    request({ question: 'ما موضع المريخ؟', mode: 'astronomy' }),
+    env,
+  );
+  assert.equal(response.status, 503);
+  assert.equal((await response.json() as { code: string }).code, 'AI_REFERENCES_NOT_CONFIGURED');
 });
 
 test('a missing provider configuration returns AI_NOT_CONFIGURED', async () => {

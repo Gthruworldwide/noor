@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../astronomy/presentation/astronomy_hub_screen.dart';
 import '../../astronomy/presentation/design/sky_numbers.dart';
 import '../../core/constants.dart';
+import '../../core/failures.dart';
 import '../../discovery/presentation/daily_discovery_screen.dart';
 import '../../discovery/presentation/sectioned_discovery_screen.dart';
 import '../../identity/presentation/identity_card_screen.dart';
@@ -49,6 +50,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   };
   String _asrSchool = 'shafi';
   bool _hasEndpoint = false;
+  bool _checkingAi = false;
+  String? _workerCheckMessage;
+  bool _workerCheckSucceeded = false;
   bool _wifiOnly = true;
   bool _astronomyArabicDigits = true;
   int _usedBytes = 0;
@@ -84,6 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _endpoint.text = endpoint;
       _hasEndpoint = endpoint.isNotEmpty;
+      _workerCheckMessage = null;
       _asrSchool = school;
       for (final key in kPrayerOrder) {
         _offsets[key]!.text = (offsets[key] ?? 0).toString();
@@ -111,6 +116,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _checkAiService() async {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
+    setState(() {
+      _checkingAi = true;
+      _workerCheckMessage = null;
+    });
+    try {
+      await aiService.checkAvailability(endpoint: _endpoint.text);
+      if (!mounted) return;
+      setState(() {
+        _workerCheckSucceeded = true;
+        _workerCheckMessage = l10n.workerReady;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _workerCheckSucceeded = false;
+        _workerCheckMessage = error is AppFailure
+            ? error.message
+            : 'تعذر فحص الخدمة حاليًا. حاول مرة أخرى.';
+      });
+    } finally {
+      if (mounted) setState(() => _checkingAi = false);
+    }
+  }
+
   Future<void> _savePrayerSettings() async {
     final offsets = <String, int>{};
     for (final key in kPrayerOrder) {
@@ -132,6 +163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
+    final usesFirebase = AppConstants.useFirebaseAi;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(
@@ -245,6 +277,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 8),
           TextField(
             controller: _endpoint,
+            onChanged: (_) => setState(() => _workerCheckMessage = null),
             keyboardType: TextInputType.url,
             decoration: InputDecoration(
               labelText: l10n.workerLabel,
@@ -256,6 +289,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: _saveEndpoint,
             child: Text(_hasEndpoint ? l10n.updateAddress : l10n.saveAddress),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _checkingAi ? null : _checkAiService,
+            icon: _checkingAi
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.wifi_tethering_outlined),
+            label: Text(_checkingAi ? l10n.workerChecking : l10n.testWorker),
+          ),
+          if (_workerCheckMessage != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              _workerCheckMessage!,
+              style: TextStyle(
+                fontSize: 12,
+                color: _workerCheckSucceeded
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ],
           const SizedBox(height: 6),
           Text(l10n.aiPrivacyNote, style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 8),
@@ -264,7 +321,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                l10n.aiExternalProviderNotice,
+                usesFirebase
+                    ? l10n.aiProviderNoticeFirebase
+                    : l10n.aiProviderNoticeWorker,
                 style: TextStyle(
                   fontSize: 13,
                   color: Theme.of(context).colorScheme.onSecondaryContainer,
