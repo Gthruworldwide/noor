@@ -36,6 +36,15 @@ class _AppShellState extends State<AppShell> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
 
+  static const _destinations = <({IconData icon, IconData selected, String label})>[
+    (icon: Icons.access_time_outlined, selected: Icons.access_time_filled, label: 'المواقيت'),
+    (icon: Icons.menu_book_outlined, selected: Icons.menu_book, label: 'المصحف'),
+    (icon: Icons.headphones_outlined, selected: Icons.headphones, label: 'الاستماع'),
+    (icon: Icons.library_books_outlined, selected: Icons.library_books, label: 'الأحاديث'),
+    (icon: Icons.mosque_outlined, selected: Icons.mosque, label: 'الأذكار'),
+    (icon: Icons.explore_outlined, selected: Icons.explore, label: 'الفلك'),
+  ];
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -55,8 +64,66 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  Widget _buildBodyContent() {
+    final content = _query.trim().isEmpty
+        ? IndexedStack(
+            index: _tab,
+            children: [
+              const PrayerScreen(),
+              QuranScreen(),
+              AudioScreen(),
+              HadithScreen(),
+              AthkarScreen(),
+              AstronomyHubScreen(
+                repository: astronomyRepository,
+                scheduler: astronomyNotificationScheduler,
+              ),
+            ],
+          )
+        : SearchView(query: _query.trim());
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 960),
+        child: content,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final useRail = width >= 800;
+    final extendedRail = width >= 1150;
+
+    final body = SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              controller: _searchController,
+              textAlign: TextAlign.right,
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                hintText: 'ابحث بكلمة، جزء آية، أو حديث…',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
+              ),
+            ),
+          ),
+          Expanded(child: _buildBodyContent()),
+        ],
+      ),
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -87,84 +154,49 @@ class _AppShellState extends State<AppShell> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: TextField(
-                controller: _searchController,
-                textAlign: TextAlign.right,
-                onChanged: (v) => setState(() => _query = v),
-                decoration: InputDecoration(
-                  hintText: 'ابحث بكلمة، جزء آية، أو حديث…',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _query = '');
-                          },
+      body: useRail
+          ? Row(
+              children: [
+                // RTL: first child renders on the right.
+                SafeArea(
+                  child: NavigationRail(
+                    selectedIndex: _tab,
+                    onDestinationSelected: (i) => setState(() => _tab = i),
+                    extended: extendedRail,
+                    labelType: extendedRail
+                        ? NavigationRailLabelType.none
+                        : NavigationRailLabelType.all,
+                    destinations: [
+                      for (final d in _destinations)
+                        NavigationRailDestination(
+                          icon: Icon(d.icon),
+                          selectedIcon: Icon(d.selected),
+                          label: Text(d.label, overflow: TextOverflow.ellipsis),
                         ),
+                    ],
+                  ),
                 ),
+                Expanded(child: body),
+              ],
+            )
+          : body,
+      bottomNavigationBar: useRail
+          ? null
+          : NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (i) => setState(() => _tab = i),
+              labelTextStyle: WidgetStateProperty.all(
+                const TextStyle(fontSize: 11, overflow: TextOverflow.ellipsis),
               ),
+              destinations: [
+                for (final d in _destinations)
+                  NavigationDestination(
+                    icon: Icon(d.icon),
+                    selectedIcon: Icon(d.selected),
+                    label: d.label,
+                  ),
+              ],
             ),
-            Expanded(
-              child: _query.trim().isEmpty
-                  ? IndexedStack(
-                      index: _tab,
-                      children: [
-                        const PrayerScreen(),
-                        QuranScreen(),
-                        AudioScreen(),
-                        HadithScreen(),
-                        AthkarScreen(),
-                        AstronomyHubScreen(
-                          repository: astronomyRepository,
-                          scheduler: astronomyNotificationScheduler,
-                        ),
-                      ],
-                    )
-                  : SearchView(query: _query.trim()),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 11, overflow: TextOverflow.ellipsis),
-        ),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.access_time_outlined),
-            label: 'المواقيت',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            label: 'المصحف',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.headphones_outlined),
-            label: 'الاستماع',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.library_books_outlined),
-            label: 'الأحاديث',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.mosque_outlined),
-            label: 'الأذكار',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            label: 'الفلك',
-          ),
-        ],
-      ),
     );
   }
 }

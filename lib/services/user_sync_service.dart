@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/services.dart';
 
 import '../core/prefs.dart';
+import '../firebase_options.dart';
 
 /// Offline-first sync: local writes are immediate; Firestore mirror is async.
 /// Never blocks UI. If Firebase is unavailable/offline, local state still works.
@@ -25,7 +27,9 @@ class UserSyncService {
     _starting = true;
     try {
       if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp();
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
       }
       final db = FirebaseFirestore.instance;
       db.settings = const Settings(persistenceEnabled: true);
@@ -45,6 +49,8 @@ class UserSyncService {
       _ready = true;
       // pull remote once in background (merge into local if newer)
       unawaited(_pullRemote());
+    } on MissingPluginException {
+      // Desktop platform without Firebase plugin support: local-only mode.
     } catch (_) {
       // offline/no Firebase config: local-only mode
     } finally {

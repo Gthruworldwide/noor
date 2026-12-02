@@ -35,6 +35,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   just_audio: 0.10.6
+  # مشغل Windows الأصلي لـ just_audio (streaming, Hifz repeat, offline mp3).
+  just_audio_windows: ^0.2.2
   # Flutter 3.50 فصل Material UI إلى حزمة مستقلة رسمية.
   material_ui: ^1.11.1
   # رياضيات المصفوفات/المتجهات لإسقاط القبة (مترابطة أصلًا عبر Flutter؛ مباشرة للاختبارات).
@@ -124,3 +126,17 @@ flutter_native_splash:
   android_12:
     color: "#0B1B3A"
     image: assets/brand/icons/splash_logo_512.png
+
+# Local overrides: add no-op Windows support for plugins without Windows.
+dependency_overrides:
+  firebase_crashlytics:
+    path: packages/firebase_crashlytics
+  sqflite:
+    path: packages/sqflite
+  audio_service:
+    path: packages/audio_service
+  audio_session:
+    path: packages/audio_session
+  flutter_compass:
+    path: packages/flutter_compass
+

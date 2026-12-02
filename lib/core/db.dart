@@ -1,5 +1,8 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'arabic.dart';
 import 'download_diagnostics.dart';
@@ -12,10 +15,21 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   Database? _db;
+  static bool _ffiInitialized = false;
+
+  static void _ensureDesktopDatabaseFactory() {
+    if (_ffiInitialized) return;
+    if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
+    _ffiInitialized = true;
+  }
 
   Future<Database> get db async {
     final existing = _db;
     if (existing != null && existing.isOpen) return existing;
+    _ensureDesktopDatabaseFactory();
     final dir = await getApplicationDocumentsDirectory();
     final opened = await openDatabase(
       '${dir.path}/noor.db',

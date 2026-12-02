@@ -2,6 +2,8 @@
 /// فقط معرّفات الفلك المحجوزة حتى لا تمسّ تنبيهات الصلاة. لا يُرسل أي شيء للخادم.
 library;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -35,22 +37,41 @@ class AstronomyNotificationScheduler {
   final FlutterLocalNotificationsPlugin _plugin;
   final AstronomyNotificationPlanner _planner;
   bool _ready = false;
+  bool _unsupported = false;
+
+  bool get _supportsNotifications => !kIsWeb;
 
   Future<void> init() async {
-    if (_ready) return;
-    tzdata.initializeTimeZones();
-    await applyDeviceTimezone();
-    const android = AndroidInitializationSettings('@drawable/ic_stat_noor');
-    const darwin = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: false,
-      requestSoundPermission: true,
-    );
-    await _plugin.initialize(
-      settings: const InitializationSettings(android: android, iOS: darwin),
-      onDidReceiveNotificationResponse: NotificationService.handleResponse,
-    );
-    _ready = true;
+    if (_ready || _unsupported) return;
+    if (!_supportsNotifications) {
+      _unsupported = true;
+      return;
+    }
+    try {
+      tzdata.initializeTimeZones();
+      await applyDeviceTimezone();
+      const android = AndroidInitializationSettings('@drawable/ic_stat_noor');
+      const darwin = DarwinInitializationSettings(
+        requestAlertPermission: true,
+        requestBadgePermission: false,
+        requestSoundPermission: true,
+      );
+      const linux = LinuxInitializationSettings(defaultActionName: 'فتح');
+      await _plugin.initialize(
+        settings: const InitializationSettings(
+          android: android,
+          iOS: darwin,
+          macOS: darwin,
+          linux: linux,
+        ),
+        onDidReceiveNotificationResponse: NotificationService.handleResponse,
+      );
+      _ready = true;
+    } on MissingPluginException {
+      _unsupported = true;
+    } catch (_) {
+      _unsupported = true;
+    }
   }
 
   /// يعيد الإشعارات التي جرى جدولتها فعلًا، لعرضها للمستخدم دون ادّعاء أكثر.
@@ -73,6 +94,7 @@ class AstronomyNotificationScheduler {
     );
 
     await init();
+    if (!_ready) return notices;
     // لا نستخدم cancelAll لأنه قد يُلغي تنبيهات الأذان أيضًا.
     for (var id = _planner.firstId; id <= _planner.lastId; id++) {
       await _plugin.cancel(id: id);
@@ -101,6 +123,7 @@ class AstronomyNotificationScheduler {
     );
     if (notice == null) return null;
     await init();
+    if (!_ready) return notice;
     // إعادة الضغط على «ذكّرني» تُحدّث نفس المعرّف فقط؛ لا cancelAll هنا.
     await _plugin.cancel(id: notice.notificationId);
     await _plugin.zonedSchedule(

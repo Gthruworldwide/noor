@@ -40,10 +40,14 @@ class _PrayerScreenState extends State<PrayerScreen> {
     super.initState();
     prayerSettingsRevision.addListener(_onSettingsChanged);
     _load();
-    _compassSub = FlutterCompass.events?.listen((e) {
-      if (!mounted) return;
-      setState(() => _heading = e.heading);
-    }, onError: (_) {});
+    try {
+      _compassSub = FlutterCompass.events?.listen((e) {
+        if (!mounted) return;
+        setState(() => _heading = e.heading);
+      }, onError: (_) {});
+    } catch (_) {
+      // No compass sensor on this platform (e.g. Windows desktop).
+    }
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
 

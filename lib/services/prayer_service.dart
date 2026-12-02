@@ -1,9 +1,17 @@
 import 'package:adhan_dart/adhan_dart.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../core/constants.dart';
 import '../core/failures.dart';
 import '../core/prefs.dart';
+
+bool get _supportsDeviceLocation =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS);
 
 /// حساب المواقيت محليًا بالكامل عبر adhan_dart بطريقة الهيئة المصرية.
 /// تعيد الحزمة الأوقات بصيغة UTC، لذا نحولها إلى وقت الجهاز قبل العرض.
@@ -125,24 +133,32 @@ class PrayerService {
 
   /// الموقع من الجهاز، مع تخزين آخر إحداثيات للعمل بدون إنترنت.
   Future<({double lat, double lng})> locate() async {
-    final enabled = await Geolocator.isLocationServiceEnabled();
-    if (!enabled) {
+    if (!_supportsDeviceLocation) {
+      throw const PermissionFailure(what: 'خدمات الموقع غير متاحة على هذا الجهاز');
+    }
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) {
+        throw const PermissionFailure(what: 'خدمات الموقع');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw const PermissionFailure(what: 'الموقع');
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings:
+            const LocationSettings(accuracy: LocationAccuracy.high),
+      );
+      final loc = (lat: pos.latitude, lng: pos.longitude);
+      await AppPrefs.saveLocation(loc.lat, loc.lng);
+      return loc;
+    } on MissingPluginException {
       throw const PermissionFailure(what: 'خدمات الموقع');
     }
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      throw const PermissionFailure(what: 'الموقع');
-    }
-    final pos = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-    );
-    final loc = (lat: pos.latitude, lng: pos.longitude);
-    await AppPrefs.saveLocation(loc.lat, loc.lng);
-    return loc;
   }
 
   Future<({double lat, double lng})?> cachedOrLocate() async {
@@ -150,7 +166,7 @@ class PrayerService {
     return (lat: detailed.lat, lng: detailed.lng);
   }
 
-  /// مثل [cachedOrLocate] لكنها توضّح هل استُخدم موقع القاهرة الاحتياطي.
+  /// مثل [cachedOrLocate] لكنها توضّح هل استُخدم موقع القاهرة/6 أكتوبر الاحتياطي.
   Future<({double lat, double lng, bool fallback})> locateDetailed() async {
     final cached = await AppPrefs.lastLocation();
     if (cached != null) {
@@ -159,11 +175,17 @@ class PrayerService {
     try {
       final loc = await locate();
       return (lat: loc.lat, lng: loc.lng, fallback: false);
-    } catch (_) {
-      // أفضل تقدير افتراضي لمصر حتى يسمح المستخدم بالموقع.
+    } on MissingPluginException {
       return (
-        lat: AppConstants.cairoLatitude,
-        lng: AppConstants.cairoLongitude,
+        lat: AppConstants.fallbackLatitude,
+        lng: AppConstants.fallbackLongitude,
+        fallback: true,
+      );
+    } catch (_) {
+      // أفضل تقدير افتراضي لمصر (القاهرة/6 أكتوبر) حتى يتوفر GPS.
+      return (
+        lat: AppConstants.fallbackLatitude,
+        lng: AppConstants.fallbackLongitude,
         fallback: true,
       );
     }

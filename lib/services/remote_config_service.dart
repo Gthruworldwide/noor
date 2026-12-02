@@ -3,6 +3,14 @@ import 'dart:convert';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import '../firebase_options.dart';
+
+bool get _supportsRemoteConfig =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
 
 class RemoteConfigService {
   RemoteConfigService._();
@@ -36,8 +44,17 @@ class RemoteConfigService {
 
   Future<void> start() async {
     if (_ready) return;
+    if (!_supportsRemoteConfig) {
+      _ready = true; // safe defaults only on unsupported platforms
+      revision.value++;
+      return;
+    }
     try {
-      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+      }
       final rc = FirebaseRemoteConfig.instance;
       await rc.setDefaults(defaults.map((k, v) => MapEntry(k, v as Object)));
       await rc.setConfigSettings(RemoteConfigSettings(
@@ -56,6 +73,9 @@ class RemoteConfigService {
           revision.value++;
         } catch (_) {}
       });
+    } on MissingPluginException {
+      _ready = true;
+      revision.value++;
     } catch (_) {
       // safe defaults only
     }

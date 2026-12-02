@@ -13,6 +13,10 @@ class AppConstants {
   static const cairoLatitude = 30.0444;
   static const cairoLongitude = 31.2357;
 
+  /// احتياطي سطح المكتب: 6 أكتوبر/القاهرة عند تعذّر GPS.
+  static const fallbackLatitude = 29.9668;
+  static const fallbackLongitude = 30.9169;
+
   // مصادر البيانات (جميعها مجانية بدون مفاتيح)
   static const quranCloudBase = 'https://api.alquran.cloud/v1';
   static const aladhanBase = 'https://api.aladhan.com/v1';

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart' as audio_service;
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -344,7 +345,16 @@ class _AudioScreenState extends State<AudioScreen> {
         content: Text(lines.join('\n\n')),
         actions: [
           if (isAndroid)
-            TextButton(onPressed: () => unawaited(openAppSettings()), child: Text(l10n.downloadBatterySettings)),
+            TextButton(
+              onPressed: () => unawaited(() async {
+                try {
+                  await openAppSettings();
+                } on MissingPluginException {
+                  // Desktop/non-mobile: no-op.
+                } catch (_) {}
+              }()),
+              child: Text(l10n.downloadBatterySettings),
+            ),
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.downloadCancel)),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.downloadStart)),
         ],

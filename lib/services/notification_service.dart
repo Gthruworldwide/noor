@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -44,38 +46,59 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin;
   final DeviceTimezoneReader? timezoneReader;
   bool _ready = false;
+  bool _unsupported = false;
+
+  bool get _supportsNotifications => !kIsWeb;
 
   Future<void> init() async {
-    if (_ready) return;
-    tzdata.initializeTimeZones();
-    await _applyTimezone();
-
-    const android = AndroidInitializationSettings('@drawable/ic_stat_noor');
-    const darwin = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: false,
-      requestSoundPermission: true,
-    );
-    await _plugin.initialize(
-      settings: const InitializationSettings(android: android, iOS: darwin),
-      onDidReceiveNotificationResponse: handleResponse,
-    );
-
-    if (Platform.isAndroid) {
-      final androidPlugin = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await androidPlugin?.requestNotificationsPermission();
-      await androidPlugin?.requestExactAlarmsPermission();
-    } else if (Platform.isIOS) {
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin
-          >()
-          ?.requestPermissions(alert: true, badge: false, sound: true);
+    if (_ready || _unsupported) return;
+    if (!_supportsNotifications) {
+      _unsupported = true;
+      return;
     }
-    _ready = true;
+    try {
+      tzdata.initializeTimeZones();
+      await _applyTimezone();
+
+      const android = AndroidInitializationSettings('@drawable/ic_stat_noor');
+      const darwin = DarwinInitializationSettings(
+        requestAlertPermission: true,
+        requestBadgePermission: false,
+        requestSoundPermission: true,
+      );
+      final linux = LinuxInitializationSettings(
+        defaultActionName: 'فتح',
+      );
+      await _plugin.initialize(
+        settings: InitializationSettings(
+          android: android,
+          iOS: darwin,
+          macOS: darwin,
+          linux: linux,
+        ),
+        onDidReceiveNotificationResponse: handleResponse,
+      );
+
+      if (Platform.isAndroid) {
+        final androidPlugin = _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        await androidPlugin?.requestNotificationsPermission();
+        await androidPlugin?.requestExactAlarmsPermission();
+      } else if (Platform.isIOS) {
+        await _plugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >()
+            ?.requestPermissions(alert: true, badge: false, sound: true);
+      }
+      _ready = true;
+    } on MissingPluginException {
+      _unsupported = true;
+    } catch (_) {
+      _unsupported = true;
+    }
   }
 
   /// معالج واحد مشترك بين كل خدمات الإشعارات حتى لا يتجاوز آخر initialize
@@ -116,6 +139,7 @@ class NotificationService {
     Map<String, DateTime>? tomorrowTimings,
   }) async {
     await init();
+    if (!_ready) return;
     // لا cancelAll: معرّفات التحميل والاكتشاف والفلك مستقلة ويجب أن تبقى.
     for (var index = 0; index < kActualPrayers.length; index++) {
       await _plugin.cancel(id: prayerNotificationId(index));
@@ -158,6 +182,7 @@ class NotificationService {
   /// إشعار ملخّص واحد عند توقف طابور التحميل لعدم الاتصال؛ لا إغراق لكل سورة.
   Future<void> showMushafStopped(int done, int total) async {
     await init();
+    if (!_ready) return;
     await _plugin.cancel(id: mushafStoppedNotificationId);
     await _plugin.show(
       id: mushafStoppedNotificationId,
@@ -187,6 +212,7 @@ class NotificationService {
     required int max,
   }) async {
     await init();
+    if (!_ready) return;
     await _plugin.show(
       id: id,
       title: title,
@@ -232,6 +258,7 @@ class NotificationService {
   }
 
   Future<void> cancelDownloadProgress(int id) async {
+    if (!_ready) return;
     try {
       await _plugin.cancel(id: id);
     } catch (_) {}
@@ -244,6 +271,7 @@ class NotificationService {
     required String body,
   }) async {
     await init();
+    if (!_ready) return;
     await _plugin.cancel(id: id);
     await _plugin.show(
       id: id,
@@ -275,6 +303,7 @@ class NotificationService {
     required int total,
   }) async {
     await init();
+    if (!_ready) return;
     await cancelDownloadProgress(downloadProgressId);
     await cancelDownloadProgress(downloadSummaryId);
     await _plugin.show(
@@ -312,5 +341,8 @@ class NotificationService {
     );
   }
 
-  Future<void> cancelAll() => _plugin.cancelAll();
+  Future<void> cancelAll() async {
+    if (!_ready) return;
+    await _plugin.cancelAll();
+  }
 }

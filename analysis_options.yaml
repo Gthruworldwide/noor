@@ -1,4 +1,4 @@
-﻿# This file configures the analyzer, which statically analyzes Dart code to
+# This file configures the analyzer, which statically analyzes Dart code to
 # check for errors, warnings, and lints.
 #
 # The issues identified by the analyzer are surfaced in the UI of Dart-enabled
@@ -20,6 +20,7 @@ analyzer:
     - icon/**
     # لغة gen-l10n المُولّدة؛ لا نعدّلها ولا نفرض lints عليها.
     - lib/l10n/**
+    - windows/**
 
 linter:
   # The lint rules applied to this project can be customized in the
