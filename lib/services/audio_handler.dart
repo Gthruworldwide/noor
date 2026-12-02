@@ -23,6 +23,8 @@ class AudioTrack {
 }
 
 /// مشغل يعمل في الخلفية وعلى شاشة القفل عبر audio_service + just_audio.
+/// يضمن تشغيل الملفات المحلية حتى إذا تعذّرت جلسة الصوت الخلفية، ويستقبل PlayerException
+/// ويرفعه عبر صوتيات التطبيق وليس فشلاً صامتاً.
 class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   NoorAudioHandler({bool silent = false}) {
     if (!silent) {
@@ -56,12 +58,12 @@ class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       await session.configure(
         AudioSessionConfiguration(
           avAudioSessionCategory: AVAudioSessionCategory.playback,
-          avAudioSessionMode: AVAudioSessionMode.spokenAudio,
+          avAudioSessionMode: AVAudioSessionMode.defaultMode,
           avAudioSessionCategoryOptions:
               AVAudioSessionCategoryOptions.allowBluetoothA2dp |
               AVAudioSessionCategoryOptions.allowAirPlay,
           androidAudioAttributes: const AndroidAudioAttributes(
-            contentType: AndroidAudioContentType.speech,
+            contentType: AndroidAudioContentType.music,
             usage: AndroidAudioUsage.media,
           ),
           androidAudioFocusGainType: AndroidAudioFocusGainType.gain,

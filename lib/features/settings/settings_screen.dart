@@ -2,9 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../discovery/presentation/daily_discovery_screen.dart';
-import '../../discovery/presentation/sectioned_discovery_screen.dart';
-import '../../identity/presentation/identity_card_screen.dart';
 import '../../astronomy/presentation/astronomy_hub_screen.dart';
 import '../../astronomy/presentation/design/sky_numbers.dart';
 import '../../core/constants.dart';
@@ -126,56 +123,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   builder: (_) => AstronomyHubScreen(
                     repository: astronomyRepository,
                     scheduler: astronomyNotificationScheduler,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.badge_outlined),
-              title: Text(l10n.identityCardTitle),
-              subtitle: Text(l10n.identityCardSubtitle),
-              trailing: const Icon(Icons.arrow_back_ios_new),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => IdentityCardScreen(
-                    repository: identityRepository,
-                    birthSkyService: birthSkyService,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.auto_awesome_outlined),
-              title: Text(l10n.dailyDiscovery),
-              subtitle: Text(l10n.dailyDiscoverySubtitle),
-              trailing: const Icon(Icons.arrow_back_ios_new),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => DailyDiscoveryScreen(
-                    service: dailyDiscoveryService,
-                    identityRepository: identityRepository,
-                    scheduler: identityNotificationScheduler,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.account_tree_outlined),
-              title: Text(l10n.sectionedDiscovery),
-              subtitle: Text(l10n.sectionedDiscoverySubtitle),
-              trailing: const Icon(Icons.arrow_back_ios_new),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => SectionedDiscoveryScreen(
-                    discoveryService: dailyDiscoveryService,
-                    identityRepository: identityRepository,
-                    sectionService: discoverySectionService,
                   ),
                 ),
               ),

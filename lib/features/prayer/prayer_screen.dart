@@ -106,7 +106,6 @@ class _PrayerScreenState extends State<PrayerScreen> {
     final tomorrow = _tomorrow;
     if (today == null || tomorrow == null) return;
 
-    // نبحث في يومي اليوم والغد، فلا يتجمّد العدّاد عند الفجر التالي أبدًا.
     final next = prayerService.nextPrayer(today, tomorrow);
     if (next == null) return;
     if (mounted && (next.time != _nextAt || next.key != _nextKey)) {
@@ -146,18 +145,16 @@ class _PrayerScreenState extends State<PrayerScreen> {
         onRetry: _load,
       );
     }
-    // Banner يظهر عندما يستخدم التطبيق موقع القاهرة الاحتياطي.
     final usingFallback = _usingFallback;
     final hasLocation = _location != null;
     final times = _times!;
     final qibla = PrayerService.qiblaBearing(_location!.lat, _location!.lng);
 
-    // مكونات البانر الخاصة بموقع الاحتياطي
     Widget? fallbackBanner;
     if (usingFallback && !hasLocation) {
       fallbackBanner = Card(
         color: Colors.red.shade600,
-        margin: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(bottom: 12),
         child: ListTile(
           title: Text(
             l10n.fallbackLocation,
@@ -174,7 +171,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
     } else if (usingFallback && hasLocation) {
       fallbackBanner = Card(
         color: Colors.orange.shade600,
-        margin: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(bottom: 12),
         child: ListTile(
           title: Text(
             l10n.fallbackLocation,
@@ -182,54 +179,49 @@ class _PrayerScreenState extends State<PrayerScreen> {
           ),
         ),
       );
-    } else {
-      fallbackBanner = const SizedBox.shrink();
     }
 
     return Scaffold(
-      body: Column(
-        children: [
-          if (fallbackBanner != null) fallbackBanner,
-          const SizedBox(height: 8),
-          // Card "الصلاة القادمة" بتصميم مضغوط
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.nextPrayer,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?fallbackBanner,
+            // Card "الصلاة القادمة" بتصميم مضغوط
+            Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      l10n.nextPrayer,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
                       _prayerName(context, _nextKey),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  ValueListenableBuilder<Duration>(
-                    valueListenable: _remaining,
-                    builder: (context, value, _) => FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
+                    const SizedBox(height: 4),
+                    ValueListenableBuilder<Duration>(
+                      valueListenable: _remaining,
+                      builder: (context, value, _) => Text(
                         _format(value),
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontFamily: 'monospace',
+                        ),
                       ),
                     ),
-                  ),
-                  if (_nextAt != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
+                    if (_nextAt != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
                         child: Text(
                           l10n.scheduledAt(
                             '${_nextAt!.hour.toString().padLeft(2, '0')}:${_nextAt!.minute.toString().padLeft(2, '0')}',
@@ -237,104 +229,114 @@ class _PrayerScreenState extends State<PrayerScreen> {
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.todayTimes,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
-          ...kPrayerOrder.map((key) {
-            final time = prayerService.timeOf(times, key);
-            if (time == null) return const SizedBox.shrink();
-            return Card(
-              margin: const EdgeInsets.only(bottom: 4),
-              child: ListTile(
-                minTileHeight: 48,
-                title: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    _prayerName(context, key),
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ),
-                trailing: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ),
-                subtitle: key == 'sunrise'
-                    ? Text(l10n.notPrayer)
-                    : FutureBuilder<bool>(
-                        future: AppPrefs.notificationEnabled(key),
-                        initialData: true,
-                        builder: (context, snap) => SwitchListTile(
-                          value: snap.data ?? true,
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          title: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              l10n.adhanAlert,
-                              style: const TextStyle(fontSize: 10),
+            Text(
+              l10n.todayTimes,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            ...kPrayerOrder.map((key) {
+              final time = prayerService.timeOf(times, key);
+              if (time == null) return const SizedBox.shrink();
+              final isSunrise = key == 'sunrise';
+              final formattedTime =
+                  '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+              return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _prayerName(context, key),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                          onChanged: (v) async {
-                            await AppPrefs.setNotificationEnabled(key, v);
-                            await _load();
-                          },
+                            const SizedBox(height: 2),
+                            Text(
+                              isSunrise ? l10n.notPrayer : l10n.adhanAlert,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(context).colorScheme.outline,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-              ),
-            );
-          }),
-          const SizedBox(height: 12),
-          Text(
-            l10n.qiblaDirection,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_heading == null)
-                    Text(
-                      l10n.compassUnavailable,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12),
-                    )
-                  else
-                    Transform.rotate(
-                      angle: ((qibla - _heading!) * 3.1415926535 / 180),
-                      child: Icon(
-                        Icons.navigation,
-                        size: 64,
-                        color: Theme.of(context).colorScheme.primary,
+                      Text(
+                        formattedTime,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                  const SizedBox(height: 6),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
+                      if (!isSunrise) ...[
+                        const SizedBox(width: 8),
+                        FutureBuilder<bool>(
+                          future: AppPrefs.notificationEnabled(key),
+                          initialData: true,
+                          builder: (context, snap) => Switch(
+                            value: snap.data ?? true,
+                            onChanged: (v) async {
+                              await AppPrefs.setNotificationEnabled(key, v);
+                              await _load();
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 16),
+            Text(
+              l10n.qiblaDirection,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    if (_heading == null)
+                      Text(
+                        l10n.compassUnavailable,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12),
+                      )
+                    else ...[
+                      Transform.rotate(
+                        angle: ((qibla - _heading!) * 3.1415926535 / 180),
+                        child: Icon(
+                          Icons.navigation,
+                          size: 64,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Text(
                       l10n.angleFromNorth(qibla.toStringAsFixed(1)),
                       style: const TextStyle(fontSize: 14),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

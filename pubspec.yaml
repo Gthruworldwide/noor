@@ -4,8 +4,8 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.14.0
-  flutter: ">=3.50.0"
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.40.0"
 
 dependencies:
   flutter:
@@ -13,7 +13,8 @@ dependencies:
 
   # مواقيت وأدوات أساسية — الإصدارات موثّقة من pub.dev في 2026-11-27
   adhan_dart: ^2.0.2
-  # خوارزميات فلكية (Meeus) لحساب القمر والكواكب والاقترانات محليًا.
+  # Athan adhan player & prayer time utilities.
+  adhan: ^2.0.0+1
   astronomia: 1.1.1
   audio_service: 0.18.19
   # جلسة الصوت/Focus والمقاطعات؛ just_audio يستخدم نفس المثيل عند التشغيل.
@@ -27,6 +28,8 @@ dependencies:
   # يُستخدم في main.dart لإبقاء شاشة البدء حتى جاهزية الخدمات، لذلك تبعية تشغيلية.
   flutter_native_splash: 2.4.8
   geolocator: 14.1.2
+  # REAL HTTP requests & file downloads with onReceiveProgress progress callback.
+  dio: 5.4.0
   http: 1.6.0
   intl: 0.20.3
   flutter_localizations:
@@ -79,9 +82,8 @@ flutter:
     - assets/config/
     # مصحف عثماني خام محلي للعمل بدون شبكة.
     - assets/quran/
-    # بيانات الطبقات المفهرسة محليًا: القرآن مستقل أعلاه، وهذه ملفات
-    # الأذكار والأحاديث الهرمية (عربي وإنجليزي في ملفات منفصلة تمامًا).
     - assets/data/
+    - assets/data/quran/
     - assets/data/adhkar/
     - assets/data/hadith/
     - assets/data/hadith/ar/

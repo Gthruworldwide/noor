@@ -63,6 +63,7 @@ class _AudioScreenState extends State<AudioScreen> {
   final Set<int> _downloadingSurah = <int>{};
   Duration _position = Duration.zero;
   Duration? _duration;
+  bool _miniExpanded = false;
 
   @override
   void initState() {
@@ -424,84 +425,92 @@ class _AudioScreenState extends State<AudioScreen> {
         Expanded(
           child: m == null
               ? const EmptyView('لا توجد رواية حفص لهذا القارئ في المصدر.')
-              : ListView.builder(
-                  // مساحة كافية أسفل القائمة حتى لا يغطّي المشغّل المصغّر آخر سورة.
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 180),
-                  itemCount: m.surahList.length,
-                  itemBuilder: (context, i) {
-                    final n = m.surahList[i];
-                    final downloaded = _isDownloaded(n);
-                    final item = _downloadFor(n);
-                    final active = _downloadingSurah.contains(n);
-                    final failed =
-                        !downloaded &&
-                        !active &&
-                        item?.status == DownloadStatus.failed;
-                    Widget? leading;
-                    Widget trailing;
-                    if (downloaded) {
-                      leading = Icon(
-                        Icons.check_circle,
-                        color: Theme.of(context).colorScheme.primary,
-                      );
-                      trailing = Semantics(
-                        label: '✓ محمّلة',
-                        child: const Icon(Icons.check_circle),
-                      );
-                    } else if (active ||
-                        item?.status == DownloadStatus.downloading) {
-                      leading = const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      );
-                      trailing = const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      );
-                    } else if (failed) {
-                      leading = Icon(
-                        Icons.warning_amber_rounded,
-                        color: Theme.of(context).colorScheme.error,
-                      );
-                      trailing = ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 104),
-                        child: SizedBox(
-                          height: 48,
-                          child: TextButton.icon(
-                            onPressed: () => _downloadOneSurah(n),
-                            icon: const Icon(Icons.refresh, size: 18),
-                            label: Text(
-                              NoorL10n.of(context).surahRetry,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+              : NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (_miniExpanded && notification is ScrollUpdateNotification) {
+                      setState(() => _miniExpanded = false);
+                    }
+                    return false;
+                  },
+                  child: ListView.builder(
+                    // مساحة كافية أسفل القائمة حتى لا يغطّي المشغّل المصغّر آخر سورة.
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 180),
+                    itemCount: m.surahList.length,
+                    itemBuilder: (context, i) {
+                      final n = m.surahList[i];
+                      final downloaded = _isDownloaded(n);
+                      final item = _downloadFor(n);
+                      final active = _downloadingSurah.contains(n);
+                      final failed =
+                          !downloaded &&
+                          !active &&
+                          item?.status == DownloadStatus.failed;
+                      Widget? leading;
+                      Widget trailing;
+                      if (downloaded) {
+                        leading = Icon(
+                          Icons.check_circle,
+                          color: Theme.of(context).colorScheme.primary,
+                        );
+                        trailing = Semantics(
+                          label: '✓ محمّلة',
+                          child: const Icon(Icons.check_circle),
+                        );
+                      } else if (active ||
+                          item?.status == DownloadStatus.downloading) {
+                        leading = const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        );
+                        trailing = const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        );
+                      } else if (failed) {
+                        leading = Icon(
+                          Icons.warning_amber_rounded,
+                          color: Theme.of(context).colorScheme.error,
+                        );
+                        trailing = ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 104),
+                          child: SizedBox(
+                            height: 48,
+                            child: TextButton.icon(
+                              onPressed: () => _downloadOneSurah(n),
+                              icon: const Icon(Icons.refresh, size: 18),
+                              label: Text(
+                                NoorL10n.of(context).surahRetry,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ),
+                        );
+                      } else {
+                        leading = const Icon(Icons.cloud_outlined);
+                        trailing = IconButton(
+                          tooltip: 'تحميل ${surahNameAr(n)}',
+                          icon: const Icon(Icons.download_outlined),
+                          onPressed: () => _downloadOneSurah(n),
+                        );
+                      }
+                      return Card(
+                        child: ListTile(
+                          minTileHeight: 60,
+                          leading: leading,
+                          title: Text(
+                            surahNameAr(n),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => _play(n),
+                          trailing: trailing,
                         ),
                       );
-                    } else {
-                      leading = const Icon(Icons.cloud_outlined);
-                      trailing = IconButton(
-                        tooltip: 'تحميل ${surahNameAr(n)}',
-                        icon: const Icon(Icons.download_outlined),
-                        onPressed: () => _downloadOneSurah(n),
-                      );
-                    }
-                    return Card(
-                      child: ListTile(
-                        minTileHeight: 60,
-                        leading: leading,
-                        title: Text(
-                          surahNameAr(n),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        onTap: () => _play(n),
-                        trailing: trailing,
-                      ),
-                    );
-                  },
+                    },
+                  ),
                 ),
         ),
         _miniPlayer(),
@@ -510,117 +519,114 @@ class _AudioScreenState extends State<AudioScreen> {
   }
 
   Widget _miniPlayer() {
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
+    return TapRegion(
+      onTapOutside: (_) {
+        if (_miniExpanded) setState(() => _miniExpanded = false);
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _miniExpanded = !_miniExpanded),
+        child: SafeArea(
+          top: false,
+          child: Container(
+            constraints: BoxConstraints(
+              minHeight: 66,
+              maxHeight: _miniExpanded ? 66 + 75 : 66,
+            ),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _mediaItem?.title ?? 'لم يُشغَّل شيء بعد',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _mediaItem?.title ?? 'لم يُشغَّل شيء بعد',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          if (_mediaItem?.artist != null &&
+                              _mediaItem!.artist!.isNotEmpty)
+                            Text(
+                              _mediaItem!.artist!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                        ],
                       ),
-                      if (_mediaItem?.artist != null &&
-                          _mediaItem!.artist!.isNotEmpty)
-                        Text(
-                          _mediaItem!.artist!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${formatPlaybackTime(_position)} / ${_duration == null ? '--:--' : formatPlaybackTime(_duration!)}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      onPressed: () =>
+                          _playing ? audioHandler.pause() : audioHandler.play(),
+                      icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                    ),
+                  ],
+                ),
+                if (_miniExpanded) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      IconButton(
+                        tooltip: 'السورة السابقة',
+                        onPressed: audioHandler.skipToPrevious,
+                        icon: const Icon(Icons.skip_previous, size: 20),
+                      ),
+                      IconButton(
+                        tooltip: 'السورة التالية',
+                        onPressed: audioHandler.skipToNext,
+                        icon: const Icon(Icons.skip_next, size: 20),
+                      ),
+                      IconButton(
+                        tooltip: 'سرعة التشغيل',
+                        onPressed: () {
+                          final next = _speed >= 2 ? 0.75 : _speed + 0.25;
+                          audioHandler.setSpeed(next);
+                        },
+                        icon: Text(
+                          '${_speed.toStringAsFixed(2)}×',
+                          style: const TextStyle(fontSize: 12),
                         ),
+                      ),
+                      IconButton(
+                        tooltip: 'تكرار: ${_loop == LoopMode.off ? 'إيقاف' : _loop == LoopMode.all ? 'الكل' : 'واحدة'}',
+                        onPressed: () {
+                          final next = _loop == LoopMode.off
+                              ? LoopMode.all
+                              : _loop == LoopMode.all
+                              ? LoopMode.one
+                              : LoopMode.off;
+                          audioHandler.setLoopMode(next);
+                        },
+                        icon: Icon(
+                          _loop == LoopMode.one ? Icons.repeat_one : Icons.repeat,
+                          size: 20,
+                          color: _loop == LoopMode.off
+                              ? Theme.of(context).colorScheme.outline
+                              : null,
+                        ),
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${formatPlaybackTime(_position)} / ${_duration == null ? '--:--' : formatPlaybackTime(_duration!)}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                ],
               ],
             ),
-            Slider(
-              value: _duration == null || _duration!.inSeconds == 0
-                  ? 0
-                  : _position.inSeconds.toDouble().clamp(
-                      0,
-                      _duration!.inSeconds.toDouble(),
-                    ),
-              max: _duration == null ? 1 : _duration!.inSeconds.toDouble(),
-              onChanged: (v) => audioHandler.seek(Duration(seconds: v.toInt())),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                IconButton(
-                  tooltip: 'تأخير 10 ثوانٍ',
-                  onPressed: audioHandler.rewind,
-                  icon: const Icon(Icons.replay_10),
-                ),
-                IconButton(
-                  tooltip: 'السورة السابقة',
-                  onPressed: audioHandler.skipToPrevious,
-                  icon: const Icon(Icons.skip_previous),
-                ),
-                IconButton.filled(
-                  tooltip: _playing ? 'إيقاف مؤقت' : 'تشغيل',
-                  onPressed: () =>
-                      _playing ? audioHandler.pause() : audioHandler.play(),
-                  icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
-                ),
-                IconButton(
-                  tooltip: 'السورة التالية',
-                  onPressed: audioHandler.skipToNext,
-                  icon: const Icon(Icons.skip_next),
-                ),
-                IconButton(
-                  tooltip: 'تقديم 10 ثوانٍ',
-                  onPressed: audioHandler.fastForward,
-                  icon: const Icon(Icons.forward_10),
-                ),
-                IconButton(
-                  tooltip: 'سرعة التشغيل',
-                  onPressed: () {
-                    final next = _speed >= 2 ? 0.75 : _speed + 0.25;
-                    audioHandler.setSpeed(next);
-                  },
-                  icon: Text(
-                    '${_speed.toStringAsFixed(2)}×',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'تكرار',
-                  onPressed: () {
-                    final next = _loop == LoopMode.off
-                        ? LoopMode.all
-                        : _loop == LoopMode.all
-                        ? LoopMode.one
-                        : LoopMode.off;
-                    audioHandler.setLoopMode(next);
-                  },
-                  icon: Icon(
-                    _loop == LoopMode.one ? Icons.repeat_one : Icons.repeat,
-                    color: _loop == LoopMode.off
-                        ? Theme.of(context).colorScheme.outline
-                        : null,
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -747,12 +753,6 @@ class _DownloadsPageState extends State<DownloadsPage> {
                   ),
                   const SizedBox(height: 8),
                   Text('الحجم المستخدم: ${(_used / 1048576).round()} ميجابايت'),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'على iPhone: ثبّت التطبيق على الشاشة الرئيسية حتى لا تُمسح التحميلات، '
-                    'وأبقِ التطبيق مفتوحًا أثناء التحميل.',
-                    style: TextStyle(fontSize: 12),
-                  ),
                 ],
               ),
             ),

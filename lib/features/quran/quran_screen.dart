@@ -54,12 +54,8 @@ class _QuranScreenState extends State<QuranScreen> {
       _progress = 0;
     });
     try {
-      await quranService.ensureCached(
-        onProgress: (p) {
-          if (mounted) setState(() => _progress = p);
-        },
-      );
-      final surahs = await quranService.surahs();
+      //Load directly from bundled asset in memory (no SQLite, no network, <100ms).
+      final surahs = await quranService.surahsFromBundle();
       final last = await AppPrefs.lastPosition();
       if (!mounted) return;
       setState(() {
@@ -70,10 +66,10 @@ class _QuranScreenState extends State<QuranScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        // لا نفقد قائمة السور عند فشل الشبكة: الأسماء من الكتالوج المحلي.
+        // لا نفقد قائمة السور عند فشل التحميل: الأسماء من الكتالوج المحلي.
         _surahs = catalogSurahs(context);
         _loading = false;
-        _error = e is AppFailure ? e : const ServerFailure();
+        _error = e is AppFailure ? e : const StorageFailure();
       });
     }
   }
@@ -215,21 +211,17 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
     final isEn = Localizations.localeOf(context).languageCode == 'en';
     try {
       final size = await AppPrefs.quranFontSize();
-      // اسم موحّد من جدول الـ114 بحسب اللغة المختارة.
+      // اسم موحّد من الباندل المباشر (لا شبكة ولا SQLite).
       final name = isEn
           ? surahNameEnDisplay(widget.surahNumber)
           : surahNameAr(widget.surahNumber);
-      final ayahs = await quranService
-          .ayahs(widget.surahNumber)
-          .timeout(const Duration(seconds: 5));
+      final ayahs = await quranService.ayahsFromBundle(widget.surahNumber, normalized: true);
       if (ayahs.isEmpty) {
         throw StateError('لا توجد آيات محفوظة لهذه السورة');
       }
       // تُحمل ترجمة Sahih International فقط عند اختيار الإنجليزية، من الأصل المحلي دون شبكة.
       final enAyahs = isEn
-          ? await quranService
-                .enAyahs(widget.surahNumber)
-                .timeout(const Duration(seconds: 5))
+          ? await quranService.enAyahsFromBundle(widget.surahNumber)
           : <Ayah>[];
       if (!mounted) return;
       setState(() {

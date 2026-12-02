@@ -19,12 +19,8 @@ class UserBackupPayload {
   /// لغة الواجهة 'ar'/'en'.
   final String appLocale;
 
-  /// إعدادات الهوية/الاكتشاف + الملخص اليومي (`NoorIdentity.toJson`، بما فيها `digest`).
-  final Map<String, dynamic> identity;
-
   /// إعدادات التذكيرات الإيمانية
-  final List<String>
-  reminderTimes; // مواقيت التذكيرات (مثلاً: ['05:00', '13:00', '18:00'])
+  final List<String> reminderTimes;
   final bool remindersEnabled;
 
   /// آخر موضع قراءة في المصحف
@@ -35,9 +31,8 @@ class UserBackupPayload {
   /// المفضلة (سور مفخرة)
   final List<int> favoriteSurahNumbers;
 
-  /// سجل السور المحمّلة previously
-  /// Keys: reciterKey, moshafId, surahNumbers (`List<int>`)
-  final Map<String, dynamic> downloadedSurahs; // e.g. {'hafsa': {'moshafId': '123', 'surahNumbers': [1,2,3]}}
+  /// سجل السور المحمّلة
+  final Map<String, dynamic> downloadedSurahs;
 
   const UserBackupPayload({
     this.schemaVersion = kBackupSchemaVersion,
@@ -46,7 +41,6 @@ class UserBackupPayload {
     this.selectedCity = '',
     this.selectedCalculationMethod = 'egyptian',
     this.appLocale = 'ar',
-    this.identity = const {},
     this.reminderTimes = const [],
     this.remindersEnabled = true,
     this.lastSurahNumber = 1,
@@ -64,7 +58,6 @@ class UserBackupPayload {
     'selectedCity': selectedCity,
     'selectedCalculationMethod': selectedCalculationMethod,
     'appLocale': appLocale,
-    'identity': identity,
     'reminderTimes': reminderTimes,
     'remindersEnabled': remindersEnabled,
     'lastSurahNumber': lastSurahNumber,
@@ -85,9 +78,6 @@ class UserBackupPayload {
         selectedCalculationMethod:
             map['selectedCalculationMethod'] as String? ?? 'egyptian',
         appLocale: map['appLocale'] as String? ?? 'ar',
-        identity: (map['identity'] is Map)
-            ? Map<String, dynamic>.from(map['identity'] as Map)
-            : const {},
         reminderTimes: List<String>.from(map['reminderTimes'] ?? []),
         remindersEnabled: map['remindersEnabled'] as bool? ?? true,
         lastSurahNumber: (map['lastSurahNumber'] as num?)?.toInt() ?? 1,
@@ -98,14 +88,6 @@ class UserBackupPayload {
             map['downloadedSurahs'] as Map<String, dynamic>? ?? {},
       );
 
-  ///serialize to JSON string
-  String toJson() => jsonEncode(toMap());
-
-  /// deserialize from JSON string
-  factory UserBackupPayload.fromJson(String source) =>
-      UserBackupPayload.fromMap(jsonDecode(source) as Map<String, dynamic>);
-
-  /// إنشاء نسخة مشتقة من هذا الكائن بتعديل الحقول المحددة فقط.
   UserBackupPayload copyWith({
     int? schemaVersion,
     bool? isDarkMode,
@@ -113,7 +95,6 @@ class UserBackupPayload {
     String? selectedCity,
     String? selectedCalculationMethod,
     String? appLocale,
-    Map<String, dynamic>? identity,
     List<String>? reminderTimes,
     bool? remindersEnabled,
     int? lastSurahNumber,
@@ -130,7 +111,6 @@ class UserBackupPayload {
       selectedCalculationMethod:
           selectedCalculationMethod ?? this.selectedCalculationMethod,
       appLocale: appLocale ?? this.appLocale,
-      identity: identity ?? this.identity,
       reminderTimes: reminderTimes ?? this.reminderTimes,
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
       lastSurahNumber: lastSurahNumber ?? this.lastSurahNumber,
@@ -140,4 +120,11 @@ class UserBackupPayload {
       downloadedSurahs: downloadedSurahs ?? this.downloadedSurahs,
     );
   }
+
+  /// serialize to JSON string
+  String toJson() => jsonEncode(toMap());
+
+  /// deserialize from JSON string
+  factory UserBackupPayload.fromJson(String source) =>
+      UserBackupPayload.fromMap(jsonDecode(source) as Map<String, dynamic>);
 }

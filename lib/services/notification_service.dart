@@ -62,11 +62,12 @@ class NotificationService {
     );
 
     if (Platform.isAndroid) {
-      await _plugin
+      final androidPlugin = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.requestNotificationsPermission();
+          >();
+      await androidPlugin?.requestNotificationsPermission();
+      await androidPlugin?.requestExactAlarmsPermission();
     } else if (Platform.isIOS) {
       await _plugin
           .resolvePlatformSpecificImplementation<
@@ -141,6 +142,7 @@ class NotificationService {
             importance: Importance.max,
             priority: Priority.high,
             icon: 'ic_stat_noor',
+            sound: const RawResourceAndroidNotificationSound('adhan'),
           ),
           iOS: const DarwinNotificationDetails(),
         ),

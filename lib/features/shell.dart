@@ -135,30 +135,33 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
+        labelTextStyle: WidgetStateProperty.all(
+          const TextStyle(fontSize: 11, overflow: TextOverflow.ellipsis),
+        ),
+        destinations: const [
           NavigationDestination(
             icon: Icon(Icons.access_time_outlined),
-            label: AppLocalizations.of(context)?.prayerTimes ?? 'المواقيت',
+            label: 'المواقيت',
           ),
           NavigationDestination(
             icon: Icon(Icons.menu_book_outlined),
-            label: AppLocalizations.of(context)?.quran ?? 'المصحف',
+            label: 'المصحف',
           ),
           NavigationDestination(
             icon: Icon(Icons.headphones_outlined),
-            label: AppLocalizations.of(context)?.audio ?? 'الاستماع',
+            label: 'الاستماع',
           ),
           NavigationDestination(
             icon: Icon(Icons.library_books_outlined),
-            label: AppLocalizations.of(context)?.hadith ?? 'الأحاديث',
+            label: 'الأحاديث',
           ),
           NavigationDestination(
             icon: Icon(Icons.mosque_outlined),
-            label: AppLocalizations.of(context)?.athkar ?? 'الأذكار',
+            label: 'الأذكار',
           ),
           NavigationDestination(
             icon: Icon(Icons.explore_outlined),
-            label: AppLocalizations.of(context)?.astronomy ?? 'الفلك',
+            label: 'الفلك',
           ),
         ],
       ),

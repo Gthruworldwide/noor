@@ -6,8 +6,6 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/db.dart';
 import '../../core/models.dart';
 import '../../core/prefs.dart';
-import '../../identity/models/identity_models.dart';
-import '../../identity/repositories/identity_repository.dart';
 import '../models/user_backup_payload.dart';
 
 /// خطأ نسخة احتياطية تالفة/غير متوافقة. لا يطبّق أي شيء عند فشل التحقق.
@@ -25,16 +23,11 @@ class BackupNotFoundException implements Exception {
   String toString() => 'BackupNotFoundException';
 }
 
-/// نسخة احتياطية محلية حقيقية (المرحلة الأولى). لا Google Drive ولا سحابة.
-///
-/// `exportBackup` يقرأ الحالة الفعلية للتطبيق. `importBackup` يفك JSON،
-/// يتحقق من السلامة و`schemaVersion`، ويعيد تطبيق الإعدادات والبيانات فعليًا.
+/// نسخة احتياطية محلية حقيقية. لا Google Drive ولا سحابة.
 class LocalBackupService {
-  LocalBackupService({IdentityRepository? identityRepository, AppDatabase? db})
-    : _identityRepository = identityRepository ?? IdentityRepository(),
-      _db = db ?? AppDatabase.instance;
+  LocalBackupService({AppDatabase? db})
+    : _db = db ?? AppDatabase.instance;
 
-  final IdentityRepository _identityRepository;
   final AppDatabase _db;
 
   static const String backupFileName = 'noor_backup.json';
@@ -64,9 +57,6 @@ class LocalBackupService {
     final asrSchool = await AppPrefs.asrSchool();
     final prayerOffsets = await AppPrefs.prayerOffsets();
 
-    final identity = await _identityRepository.load();
-    final identityJson = Map<String, dynamic>.from(identity.toJson());
-
     // آخر موضع قراءة.
     final lastSurah = lastPosition?.surah ?? prefs.getInt('last_surah') ?? 1;
     final lastAyah = lastPosition?.ayah ?? prefs.getInt('last_ayah') ?? 1;
@@ -91,9 +81,8 @@ class LocalBackupService {
           : '',
       selectedCalculationMethod: 'egyptian',
       appLocale: appLocale,
-      identity: identityJson,
       reminderTimes: const [],
-      remindersEnabled: identity.notification.prayer,
+      remindersEnabled: true,
       lastSurahNumber: lastSurah,
       lastAyahNumber: lastAyah,
       lastReadAt: '',
@@ -106,7 +95,6 @@ class LocalBackupService {
     );
 
     final file = await _backupFile();
-    // JSON UTF-8 نصي (لا codeUnits).
     await file.writeAsString(
       const JsonEncoder.withIndent('  ').convert(payload.toMap()),
       encoding: utf8,
@@ -114,23 +102,21 @@ class LocalBackupService {
     return file.path;
   }
 
-  /// Import/restore from local backup file. `sourcePath` اختياري.
+  /// Import/restore from local backup file.
   Future<UserBackupPayload> importBackup([String? sourcePath]) async {
     final file = sourcePath != null ? File(sourcePath) : await _backupFile();
     if (!await file.exists()) throw const BackupNotFoundException();
     final raw = await file.readAsString(encoding: utf8);
-    final payload = _decodeAndValidate(raw); // يتحقق قبل تطبيق أي شيء
+    final payload = _decodeAndValidate(raw);
     await _apply(payload);
     return payload;
   }
 
-  /// Check if a local backup exists
   Future<bool> hasBackup() async {
     final file = await _backupFile();
     return file.existsSync();
   }
 
-  /// Delete local backup file
   Future<void> deleteBackup() async {
     final file = await _backupFile();
     if (file.existsSync()) await file.delete();
@@ -154,7 +140,6 @@ class LocalBackupService {
       throw BackupFormatException('إصدار النسخة غير متوافق: $schemaVersion');
     }
 
-    // أنواع أساسية.
     if (map['isDarkMode'] != null && map['isDarkMode'] is! bool) {
       throw const BackupFormatException('isDarkMode غير صالح');
     }
@@ -167,9 +152,6 @@ class LocalBackupService {
     if (map['favoriteSurahNumbers'] != null &&
         map['favoriteSurahNumbers'] is! List) {
       throw const BackupFormatException('favoriteSurahNumbers غير صالح');
-    }
-    if (map['identity'] != null && map['identity'] is! Map) {
-      throw const BackupFormatException('identity غير صالح');
     }
 
     final lastSurah = (map['lastSurahNumber'] as num?)?.toInt() ?? 1;
@@ -187,7 +169,6 @@ class LocalBackupService {
   Future<void> _apply(UserBackupPayload p) async {
     final prefs = await AppPrefs.instance;
 
-    // التفضيلات.
     await AppPrefs.setDarkMode(p.isDarkMode);
     final fontSize = double.tryParse(p.selectedFontSize);
     if (fontSize != null && fontSize > 0) {
@@ -196,7 +177,6 @@ class LocalBackupService {
     await AppPrefs.setAppLocale(p.appLocale == 'en' ? 'en' : 'ar');
     await AppPrefs.setNotificationEnabled('prayer', p.remindersEnabled);
 
-    // الموقع.
     if (p.selectedCity.isNotEmpty && p.selectedCity.contains(',')) {
       final parts = p.selectedCity.split(',');
       final lat = double.tryParse(parts[0].trim());
@@ -204,41 +184,26 @@ class LocalBackupService {
       if (lat != null && lng != null) await AppPrefs.saveLocation(lat, lng);
     }
 
-    // طريقة الصلاة/التعديلات.
     final downloaded = p.downloadedSurahs;
     if (downloaded['asrSchool'] is String) {
       await AppPrefs.setAsrSchool(downloaded['asrSchool'] as String);
     }
     if (downloaded['prayerOffsets'] is Map) {
       await AppPrefs.setPrayerOffsets({
-        for (final e in (downloaded['prayerOffsets'] as Map).entries)
+        for (final e in (downloaded['prayerOffset'] as Map? ?? (downloaded['prayerOffsets'] as Map)).entries)
           e.key.toString(): (e.value as num).toInt(),
       });
     }
 
-    // آخر موضع قراءة.
     await AppPrefs.saveLastPosition(p.lastSurahNumber, p.lastAyahNumber);
-    // ضمان كتابة نفس المفاتيح التي يقرأها التطبيق.
     await prefs.setInt('last_surah', p.lastSurahNumber);
     await prefs.setInt('last_ayah', p.lastAyahNumber);
 
-    // الهوية + الملخص اليومي + `digest`.
-    if (p.identity.isNotEmpty) {
-      final safe = <String, dynamic>{};
-      for (final e in p.identity.entries) {
-        if (!NoorIdentity.forbiddenKeys.contains(e.key)) safe[e.key] = e.value;
-      }
-      final identity = NoorIdentity.fromJson(safe);
-      await _identityRepository.save(identity);
-    }
-
-    // المفضلة (سور مفخرة).
     await _db.clearFavorites('quran');
     for (final n in p.favoriteSurahNumbers.where((n) => n > 0)) {
       await _db.toggleFavorite('quran', n.toString());
     }
 
-    // سجل التنزيل.
     await _restoreDownloads(downloaded);
   }
 
@@ -251,7 +216,7 @@ class LocalBackupService {
       try {
         list.add(DownloadItem.fromMap(Map<String, Object?>.from(raw)));
       } on Object {
-        // تجاهل عنصر تالف واحد لا يُفشل الاستعادة كاملة.
+        // تجاهل العناصر التالفة أثناء الاستعادة
       }
     }
     if (list.isNotEmpty) await _db.saveDownloads(list);

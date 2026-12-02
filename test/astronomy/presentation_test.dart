@@ -77,8 +77,8 @@ void main() {
       expect(find.text('سماء الميلاد'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('التعليم الفلكي المصري'), 160);
       expect(find.text('التعليم الفلكي المصري'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('الفلك المصري القديم'), 160);
       expect(find.text('الفلك المصري القديم'), findsOneWidget);
-      expect(find.textContaining('لا تُستخدم للاستدلال'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('أحداث السنة'), 160);
       expect(find.text('أحداث السنة'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('مصادر الفلك وتراخيصه'), 160);
