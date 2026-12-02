@@ -1,21 +1,31 @@
 import 'dart:async';
+import 'dart:ui';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/di.dart';
 
-/// الإقلاع لا ينتظر أي خدمة: الواجهة تُرسم أولًا، ثم تُهيّأ الخدمات
-/// في خلفية غير حاجبة بعد الإطار الأول. لا يوجد await قبل runApp،
-/// فلا يمكن لقاعدة بيانات أو شبكة أو إشعارات أو منطقة زمنية تأخير Splash.
-void main() {
+/// ??????? ?? ????? ?? ????: ??????? ????? ?????? ?? ?????? ???????
+/// ?? ????? ??? ????? ??? ?????? ?????.
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+  } catch (_) {
+    // Firebase ??? ????: ????? ??????? ?????? ???? ????.
+  }
   runApp(const NoorApp());
 
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    // لا حاجة إلى preserve(): غيابه يسمح برسم الإطار الأول فورًا.
-    // remove() هنا آمن حتى إن لم يُستدعَ preserve()؛ مجرد no-op في هذه الحالة.
     FlutterNativeSplash.remove();
     unawaited(_bootstrapAfterFirstFrame());
   });
@@ -24,8 +34,5 @@ void main() {
 Future<void> _bootstrapAfterFirstFrame() async {
   try {
     await initServices();
-  } catch (_) {
-    // كل خطوة محمية داخل initServices؛ هذا الدرع الإضافي يمنع أي استثناء
-    // غير متوقع من الوصول إلى منطقة Async غير المعالجة بعد رسم الواجهة.
-  }
+  } catch (_) {}
 }

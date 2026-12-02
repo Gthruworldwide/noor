@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 /// Remote reciter catalog (Firebase Hosting). Background sync only.
+const String kRemoteManifestUrl =
+    'https://gen-lang-client-0162559577.web.app/manifest.json';
 const String kRemoteRecitersCatalogUrl =
     'https://gen-lang-client-0162559577.web.app/reciters_catalog.json';
 
@@ -121,21 +123,37 @@ class ReciterCatalogService {
   }
 
   void _backgroundRemoteSync({required int localVersion, required bool hasCache}) {
-    final url = kRemoteRecitersCatalogUrl.trim();
-    if (url.isEmpty) return;
+    final manifestUrl = kRemoteManifestUrl.trim();
+    final catalogUrl = kRemoteRecitersCatalogUrl.trim();
+    if (manifestUrl.isEmpty && catalogUrl.isEmpty) return;
     // fire-and-forget; never blocks UI/startup
     Future<void>(() async {
       try {
-        final uri = Uri.tryParse(url);
-        if (uri == null || !uri.isScheme('HTTPS')) return;
-        final res = await _client.get(uri).timeout(const Duration(seconds: 5));
+        int remoteV = localVersion;
+        bool shouldFetchCatalog = !hasCache;
+        if (manifestUrl.isNotEmpty) {
+          final mUri = Uri.tryParse(manifestUrl);
+          if (mUri != null && mUri.isScheme('HTTPS')) {
+            final mRes = await _client.get(mUri).timeout(const Duration(seconds: 5));
+            if (mRes.statusCode == 200) {
+              final mDec = jsonDecode(mRes.body);
+              if (mDec is Map<String, dynamic>) {
+                remoteV = (mDec['reciters_v'] as num?)?.toInt() ?? localVersion;
+                if (remoteV > localVersion) shouldFetchCatalog = true;
+              }
+            }
+          }
+        }
+        if (!shouldFetchCatalog) return;
+        if (catalogUrl.isEmpty) return;
+        final cUri = Uri.tryParse(catalogUrl);
+        if (cUri == null || !cUri.isScheme('HTTPS')) return;
+        final res = await _client.get(cUri).timeout(const Duration(seconds: 5));
         if (res.statusCode != 200) return;
         final decoded = jsonDecode(res.body);
         if (decoded is! Map<String, dynamic>) return;
         final remote = ReciterCatalog.fromJson(decoded);
         if (remote.reciters.isEmpty) return;
-        final shouldSave = !hasCache || remote.version > localVersion;
-        if (!shouldSave) return;
         final file = await _cacheFile();
         await file.writeAsString(jsonEncode(decoded), flush: true);
         _memory = remote;

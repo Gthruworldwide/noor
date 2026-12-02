@@ -21,6 +21,7 @@ import '../services/prayer_notification_coordinator.dart';
 import '../services/prayer_service.dart';
 import '../services/quran_service.dart';
 import '../services/reciter_catalog_service.dart';
+import '../services/remote_config_service.dart';
 import '../services/search_service.dart';
 import '../services/user_sync_service.dart';
 import 'api.dart';
@@ -99,6 +100,7 @@ Future<void> initServices() async {
   prayerNotificationCoordinator.startMonitoring();
   await _safeInit('astronomy numerals', SkyNumerals.load);
   await _safeInit('downloads', downloadService.init);
+  await _safeInit('remote config', RemoteConfigService.instance.start);
   await _safeInit('user sync', UserSyncService.instance.start);
 }
 

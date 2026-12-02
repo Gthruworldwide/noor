@@ -17,6 +17,7 @@ import '../../core/surah_names.dart';
 import '../../core/theme/noor_theme.dart';
 import '../../services/audio_handler.dart';
 import '../../services/reciter_catalog_service.dart';
+import '../../services/remote_config_service.dart';
 import '../../services/user_sync_service.dart';
 import '../../widgets/common.dart';
 import 'download_controls.dart';
@@ -89,9 +90,30 @@ class _AudioScreenState extends State<AudioScreen> {
   int _hifzCurrentAyah = 0;
   List<Ayah> _hifzAyahs = const [];
 
+  void _onRemoteConfig() {
+    if (!mounted) return;
+    unawaited(_refreshRecitersFromConfig());
+  }
+
+  Future<void> _refreshRecitersFromConfig() async {
+    try {
+      final catalog = await reciterCatalogService.load();
+      final disabled = RemoteConfigService.instance.disabledReciters.toSet();
+      final reciters = catalog.reciters.where((r) => !disabled.contains(r.id)).toList();
+      if (!mounted || reciters.isEmpty) return;
+      final selected = _selectedKey;
+      final nextSelected = (selected != null && reciters.any((r) => r.id == selected)) ? selected : reciters.first.id;
+      setState(() {
+        _reciters = reciters;
+        _selectedKey = nextSelected;
+      });
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
+    RemoteConfigService.instance.revision.addListener(_onRemoteConfig);
     _sub = downloadService.changes.stream.listen((_) => _refreshDownloads());
     _detailsSub = downloadService.detailsRequested.stream.listen((_) {
       _openDownloads();
@@ -146,6 +168,7 @@ class _AudioScreenState extends State<AudioScreen> {
 
   @override
   void dispose() {
+    RemoteConfigService.instance.revision.removeListener(_onRemoteConfig);
     _sub?.cancel();
     _detailsSub?.cancel();
     _mediaSub?.cancel();
@@ -159,7 +182,8 @@ class _AudioScreenState extends State<AudioScreen> {
     });
     try {
       final catalog = await reciterCatalogService.load();
-      final reciters = catalog.reciters;
+      final disabled = RemoteConfigService.instance.disabledReciters.toSet();
+      final reciters = catalog.reciters.where((r) => !disabled.contains(r.id)).toList();
       if (reciters.isEmpty) throw const ServerFailure();
 
       final savedKey = await AppPrefs.lastReciter();
@@ -346,8 +370,26 @@ class _AudioScreenState extends State<AudioScreen> {
     final r = _selected;
     final done = _downloads.where((d) => d.status == DownloadStatus.done).length;
 
+    final announcement = RemoteConfigService.instance.announcementAr;
     return Column(
       children: [
+        if (announcement.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Card(
+              color: Theme.of(context).colorScheme.tertiaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Icon(Icons.campaign_outlined, color: Theme.of(context).colorScheme.onTertiaryContainer),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(announcement, style: TextStyle(color: Theme.of(context).colorScheme.onTertiaryContainer))),
+                  ],
+                ),
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: LabeledDropdown<String>(
