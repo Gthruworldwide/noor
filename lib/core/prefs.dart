@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -149,8 +148,51 @@ class AppPrefs {
   /// لغة واجهة المستخدم المختارة: 'ar' (الافتراضية، اتجاه RTL) أو 'en' (اتجاه LTR).
   static Future<String> appLocale() async =>
       (await instance).getString(_appLocale) ?? 'ar';
-  static Future<void> setAppLocale(String value) async {
-    final code = value == 'en' ? 'en' : 'ar';
+  static Future<void> setAppLocale(String code) async {
+    if (code != 'ar' && code != 'en') return;
     await (await instance).setString(_appLocale, code);
+  }
+  static const _athkarDate = 'athkar_progress_date';
+  static const _athkarCounts = 'athkar_progress_counts';
+
+  static String _todayKey() {
+    final now = DateTime.now();
+    return '${now.year.toString().padLeft(4, '0')}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+  }
+
+  /// تقدّم الأذكار اليومي. يُصفَّر تلقائيًا عند تغيّر تاريخ الجهاز.
+  static Future<Map<String, int>> athkarProgress() async {
+    final p = await instance;
+    final today = _todayKey();
+    if (p.getString(_athkarDate) != today) {
+      await p.remove(_athkarCounts);
+      await p.setString(_athkarDate, today);
+      return const {};
+    }
+    final raw = p.getString(_athkarCounts);
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return {
+        for (final entry in decoded.entries)
+          entry.key: (entry.value as num).round(),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static Future<void> saveAthkarProgress(Map<String, int> counts) async {
+    final p = await instance;
+    await p.setString(_athkarDate, _todayKey());
+    await p.setString(_athkarCounts, jsonEncode(counts));
+  }
+
+  static Future<void> resetAthkarProgress() async {
+    final p = await instance;
+    await p.remove(_athkarCounts);
+    await p.setString(_athkarDate, _todayKey());
   }
 }

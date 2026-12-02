@@ -1,17 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Categories of Athkar (remembrances of Allah)
-enum AthkarCategory {
-  morning('صبح'),
-  evening('مساء'),
-  afterPrayer('بعد الصلاة'),
-  sleepWaking('نوم ويستيقاظ'),
-  ruqyah('رقية'),
-  duas('الدعايات');
-
-  final String arabicName;
-  const AthkarCategory(this.arabicName);
-}
+import '../../core/prefs.dart';
+import 'athkar_data.dart';
+import 'athkar_reader_page.dart';
 
 class AthkarScreen extends StatefulWidget {
   const AthkarScreen({super.key});
@@ -21,106 +12,242 @@ class AthkarScreen extends StatefulWidget {
 }
 
 class _AthkarScreenState extends State<AthkarScreen> {
-  int _selectedCategoryIndex = 0;
-  Map<AthkarCategory, int> _categoryCounts = {
-    AthkarCategory.morning: 0,
-    AthkarCategory.evening: 0,
-    AthkarCategory.afterPrayer: 0,
-    AthkarCategory.sleepWaking: 0,
-    AthkarCategory.ruqyah: 0,
-    AthkarCategory.duas: 0,
-  };
+  static const _repository = AthkarRepository();
+
+  List<AthkarCategoryData> _categories = const [];
+  Map<String, int> _counts = const {};
+  bool _loading = true;
+  Object? _error;
 
   @override
   void initState() {
     super.initState();
-    _loadCounts();
+    _load();
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  void _loadCounts() {
-    setState(() {});
-  }
-
-  IconData _getIconForCategory(AthkarCategory category) {
-    switch (category) {
-      case AthkarCategory.morning:
-        return Icons.wb_sunny;
-      case AthkarCategory.evening:
-        return Icons.wb_sunny;
-      case AthkarCategory.afterPrayer:
-        return Icons.mosque;
-      case AthkarCategory.sleepWaking:
-        return Icons.bed;
-      case AthkarCategory.ruqyah:
-        return Icons.remove_red_eye;
-      case AthkarCategory.duas:
-        return Icons.text_fields;
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final categories = await _repository.load();
+      final counts = await AppPrefs.athkarProgress();
+      if (!mounted) return;
+      setState(() {
+        _categories = categories;
+        _counts = counts;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = error;
+      });
     }
   }
 
-  Widget _buildAthkarCategory(AthkarCategory category, int count) {
-    return Card(
-      margin: const EdgeInsets.all(8),
-      child: ListTile(
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            _getIconForCategory(category),
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            size: 24,
-          ),
+  int _completed(AthkarCategoryData category) => category.items
+      .where((item) => (_counts[item.id] ?? item.repeat) <= 0)
+      .length;
+
+  Future<void> _open(AthkarCategoryData category) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AthkarReaderPage(
+          category: category,
+          initialCounts: _counts,
+          onCountsChanged: (counts) {
+            if (mounted) setState(() => _counts = counts);
+          },
         ),
-        title: Text(category.arabicName),
-        trailing: Text(
-          '$count',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        onTap: () {
-          // Handle tap
-        },
       ),
     );
+    if (!mounted) return;
+    // أعِد القراءة من التخزين لالتقاط أي تغيير خارجي أو تصفير يومي.
+    final counts = await AppPrefs.athkarProgress();
+    if (mounted) setState(() => _counts = counts);
+  }
+
+  Future<void> _resetAll() async {
+    await AppPrefs.resetAthkarProgress();
+    if (!mounted) return;
+    setState(() => _counts = const {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم تصفير عدّادات الأذكار لليوم')),
+    );
+  }
+
+  IconData _iconFor(String id) {
+    switch (id) {
+      case 'morning':
+        return Icons.wb_sunny_outlined;
+      case 'evening':
+        return Icons.nightlight_outlined;
+      case 'afterPrayer':
+        return Icons.mosque_outlined;
+      case 'sleep':
+        return Icons.bedtime_outlined;
+      case 'waking':
+        return Icons.bed_outlined;
+      case 'ruqyah':
+        return Icons.health_and_safety_outlined;
+      case 'duas':
+        return Icons.volunteer_activism_outlined;
+      default:
+        return Icons.menu_book_outlined;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text('الأذكار'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.share),
-            onPressed: () {
-              // Share functionality
-            },
+            tooltip: 'تصفير عدّادات اليوم',
+            onPressed: _categories.isEmpty ? null : _resetAll,
+            icon: const Icon(Icons.restart_alt),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'الأذكار',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+          ? _ErrorBody(onRetry: _load)
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                Text(
+                  'أذكار وأدعية من «حصن المسلم» ونصوص قرآنية محفوظة محليًا، '
+                  'تُقرأ دون إنترنت.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                for (final category in _categories)
+                  _CategoryCard(
+                    category: category,
+                    icon: _iconFor(category.id),
+                    completed: _completed(category),
+                    onTap: () => _open(category),
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  'اضغط أي ذكر لإنقاص عدّاده. يُصفَّر التقدّم تلقائيًا مع بداية '
+                  'يوم جديد.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            ...AthkarCategory.values.map((category) =>
-                _buildAthkarCategory(category, _categoryCounts[category] ?? 0)),
-            const SizedBox(height: 24),
+    );
+  }
+}
+
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({
+    required this.category,
+    required this.icon,
+    required this.completed,
+    required this.onTap,
+  });
+
+  final AthkarCategoryData category;
+  final IconData icon;
+  final int completed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final total = category.items.length;
+    final progress = total == 0 ? 0.0 : completed / total;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: theme.colorScheme.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      category.titleAr,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 6,
+                        backgroundColor:
+                            theme.colorScheme.surfaceContainerHighest,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                '$completed/$total',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.arrow_back_ios_new, size: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorBody extends StatelessWidget {
+  const _ErrorBody({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 48),
+            const SizedBox(height: 12),
+            const Text(
+              'تعذّر تحميل ملفات الأذكار المرفقة.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
           ],
         ),
       ),

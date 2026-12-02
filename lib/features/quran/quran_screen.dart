@@ -191,6 +191,7 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
   String _surahName = '';
   double _fontSize = 26;
   bool _loading = true;
+  AppFailure? _error;
   final ScrollController _scroll = ScrollController();
   final GlobalKey _targetKey = GlobalKey();
 
@@ -207,27 +208,48 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
   }
 
   Future<void> _load() async {
-    final isEn = Localizations.localeOf(context).languageCode == 'en';
-    final size = await AppPrefs.quranFontSize();
-    await quranService.surahs();
-    if (!mounted) return;
-    // اسم موحّد من جدول الـ114 بحسب اللغة المختارة.
-    final name = isEn
-        ? surahNameEnDisplay(widget.surahNumber)
-        : surahNameAr(widget.surahNumber);
-    final ayahs = await quranService.ayahs(widget.surahNumber);
-    // تُحمل ترجمة Sahih International فقط عند اختيار الإنجليزية، من الأصل المحلي دون شبكة.
-    final enAyahs = isEn
-        ? await quranService.enAyahs(widget.surahNumber)
-        : <Ayah>[];
-    if (!mounted) return;
     setState(() {
-      _ayahs = ayahs;
-      _enAyahs = enAyahs;
-      _surahName = name;
-      _fontSize = size;
-      _loading = false;
+      _loading = true;
+      _error = null;
     });
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+    try {
+      final size = await AppPrefs.quranFontSize();
+      // اسم موحّد من جدول الـ114 بحسب اللغة المختارة.
+      final name = isEn
+          ? surahNameEnDisplay(widget.surahNumber)
+          : surahNameAr(widget.surahNumber);
+      final ayahs = await quranService
+          .ayahs(widget.surahNumber)
+          .timeout(const Duration(seconds: 5));
+      if (ayahs.isEmpty) {
+        throw StateError('لا توجد آيات محفوظة لهذه السورة');
+      }
+      // تُحمل ترجمة Sahih International فقط عند اختيار الإنجليزية، من الأصل المحلي دون شبكة.
+      final enAyahs = isEn
+          ? await quranService
+                .enAyahs(widget.surahNumber)
+                .timeout(const Duration(seconds: 5))
+          : <Ayah>[];
+      if (!mounted) return;
+      setState(() {
+        _ayahs = ayahs;
+        _enAyahs = enAyahs;
+        _surahName = name;
+        _fontSize = size;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _surahName = isEn
+            ? surahNameEnDisplay(widget.surahNumber)
+            : surahNameAr(widget.surahNumber);
+        _loading = false;
+        _error = e is AppFailure ? e : const StorageFailure();
+      });
+      return;
+    }
     final target = widget.jumpToAyah;
     if (target == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -280,6 +302,8 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
       ),
       body: _loading
           ? const LoadingView('جارٍ فتح السورة…')
+          : _error != null
+          ? ErrorView(failure: _error!, onRetry: _load)
           : ListView.builder(
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),

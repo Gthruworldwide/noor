@@ -7,7 +7,9 @@ import '../../astronomy/data/astronomy_repository.dart';
 import '../../astronomy/models/sky_models.dart';
 
 class BirthSkyService {
-  BirthSkyService({required AstronomyRepository repository}) : _repository = repository;
+  // ignore: prefer_initializing_formals
+  BirthSkyService({required AstronomyRepository repository})
+    : _repository = repository;
 
   final AstronomyRepository _repository;
 

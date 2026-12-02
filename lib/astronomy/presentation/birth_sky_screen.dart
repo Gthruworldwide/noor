@@ -16,15 +16,6 @@ import 'design/sky_palette.dart';
 import 'sky_event_card.dart';
 import 'sky_map.dart';
 
-/// سؤال عام عن المعنى الفيزيائي فقط؛ لا يتضمن تاريخ الميلاد أو الإحداثيات.
-String _aspectQuestion(String kind) => switch (kind) {
-  'conjunction' => 'ما المعنى الفيزيائي للاقتران في خط الطول بين جرمين؟',
-  'quadrature' => 'ما المعنى الفيزيائي للتربيع في خط الطول بين جرمين؟',
-  'opposition' => 'ما المعنى الفيزيائي للاستقبال في خط الطول بين جرمين؟',
-  'greatestElongation' => 'ما المعنى الفيزيائي لأقصى استطالة لكوكب؟',
-  _ => 'اشرح المعنى الفيزيائي للأوضاع الهندسية بين الأجرام.',
-};
-
 class BirthSkyScreen extends StatefulWidget {
   const BirthSkyScreen({super.key, required this.repository});
 

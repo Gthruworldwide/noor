@@ -146,15 +146,25 @@ class PrayerService {
   }
 
   Future<({double lat, double lng})?> cachedOrLocate() async {
+    final detailed = await locateDetailed();
+    return (lat: detailed.lat, lng: detailed.lng);
+  }
+
+  /// مثل [cachedOrLocate] لكنها توضّح هل استُخدم موقع القاهرة الاحتياطي.
+  Future<({double lat, double lng, bool fallback})> locateDetailed() async {
     final cached = await AppPrefs.lastLocation();
-    if (cached != null) return cached;
+    if (cached != null) {
+      return (lat: cached.lat, lng: cached.lng, fallback: false);
+    }
     try {
-      return await locate();
+      final loc = await locate();
+      return (lat: loc.lat, lng: loc.lng, fallback: false);
     } catch (_) {
       // أفضل تقدير افتراضي لمصر حتى يسمح المستخدم بالموقع.
       return (
         lat: AppConstants.cairoLatitude,
         lng: AppConstants.cairoLongitude,
+        fallback: true,
       );
     }
   }

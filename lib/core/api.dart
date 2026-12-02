@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -98,6 +99,19 @@ class ApiClient {
     }
     final len = res.headers['content-length'];
     return (stream: res.stream, total: len == null ? null : int.tryParse(len));
+  }
+
+  /// طلب HEAD خفيف لمعرفة حجم ملف قبل التحميل.
+  Future<int?> contentLength(String url) async {
+    if (!await hasInternet()) return null;
+    try {
+      final res = await _client.head(Uri.parse(url)).timeout(timeout);
+      if (res.statusCode != 200) return null;
+      final len = res.headers['content-length'];
+      return len == null ? null : int.tryParse(len);
+    } catch (_) {
+      return null;
+    }
   }
 
   void _record(String scope, String url, Object error, {int? httpCode}) {

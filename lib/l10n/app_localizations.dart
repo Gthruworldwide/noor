@@ -134,17 +134,17 @@ abstract class AppLocalizations {
   /// **'الأحاديث'**
   String get hadith;
 
-  /// No description provided for @ask.
-  ///
-  /// In ar, this message translates to:
-  /// **'اسأل'**
-  String get ask;
-
   /// No description provided for @athkar.
   ///
   /// In ar, this message translates to:
   /// **'الأذكار'**
   String get athkar;
+
+  /// No description provided for @astronomy.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفلك'**
+  String get astronomy;
 
   /// No description provided for @search.
   ///
@@ -542,36 +542,6 @@ abstract class AppLocalizations {
   /// **'الخطوط وإسناد الميزات'**
   String get sourcesSubtitle;
 
-  /// No description provided for @workerLabel.
-  ///
-  /// In ar, this message translates to:
-  /// **'رابط Cloudflare Worker'**
-  String get workerLabel;
-
-  /// No description provided for @testWorker.
-  ///
-  /// In ar, this message translates to:
-  /// **'اختبار الاتصال بالخادم'**
-  String get testWorker;
-
-  /// No description provided for @workerReady.
-  ///
-  /// In ar, this message translates to:
-  /// **'تم الوصول إلى Worker والعثور على إعداد لمزوّد واحد على الأقل. لم يتم اختبار مفاتيح الوصول أو استجابة المزوّد.'**
-  String get workerReady;
-
-  /// No description provided for @saveAddress.
-  ///
-  /// In ar, this message translates to:
-  /// **'حفظ العنوان'**
-  String get saveAddress;
-
-  /// No description provided for @updateAddress.
-  ///
-  /// In ar, this message translates to:
-  /// **'تحديث العنوان'**
-  String get updateAddress;
-
   /// No description provided for @prayerSettings.
   ///
   /// In ar, this message translates to:
@@ -746,18 +716,6 @@ abstract class AppLocalizations {
   /// **'لا نتائج'**
   String get noResults;
 
-  /// No description provided for @notActivated.
-  ///
-  /// In ar, this message translates to:
-  /// **'ميزة السؤال غير مفعّلة بعد. اضبط خدمة الذكاء الاصطناعي من الإعدادات أو عند بناء التطبيق، ثم جرّب مجددًا.'**
-  String get notActivated;
-
-  /// No description provided for @copied.
-  ///
-  /// In ar, this message translates to:
-  /// **'تم النسخ'**
-  String get copied;
-
   /// No description provided for @sectionedTitle.
   ///
   /// In ar, this message translates to:
@@ -853,18 +811,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'ذكّرني'**
   String get reminder;
-
-  /// No description provided for @endpointCleared.
-  ///
-  /// In ar, this message translates to:
-  /// **'تم حذف العنوان'**
-  String get endpointCleared;
-
-  /// No description provided for @endpointSaved.
-  ///
-  /// In ar, this message translates to:
-  /// **'تم حفظ عنوان الخدمة'**
-  String get endpointSaved;
 
   /// No description provided for @prayerSettingsSaved.
   ///
@@ -1573,6 +1519,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'يلزم السماح بالوصول إلى الموقع من إعدادات الجهاز.'**
   String get locationPermissionRequired;
+
+  /// No description provided for @fallbackLocation.
+  ///
+  /// In ar, this message translates to:
+  /// **'يتم استخدام تقدير موقع القاهرة'**
+  String get fallbackLocation;
 
   /// No description provided for @indexCategoryQuran.
   ///

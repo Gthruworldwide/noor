@@ -28,10 +28,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hadith => 'الأحاديث';
 
   @override
-  String get ask => 'اسأل';
+  String get athkar => 'الأذكار';
 
   @override
-  String get athkar => 'الأذكار';
+  String get astronomy => 'الفلك';
 
   @override
   String get search => 'البحث';
@@ -256,12 +256,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sourcesSubtitle => 'الخطوط وإسناد الميزات';
 
   @override
-  String get saveAddress => 'حفظ العنوان';
-
-  @override
-  String get updateAddress => 'تحديث العنوان';
-
-  @override
   String get prayerSettings => 'ضبط المواقيت';
 
   @override
@@ -358,7 +352,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get noResults => 'لا Résultats';
+  String get noResults => 'لا نتائج';
 
   @override
   String get sectionedTitle => 'اكتشاف اليوم — أقسام مستقلة';
@@ -414,12 +408,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reminder => 'ذكّرني';
-
-  @override
-  String get endpointCleared => 'تم حذف العنوان';
-
-  @override
-  String get endpointSaved => 'تم حفظ عنوان الخدمة';
 
   @override
   String get prayerSettingsSaved => 'تم حفظ إعدادات المواقيت';
@@ -846,6 +834,9 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get locationPermissionRequired =>
       'يلزم السماح بالوصول إلى الموقع من إعدادات الجهاز.';
+
+  @override
+  String get fallbackLocation => 'يتم استخدام تقدير موقع القاهرة';
 
   @override
   String get indexCategoryQuran => 'القرآن';

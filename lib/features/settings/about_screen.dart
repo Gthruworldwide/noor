@@ -4,7 +4,6 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/constants.dart';
 import '../../core/prefs.dart';
 import 'request_diagnostics_screen.dart';
 import 'sources_screen.dart';

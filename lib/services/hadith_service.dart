@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/api.dart';
@@ -20,6 +21,29 @@ class HadithService {
 
   final ApiClient _api;
   final AppDatabase _db;
+
+  static Map<String, Map<String, String>>? _sectionsArCache;
+
+  /// أسماء أبواب عربية من أصل محلي موثّق، حتى لا تظهر عناوين إنجليزية.
+  Future<Map<String, Map<String, String>>> _sectionsAr() async {
+    final cached = _sectionsArCache;
+    if (cached != null) return cached;
+    final raw = await rootBundle.loadString(
+      'assets/data/hadith/sections_ar.json',
+    );
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+    final books = decoded['books'] as Map<String, dynamic>? ?? const {};
+    final result = <String, Map<String, String>>{
+      for (final entry in books.entries)
+        entry.key: {
+          for (final section
+              in (entry.value as Map<String, dynamic>).entries)
+            section.key: section.value.toString(),
+        },
+    };
+    _sectionsArCache = result;
+    return result;
+  }
 
   /// نتأكد أن إصدارات ara-* موجودة فعلًا قبل أي تحميل.
   Future<Set<String>> availableArabicEditions() async {
@@ -67,6 +91,7 @@ class HadithService {
         jsonDecode(await part.readAsString()) as Map<String, dynamic>;
     final sections =
         (decoded['metadata']?['sections'] as Map<String, dynamic>? ?? {});
+    final sectionsAr = (await _sectionsAr())[book.key] ?? const {};
     final list = (decoded['hadiths'] as List<dynamic>? ?? []);
     final hadiths = <Hadith>[];
 
@@ -81,7 +106,10 @@ class HadithService {
         Hadith(
           bookKey: book.key,
           sectionId: sectionId,
-          sectionName: sections[sectionId.toString()]?.toString() ?? '',
+          sectionName:
+              sectionsAr[sectionId.toString()] ??
+              sections[sectionId.toString()]?.toString() ??
+              '',
           hadithNumber: (h['hadithnumber'] as num?)?.toInt() ?? 0,
           arabicNumber: (h['arabicnumber'] as num?)?.toInt() ?? 0,
           text: text,
@@ -104,8 +132,17 @@ class HadithService {
     onProgress?.call(1);
   }
 
-  Future<List<Hadith>> hadiths(String bookKey, {int? sectionId}) =>
-      _db.hadithsOf(bookKey, sectionId: sectionId);
+  Future<List<Hadith>> hadiths(String bookKey, {int? sectionId}) async {
+    final items = await _db.hadithsOf(bookKey, sectionId: sectionId);
+    final sections = (await _sectionsAr())[bookKey];
+    if (sections == null) return items;
+    return [
+      for (final item in items)
+        item.copyWith(
+          sectionName: sections[item.sectionId.toString()] ?? item.sectionName,
+        ),
+    ];
+  }
 
   Future<List<String>> cachedBooks() => _db.cachedBookKeys();
 

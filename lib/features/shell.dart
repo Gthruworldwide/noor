@@ -115,8 +115,8 @@ class _AppShellState extends State<AppShell> {
               child: _query.trim().isEmpty
                   ? IndexedStack(
                       index: _tab,
-                      children: const [
-                        PrayerScreen(),
+                      children: [
+                        const PrayerScreen(),
                         QuranScreen(),
                         AudioScreen(),
                         HadithScreen(),

@@ -7,7 +7,6 @@ import '../../core/constants.dart';
 import '../../core/di.dart';
 import '../../core/failures.dart';
 import '../../core/models.dart';
-import '../../core/snack.dart';
 import '../../services/search_service.dart';
 import '../../widgets/common.dart';
 import '../hadith/hadith_screen.dart';
@@ -29,7 +28,6 @@ class _SearchViewState extends State<SearchView> {
   int _tab = 0;
   int _shown = AppConstants.searchPageSize;
   Timer? _debounce;
-  bool _meaningLoading = false;
 
   @override
   void initState() {
@@ -71,52 +69,6 @@ class _SearchViewState extends State<SearchView> {
         _loading = false;
         _error = e is AppFailure ? e : const StorageFailure();
       });
-    }
-  }
-
-  Future<void> _meaning() async {
-    setState(() => _meaningLoading = true);
-    try {
-      final hits = await searchService.meaningSearch(widget.query);
-      if (!mounted) return;
-      setState(() {
-        _results = SearchResults(
-          ayahs: [
-            ..._results.ayahs,
-            ...hits.where((h) => h.kind == SearchKind.ayah),
-          ],
-          hadiths: [
-            ..._results.hadiths,
-            ...hits.where((h) => h.kind == SearchKind.hadith),
-          ],
-          surahs: _results.surahs,
-        );
-      });
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            hits.isEmpty
-                ? 'لم يجد النموذج مراجع موجودة في مكتبتك المحلية.'
-                : 'أُضيفت ${hits.length} نتيجة من مراجع موثّقة محليًا.',
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      if (e is NetworkFailure) {
-        // منع تكرار SnackBar الشبكة؛ الشاشات المحلية لا تعتمد عليه.
-        NoorSnack.networkOnce(context, message: e.message);
-      } else {
-        ScaffoldMessenger.of(context).removeCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e is AppFailure ? e.message : 'تعذّر البحث بالمعنى'),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _meaningLoading = false);
     }
   }
 
@@ -192,7 +144,7 @@ class _SearchViewState extends State<SearchView> {
         Expanded(
           child: items.isEmpty
               ? EmptyView(
-                  'لا توجد نتائج محلية. جرّب كلمة أخرى أو ابحث بالمعنى.',
+                  'لا توجد نتائج محلية. جرّب كلمة أخرى.',
                   icon: Icons.search_off,
                 )
               : ListView.builder(
@@ -249,23 +201,6 @@ class _SearchViewState extends State<SearchView> {
                     );
                   },
                 ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _meaningLoading ? null : _meaning,
-              icon: _meaningLoading
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.auto_awesome_outlined),
-              label: const Text('ابحث بالمعنى (مراجع فقط من الذكاء الاصطناعي)'),
-            ),
-          ),
         ),
       ],
     );

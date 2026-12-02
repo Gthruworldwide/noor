@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../discovery/presentation/daily_discovery_screen.dart';
 import '../../discovery/presentation/sectioned_discovery_screen.dart';
 import '../../identity/presentation/identity_card_screen.dart';
+import '../../astronomy/presentation/astronomy_hub_screen.dart';
+import '../../astronomy/presentation/design/sky_numbers.dart';
+import '../../core/constants.dart';
 import '../../core/di.dart';
 import 'about_screen.dart';
 import 'sources_screen.dart';
@@ -14,7 +17,6 @@ import '../../widgets/common.dart';
 import '../../core/index/presentation/global_index_screen.dart';
 import '../../core/locale/locale_controller.dart';
 import '../../l10n/app_localizations.dart';
-import '../../l10n/app_localizations_ar.dart';
 import '../../storage/presentation/storage_management_screen.dart';
 import '../../sync/presentation/account_sync_tile.dart';
 
@@ -99,7 +101,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await prayerService.loadSettings();
     prayerSettingsRevision.value++;
     if (!mounted) return;
-    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
+    final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(l10n.prayerSettingsSaved)),
     );
@@ -107,7 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(

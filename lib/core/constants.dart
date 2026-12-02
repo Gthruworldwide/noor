@@ -21,6 +21,9 @@ class AppConstants {
   static const hadithBase =
       'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1';
 
+  /// تُعرض من التطبيق تحت كل نتيجة فلكية، ولا يكتبها أي نموذج.
+  static const astronomyDisclaimer = 'معلومات فلكية تعليمية، وليست تنبؤًا';
+
   static const int totalSurahs = 114;
   static const int searchPageSize = 20;
   static const int maxDownloadRetries = 3;

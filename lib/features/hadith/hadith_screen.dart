@@ -8,6 +8,12 @@ import '../../core/failures.dart';
 import '../../core/models.dart';
 import '../../widgets/common.dart';
 
+/// لا نعرض أي عنوان باب غير عربي؛ العناوين تأتي من sections_ar.json.
+bool _hasArabic(String value) =>
+    RegExp(r'[\u0600-\u06FF]').hasMatch(value);
+
+String _arabicSection(String value) => _hasArabic(value) ? value : '';
+
 class HadithScreen extends StatefulWidget {
   const HadithScreen({super.key});
 
@@ -85,7 +91,6 @@ class _HadithScreenState extends State<HadithScreen> {
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => HadithBookPage(book: book)));
   }
-
   @override
   Widget build(BuildContext context) {
     if (_loading) return const LoadingView('جارٍ قراءة الكتب المحمّلة…');
@@ -111,7 +116,22 @@ class _HadithScreenState extends State<HadithScreen> {
               ),
               title: Text(b.arabicName, style: const TextStyle(fontSize: 18)),
               subtitle: downloading
-                  ? LinearProgressIndicator(value: _progress)
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 6),
+                        LinearProgressIndicator(
+                          value: _progress > 0 ? _progress : null,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _progress > 0
+                              ? 'جارٍ التحميل… ${(_progress * 100).round()}%'
+                              : 'جارٍ التحميل من المصدر…',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    )
                   : Text(cached ? 'محمّل على الجهاز' : 'اضغط للتحميل والتصفح'),
               onTap: downloading ? null : () => _open(b),
             ),
@@ -134,6 +154,7 @@ class HadithBookPage extends StatefulWidget {
 class _HadithBookPageState extends State<HadithBookPage> {
   List<Hadith> _hadiths = [];
   bool _loading = true;
+  AppFailure? _error;
   String _sectionFilter = '';
   List<String> _favorites = [];
 
@@ -144,26 +165,40 @@ class _HadithBookPageState extends State<HadithBookPage> {
   }
 
   Future<void> _load() async {
-    final items = await hadithService.hadiths(widget.book.key);
-    final favs = await database.favorites('hadith');
-    if (!mounted) return;
     setState(() {
-      _hadiths = items;
-      _favorites = favs;
-      _loading = false;
+      _loading = true;
+      _error = null;
     });
+    try {
+      final items = await hadithService.hadiths(widget.book.key);
+      final favs = await database.favorites('hadith');
+      if (!mounted) return;
+      setState(() {
+        _hadiths = items;
+        _favorites = favs;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e is AppFailure ? e : const StorageFailure();
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final sections = <String>{..._hadiths.map((h) => h.sectionName)}
-        .where((s) => s.isNotEmpty)
-        .toList();
+    final sections = <String>{
+      ..._hadiths.map((h) => _arabicSection(h.sectionName)),
+    }.where((s) => s.isNotEmpty).toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.book.arabicName)),
       body: _loading
           ? const LoadingView('جارٍ فتح الكتاب…')
+          : _error != null
+          ? ErrorView(failure: _error!, onRetry: _load)
           : Column(
               children: [
                 if (sections.isNotEmpty)
@@ -200,7 +235,7 @@ class _HadithBookPageState extends State<HadithBookPage> {
                     itemBuilder: (context, i) {
                       final h = _hadiths[i];
                       if (_sectionFilter.isNotEmpty &&
-                          h.sectionName != _sectionFilter) {
+                          _arabicSection(h.sectionName) != _sectionFilter) {
                         return const SizedBox.shrink();
                       }
                       return _HadithCard(
@@ -242,7 +277,10 @@ class _HadithCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final reference = '${hadith.sectionName} · حديث ${hadith.hadithNumber}';
+    final section = _arabicSection(hadith.sectionName);
+    final reference = section.isEmpty
+        ? 'حديث ${hadith.hadithNumber}'
+        : '$section · حديث ${hadith.hadithNumber}';
     final full = '$bookName $reference\n\n${hadith.text}';
 
     return Card(

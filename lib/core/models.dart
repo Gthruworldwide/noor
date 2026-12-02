@@ -232,6 +232,19 @@ class Hadith {
 
   String get reference => '$sectionName:$hadithNumber';
 
+  Hadith copyWith({String? sectionName}) => Hadith(
+    bookKey: bookKey,
+    sectionId: sectionId,
+    sectionName: sectionName ?? this.sectionName,
+    hadithNumber: hadithNumber,
+    arabicNumber: arabicNumber,
+    text: text,
+    grades: grades,
+    referenceBook: referenceBook,
+    referenceHadith: referenceHadith,
+    searchText: searchText,
+  );
+
   Map<String, dynamic> toMap() => {
     'book_key': bookKey,
     'section_id': sectionId,

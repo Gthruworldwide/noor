@@ -16,14 +16,12 @@ class AiService {
   }
 
   /// Astronomy question service has been disabled; computes locally.
-  Future<void> askAstronomy(String question) {
+  Future<void> askAstronomy(String question) async {
     // No-op; astronomy computed locally.
   }
 
   /// Looks up meaning references from local data only.
-  Future<List<Map<String, dynamic>>> meaningRefs(String description) {
-    return [];
+  Future<List<Map<String, dynamic>>> meaningRefs(String description) async {
+    return const <Map<String, dynamic>>[];
   }
-
-  void _enforceCooldown() {}
 }

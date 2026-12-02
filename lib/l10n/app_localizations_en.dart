@@ -28,10 +28,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hadith => 'Hadith';
 
   @override
-  String get ask => 'Ask';
+  String get athkar => 'Athkar';
 
   @override
-  String get athkar => 'Athkar';
+  String get astronomy => 'Astronomy';
 
   @override
   String get search => 'Search';
@@ -259,12 +259,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourcesSubtitle => 'Fonts and feature attribution';
 
   @override
-  String get saveAddress => 'Save address';
-
-  @override
-  String get updateAddress => 'Update address';
-
-  @override
   String get prayerSettings => 'Prayer time adjustments';
 
   @override
@@ -417,12 +411,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminder => 'Remind me';
-
-  @override
-  String get endpointCleared => 'Address removed';
-
-  @override
-  String get endpointSaved => 'Service address saved';
 
   @override
   String get prayerSettingsSaved => 'Prayer settings saved';
@@ -853,6 +841,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get locationPermissionRequired =>
       'Location access must be enabled in device settings.';
+
+  @override
+  String get fallbackLocation => 'Using Cairo estimate';
 
   @override
   String get indexCategoryQuran => 'Quran';

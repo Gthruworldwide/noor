@@ -26,6 +26,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
   ({double lat, double lng})? _location;
   AppFailure? _error;
   bool _errorIsPermission = false;
+  bool _usingFallback = false;
   bool _loading = true;
   double? _heading;
   StreamSubscription<CompassEvent>? _compassSub;
@@ -66,14 +67,14 @@ class _PrayerScreenState extends State<PrayerScreen> {
       _error = null;
     });
     try {
-      final loc = await prayerService.cachedOrLocate();
-      if (loc == null) throw const PermissionFailure(what: 'location');
+      final loc = await prayerService.locateDetailed();
       final now = DateTime.now();
       final times = prayerService.today(loc.lat, loc.lng);
       final tomorrow = prayerService.tomorrow(loc.lat, loc.lng);
       if (!mounted) return;
       setState(() {
-        _location = loc;
+        _location = (lat: loc.lat, lng: loc.lng);
+        _usingFallback = loc.fallback;
         _times = times;
         _tomorrow = tomorrow;
         _loading = false;
@@ -145,156 +146,196 @@ class _PrayerScreenState extends State<PrayerScreen> {
         onRetry: _load,
       );
     }
+    // Banner يظهر عندما يستخدم التطبيق موقع القاهرة الاحتياطي.
+    final usingFallback = _usingFallback;
+    final hasLocation = _location != null;
     final times = _times!;
     final qibla = PrayerService.qiblaBearing(_location!.lat, _location!.lng);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-      children: [
-        // Card "الصلاة القادمة" بتصميم مضغوط
-        Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.nextPrayer,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 4),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    _prayerName(context, _nextKey),
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                ValueListenableBuilder<Duration>(
-                  valueListenable: _remaining,
-                  builder: (context, value, _) => FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      _format(value),
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ),
-                ),
-                if (_nextAt != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        l10n.scheduledAt(
-                          '${_nextAt!.hour.toString().padLeft(2, '0')}:${_nextAt!.minute.toString().padLeft(2, '0')}',
-                        ),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+    // مكونات البانر الخاصة بموقع الاحتياطي
+    Widget? fallbackBanner;
+    if (usingFallback && !hasLocation) {
+      fallbackBanner = Card(
+        color: Colors.red.shade600,
+        margin: const EdgeInsets.all(12),
+        child: ListTile(
+          title: Text(
+            l10n.fallbackLocation,
+            style: const TextStyle(color: Colors.white, fontSize: 14),
+          ),
+          trailing: IconButton(
+            icon: const Icon(Icons.close, color: Colors.white),
+            onPressed: () {
+              setState(() => _usingFallback = false);
+            },
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          l10n.todayTimes,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      );
+    } else if (usingFallback && hasLocation) {
+      fallbackBanner = Card(
+        color: Colors.orange.shade600,
+        margin: const EdgeInsets.all(12),
+        child: ListTile(
+          title: Text(
+            l10n.fallbackLocation,
+            style: const TextStyle(color: Colors.white70, fontSize: 14),
+          ),
         ),
-        const SizedBox(height: 4),
-        ...kPrayerOrder.map((key) {
-          final time = prayerService.timeOf(times, key);
-          if (time == null) return const SizedBox.shrink();
-          return Card(
-            margin: const EdgeInsets.only(bottom: 4),
-            child: ListTile(
-              minTileHeight: 48,
-              title: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  _prayerName(context, key),
-                  style: const TextStyle(fontSize: 14),
-                ),
-              ),
-              trailing: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
-                  style: const TextStyle(fontSize: 14),
-                ),
-              ),
-              subtitle: key == 'sunrise'
-                  ? Text(l10n.notPrayer)
-                  : FutureBuilder<bool>(
-                      future: AppPrefs.notificationEnabled(key),
-                      initialData: true,
-                      builder: (context, snap) => SwitchListTile(
-                        value: snap.data ?? true,
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            l10n.adhanAlert,
-                            style: const TextStyle(fontSize: 10),
-                          ),
-                        ),
-                        onChanged: (v) async {
-                          await AppPrefs.setNotificationEnabled(key, v);
-                          await _load();
-                        },
+      );
+    } else {
+      fallbackBanner = const SizedBox.shrink();
+    }
+
+    return Scaffold(
+      body: Column(
+        children: [
+          if (fallbackBanner != null) fallbackBanner,
+          const SizedBox(height: 8),
+          // Card "الصلاة القادمة" بتصميم مضغوط
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.nextPrayer,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _prayerName(context, _nextKey),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
-            ),
-          );
-        }),
-        const SizedBox(height: 12),
-        Text(
-          l10n.qiblaDirection,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 4),
-        Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_heading == null)
-                  Text(
-                    l10n.compassUnavailable,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12),
-                  )
-                else
-                  Transform.rotate(
-                    angle: ((qibla - _heading!) * 3.1415926535 / 180),
-                    child: Icon(
-                      Icons.navigation,
-                      size: 64,
-                      color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(height: 4),
+                  ValueListenableBuilder<Duration>(
+                    valueListenable: _remaining,
+                    builder: (context, value, _) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _format(value),
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
                     ),
                   ),
-                const SizedBox(height: 6),
-                FittedBox(
+                  if (_nextAt != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          l10n.scheduledAt(
+                            '${_nextAt!.hour.toString().padLeft(2, '0')}:${_nextAt!.minute.toString().padLeft(2, '0')}',
+                          ),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.todayTimes,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          ...kPrayerOrder.map((key) {
+            final time = prayerService.timeOf(times, key);
+            if (time == null) return const SizedBox.shrink();
+            return Card(
+              margin: const EdgeInsets.only(bottom: 4),
+              child: ListTile(
+                minTileHeight: 48,
+                title: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    l10n.angleFromNorth(qibla.toStringAsFixed(1)),
+                    _prayerName(context, key),
                     style: const TextStyle(fontSize: 14),
                   ),
                 ),
-              ],
+                trailing: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                ),
+                subtitle: key == 'sunrise'
+                    ? Text(l10n.notPrayer)
+                    : FutureBuilder<bool>(
+                        future: AppPrefs.notificationEnabled(key),
+                        initialData: true,
+                        builder: (context, snap) => SwitchListTile(
+                          value: snap.data ?? true,
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              l10n.adhanAlert,
+                              style: const TextStyle(fontSize: 10),
+                            ),
+                          ),
+                          onChanged: (v) async {
+                            await AppPrefs.setNotificationEnabled(key, v);
+                            await _load();
+                          },
+                        ),
+                      ),
+              ),
+            );
+          }),
+          const SizedBox(height: 12),
+          Text(
+            l10n.qiblaDirection,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_heading == null)
+                    Text(
+                      l10n.compassUnavailable,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12),
+                    )
+                  else
+                    Transform.rotate(
+                      angle: ((qibla - _heading!) * 3.1415926535 / 180),
+                      child: Icon(
+                        Icons.navigation,
+                        size: 64,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      l10n.angleFromNorth(qibla.toStringAsFixed(1)),
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
