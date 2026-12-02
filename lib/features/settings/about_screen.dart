@@ -108,15 +108,6 @@ class _AboutScreenState extends State<AboutScreen> {
             'تعليمية. بياناتك محفوظة على جهازك.',
           ),
           const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                AppConstants.aiPrivacyNotice,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-          ),
           const SizedBox(height: 16),
           Card(
             child: ListTile(

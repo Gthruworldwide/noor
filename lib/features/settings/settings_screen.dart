@@ -2,10 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../astronomy/presentation/astronomy_hub_screen.dart';
-import '../../astronomy/presentation/design/sky_numbers.dart';
-import '../../core/constants.dart';
-import '../../core/failures.dart';
 import '../../discovery/presentation/daily_discovery_screen.dart';
 import '../../discovery/presentation/sectioned_discovery_screen.dart';
 import '../../identity/presentation/identity_card_screen.dart';
@@ -44,15 +40,10 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final TextEditingController _endpoint = TextEditingController();
   final Map<String, TextEditingController> _offsets = {
     for (final key in kPrayerOrder) key: TextEditingController(text: '0'),
   };
   String _asrSchool = 'shafi';
-  bool _hasEndpoint = false;
-  bool _checkingAi = false;
-  String? _workerCheckMessage;
-  bool _workerCheckSucceeded = false;
   bool _wifiOnly = true;
   bool _astronomyArabicDigits = true;
   int _usedBytes = 0;
@@ -67,7 +58,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
-    _endpoint.dispose();
     for (final controller in _offsets.values) {
       controller.dispose();
     }
@@ -75,8 +65,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _load() async {
-    final saved = await AppPrefs.aiEndpoint();
-    final endpoint = (saved ?? AppConstants.aiEndpoint).trim();
     final wifi = await AppPrefs.wifiOnly();
     final school = await AppPrefs.asrSchool();
     final offsets = await AppPrefs.prayerOffsets();
@@ -86,9 +74,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final localeCode = await AppPrefs.appLocale();
     if (!mounted) return;
     setState(() {
-      _endpoint.text = endpoint;
-      _hasEndpoint = endpoint.isNotEmpty;
-      _workerCheckMessage = null;
       _asrSchool = school;
       for (final key in kPrayerOrder) {
         _offsets[key]!.text = (offsets[key] ?? 0).toString();
@@ -99,47 +84,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _downloadCount = items.length;
       _localeCode = localeCode;
     });
-  }
-
-  Future<void> _saveEndpoint() async {
-    final value = _endpoint.text.trim();
-    await AppPrefs.setAiEndpoint(value);
-    await _load();
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          value.isEmpty ? l10n.endpointCleared : l10n.endpointSaved,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _checkAiService() async {
-    final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
-    setState(() {
-      _checkingAi = true;
-      _workerCheckMessage = null;
-    });
-    try {
-      await aiService.checkAvailability(endpoint: _endpoint.text);
-      if (!mounted) return;
-      setState(() {
-        _workerCheckSucceeded = true;
-        _workerCheckMessage = l10n.workerReady;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _workerCheckSucceeded = false;
-        _workerCheckMessage = error is AppFailure
-            ? error.message
-            : 'تعذر فحص الخدمة حاليًا. حاول مرة أخرى.';
-      });
-    } finally {
-      if (mounted) setState(() => _checkingAi = false);
-    }
   }
 
   Future<void> _savePrayerSettings() async {
@@ -156,14 +100,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     prayerSettingsRevision.value++;
     if (!mounted) return;
     final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.prayerSettingsSaved)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.prayerSettingsSaved)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context) ?? AppLocalizationsAr();
-    final usesFirebase = AppConstants.useFirebaseAi;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(
@@ -268,65 +212,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => const AppSourcesScreen(),
-                ),
-              ),
-            ),
-          ),
-          const Divider(height: 32),
-          SectionTitle(l10n.askServiceTitle),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _endpoint,
-            onChanged: (_) => setState(() => _workerCheckMessage = null),
-            keyboardType: TextInputType.url,
-            decoration: InputDecoration(
-              labelText: l10n.workerLabel,
-              hintText: l10n.workerHint,
-            ),
-          ),
-          const SizedBox(height: 10),
-          FilledButton(
-            onPressed: _saveEndpoint,
-            child: Text(_hasEndpoint ? l10n.updateAddress : l10n.saveAddress),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _checkingAi ? null : _checkAiService,
-            icon: _checkingAi
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.wifi_tethering_outlined),
-            label: Text(_checkingAi ? l10n.workerChecking : l10n.testWorker),
-          ),
-          if (_workerCheckMessage != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              _workerCheckMessage!,
-              style: TextStyle(
-                fontSize: 12,
-                color: _workerCheckSucceeded
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context).colorScheme.error,
-              ),
-            ),
-          ],
-          const SizedBox(height: 6),
-          Text(l10n.aiPrivacyNote, style: const TextStyle(fontSize: 12)),
-          const SizedBox(height: 8),
-          Card(
-            color: Theme.of(context).colorScheme.secondaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                usesFirebase
-                    ? l10n.aiProviderNoticeFirebase
-                    : l10n.aiProviderNoticeWorker,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Theme.of(context).colorScheme.onSecondaryContainer,
                 ),
               ),
             ),

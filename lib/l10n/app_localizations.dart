@@ -542,35 +542,17 @@ abstract class AppLocalizations {
   /// **'الخطوط وإسناد الميزات'**
   String get sourcesSubtitle;
 
-  /// No description provided for @askServiceTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'خدمة السؤال (اختيارية)'**
-  String get askServiceTitle;
-
   /// No description provided for @workerLabel.
   ///
   /// In ar, this message translates to:
   /// **'رابط Cloudflare Worker'**
   String get workerLabel;
 
-  /// No description provided for @workerHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'https://YOUR-WORKER.workers.dev/ask'**
-  String get workerHint;
-
   /// No description provided for @testWorker.
   ///
   /// In ar, this message translates to:
   /// **'اختبار الاتصال بالخادم'**
   String get testWorker;
-
-  /// No description provided for @workerChecking.
-  ///
-  /// In ar, this message translates to:
-  /// **'جارٍ فحص الخادم...'**
-  String get workerChecking;
 
   /// No description provided for @workerReady.
   ///
@@ -589,12 +571,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تحديث العنوان'**
   String get updateAddress;
-
-  /// No description provided for @aiPrivacyNote.
-  ///
-  /// In ar, this message translates to:
-  /// **'لا تكتب مفتاح API هنا. المفتاح واسم الطراز محفوظان على الخادم الوسيط. يمكنك أيضًا ضبط العنوان عند البناء بـ --dart-define=NOOR_AI_ENDPOINT.'**
-  String get aiPrivacyNote;
 
   /// No description provided for @prayerSettings.
   ///
@@ -770,23 +746,11 @@ abstract class AppLocalizations {
   /// **'لا نتائج'**
   String get noResults;
 
-  /// No description provided for @askDescription.
-  ///
-  /// In ar, this message translates to:
-  /// **'اكتب سؤالك أو مشكلتك بالعامية، وستحصل على معلومة عامة مبسّطة.'**
-  String get askDescription;
-
   /// No description provided for @notActivated.
   ///
   /// In ar, this message translates to:
   /// **'ميزة السؤال غير مفعّلة بعد. اضبط خدمة الذكاء الاصطناعي من الإعدادات أو عند بناء التطبيق، ثم جرّب مجددًا.'**
   String get notActivated;
-
-  /// No description provided for @askHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'مثال: عليّ دين وأنا مش قادر أدفع، إيه الحكم؟'**
-  String get askHint;
 
   /// No description provided for @copied.
   ///
@@ -907,30 +871,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تم حفظ إعدادات المواقيت'**
   String get prayerSettingsSaved;
-
-  /// No description provided for @aiExternalProviderNotice.
-  ///
-  /// In ar, this message translates to:
-  /// **'أسئلتك في ميزة الذكاء الاصطناعي تُرسل إلى مزوّد خارجي (Google أو Cloudflare) لمعالجتها'**
-  String get aiExternalProviderNotice;
-
-  /// No description provided for @aiProviderNoticeFirebase.
-  ///
-  /// In ar, this message translates to:
-  /// **'هذه النسخة تستخدم Firebase AI Logic من Google، وتُرسل أسئلة السؤال والبحث بالمعنى إلى Google Gemini مباشرة عبر Firebase. يظل عنوان Cloudflare Worker مطلوبًا لسؤال الفلك وللتراجع عند الحاجة.'**
-  String get aiProviderNoticeFirebase;
-
-  /// No description provided for @aiProviderNoticeWorker.
-  ///
-  /// In ar, this message translates to:
-  /// **'هذه النسخة تستخدم Cloudflare Worker، وتُرسل أسئلة السؤال والبحث بالمعنى إلى Cloudflare ثم إلى مزوّد النموذج المهيأ.'**
-  String get aiProviderNoticeWorker;
-
-  /// No description provided for @askDisclaimer.
-  ///
-  /// In ar, this message translates to:
-  /// **'هذه معلومات عامة وليست فتوى، وللحالات الخاصة راجع دار الإفتاء المصرية أو عالمًا مؤهلًا.'**
-  String get askDisclaimer;
 
   /// No description provided for @indexSearchHint.
   ///

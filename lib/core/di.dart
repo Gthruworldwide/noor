@@ -20,7 +20,6 @@ import '../discovery/services/prayer_summary.dart';
 import '../identity/repositories/identity_repository.dart';
 import '../identity/services/birth_sky_service.dart';
 import '../identity/services/discovery_notification_scheduler.dart';
-import '../services/ai_service.dart';
 import '../services/audio_handler.dart';
 import '../services/device_timezone.dart';
 import '../services/download_service.dart';
@@ -39,10 +38,8 @@ final AppDatabase database = AppDatabase.instance;
 
 final QuranService quranService = QuranService(api: api, db: database);
 final HadithService hadithService = HadithService(api: api, db: database);
-final AiService aiService = AiService(api: api);
 final SearchService searchService = SearchService(
   db: database,
-  ai: aiService,
   api: api,
 );
 final PrayerService prayerService = PrayerService();

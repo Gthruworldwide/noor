@@ -3,7 +3,7 @@
 /// روابط مستقرة: `noor://quran:<surah>`, `noor://quran:<surah>:<ayah>`,
 /// `noor://hadith`, `noor://hadith:<collection>`, `noor://astronomy`,
 /// `noor://event:<id>`, `noor://settings`, `noor://index`, `noor://prayer`,
-/// `noor://audio`, `noor://ask`, `noor://about`, `noor://sources`.
+/// `noor://audio`, `noor://about`, `noor://sources`.
 /// لا `debugPrint`. يفتح الشاشة/السورة/القسم.
 library;
 
@@ -11,7 +11,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../astronomy/presentation/astronomy_hub_screen.dart';
 import '../../../core/di.dart';
-import '../../../features/ask/ask_screen.dart';
 import '../../../features/audio/audio_screen.dart';
 import '../../../features/hadith/hadith_screen.dart';
 import '../../../features/prayer/prayer_screen.dart';
@@ -70,8 +69,6 @@ class NoorRouteHandler {
         return const PrayerScreen();
       case 'audio':
         return const AudioScreen();
-      case 'ask':
-        return const AskScreen();
       case 'about':
         return const AboutScreen();
       case 'sources':

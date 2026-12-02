@@ -256,33 +256,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sourcesSubtitle => 'الخطوط وإسناد الميزات';
 
   @override
-  String get askServiceTitle => 'خدمة السؤال (اختيارية)';
-
-  @override
-  String get workerLabel => 'رابط Cloudflare Worker';
-
-  @override
-  String get workerHint => 'https://YOUR-WORKER.workers.dev/ask';
-
-  @override
-  String get testWorker => 'اختبار الاتصال بالخادم';
-
-  @override
-  String get workerChecking => 'جارٍ فحص الخادم...';
-
-  @override
-  String get workerReady =>
-      'تم الوصول إلى Worker والعثور على إعداد لمزوّد واحد على الأقل. لم يتم اختبار مفاتيح الوصول أو استجابة المزوّد.';
-
-  @override
   String get saveAddress => 'حفظ العنوان';
 
   @override
   String get updateAddress => 'تحديث العنوان';
-
-  @override
-  String get aiPrivacyNote =>
-      'لا تكتب مفتاح API هنا. المفتاح واسم الطراز محفوظان على الخادم الوسيط. يمكنك أيضًا ضبط العنوان عند البناء بـ --dart-define=NOOR_AI_ENDPOINT.';
 
   @override
   String get prayerSettings => 'ضبط المواقيت';
@@ -381,21 +358,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get noResults => 'لا نتائج';
-
-  @override
-  String get askDescription =>
-      'اكتب سؤالك أو مشكلتك بالعامية، وستحصل على معلومة عامة مبسّطة.';
-
-  @override
-  String get notActivated =>
-      'ميزة السؤال غير مفعّلة بعد. اضبط خدمة الذكاء الاصطناعي من الإعدادات أو عند بناء التطبيق، ثم جرّب مجددًا.';
-
-  @override
-  String get askHint => 'مثال: عليّ دين وأنا مش قادر أدفع، إيه الحكم؟';
-
-  @override
-  String get copied => 'تم النسخ';
+  String get noResults => 'لا Résultats';
 
   @override
   String get sectionedTitle => 'اكتشاف اليوم — أقسام مستقلة';
@@ -460,22 +423,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prayerSettingsSaved => 'تم حفظ إعدادات المواقيت';
-
-  @override
-  String get aiExternalProviderNotice =>
-      'أسئلتك في ميزة الذكاء الاصطناعي تُرسل إلى مزوّد خارجي (Google أو Cloudflare) لمعالجتها';
-
-  @override
-  String get aiProviderNoticeFirebase =>
-      'هذه النسخة تستخدم Firebase AI Logic من Google، وتُرسل أسئلة السؤال والبحث بالمعنى إلى Google Gemini مباشرة عبر Firebase. يظل عنوان Cloudflare Worker مطلوبًا لسؤال الفلك وللتراجع عند الحاجة.';
-
-  @override
-  String get aiProviderNoticeWorker =>
-      'هذه النسخة تستخدم Cloudflare Worker، وتُرسل أسئلة السؤال والبحث بالمعنى إلى Cloudflare ثم إلى مزوّد النموذج المهيأ.';
-
-  @override
-  String get askDisclaimer =>
-      'هذه معلومات عامة وليست فتوى، وللحالات الخاصة راجع دار الإفتاء المصرية أو عالمًا مؤهلًا.';
 
   @override
   String get indexSearchHint => 'بحث في الفهرس...';

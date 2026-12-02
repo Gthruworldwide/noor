@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 
-import 'ask/ask_screen.dart';
 import 'athkar/athkar_screen.dart';
 import 'audio/audio_screen.dart';
 import 'hadith/hadith_screen.dart';
@@ -86,18 +85,6 @@ class _AppShellState extends State<AppShell> {
             icon: const Icon(Icons.settings_outlined),
             onPressed: _openSettings,
           ),
-          IconButton(
-            tooltip: 'الفلك وأسرار السماء',
-            icon: const Icon(Icons.explore_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AstronomyHubScreen(
-                  repository: astronomyRepository,
-                  scheduler: astronomyNotificationScheduler,
-                ),
-              ),
-            ),
-          ),
         ],
       ),
       body: SafeArea(
@@ -134,7 +121,10 @@ class _AppShellState extends State<AppShell> {
                         AudioScreen(),
                         HadithScreen(),
                         AthkarScreen(),
-                        AskScreen(),
+                        AstronomyHubScreen(
+                          repository: astronomyRepository,
+                          scheduler: astronomyNotificationScheduler,
+                        ),
                       ],
                     )
                   : SearchView(query: _query.trim()),
@@ -167,8 +157,8 @@ class _AppShellState extends State<AppShell> {
             label: AppLocalizations.of(context)?.athkar ?? 'الأذكار',
           ),
           NavigationDestination(
-            icon: Icon(Icons.question_answer_outlined),
-            label: AppLocalizations.of(context)?.ask ?? 'اسأل',
+            icon: Icon(Icons.explore_outlined),
+            label: AppLocalizations.of(context)?.astronomy ?? 'الفلك',
           ),
         ],
       ),

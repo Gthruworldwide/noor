@@ -13,48 +13,13 @@ class AppConstants {
   static const cairoLatitude = 30.0444;
   static const cairoLongitude = 31.2357;
 
-  // مصادر البيانات (كلها مجانية بدون مفاتيح، عدا مزوّدي الذكاء الاصطناعي عبر Worker)
+  // مصادر البيانات (جميعها مجانية بدون مفاتيح)
   static const quranCloudBase = 'https://api.alquran.cloud/v1';
   static const aladhanBase = 'https://api.aladhan.com/v1';
   static const mp3QuranReciters =
       'https://www.mp3quran.net/api/v3/reciters?language=ar';
   static const hadithBase =
       'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1';
-
-  /// العنوان العام للخدمة الوسيطة (Cloudflare Worker). لا يوجد أي مفتاح API
-  /// داخل التطبيق؛ مفاتيح المزوّدين وترويسات المصادقة على الخادم فقط.
-  /// يُضبط عند البناء: --dart-define=NOOR_AI_ENDPOINT=https://YOUR-WORKER/ask
-  /// ويمكن للمستخدم تغييره لاحقًا من الإعدادات (قيمة غير حساسة).
-  static const aiEndpoint = String.fromEnvironment('NOOR_AI_ENDPOINT');
-
-  /// اسم الطراز مُثبَّت عن قصد ويُستخدم في مساري Worker وFirebase فقط؛
-  /// لا يختاره المستخدم ولا يُرسل أي مفتاح من التطبيق. القيم الفعلية للـ Worker
-  /// في server/cloudflare-worker/src/env.ts وwrangler.toml.
-  static const aiModel = 'gemini-3.5-flash-lite';
-
-  /// المزوّد الافتراضي هو Worker. لا يُفعّل مسار Firebase إلا بعد تحقّق
-  /// جهازي حقيقي، عبر --dart-define=NOOR_AI_PROVIDER=firebase.
-  static const aiProvider = String.fromEnvironment(
-    'NOOR_AI_PROVIDER',
-    defaultValue: 'worker',
-  );
-
-  /// مهلة بسيطة محلية تمنع الضغط المتكرر على زر الإرسال أو البحث بالمعنى.
-  static const aiCooldown = Duration(seconds: 3);
-
-  static bool get useFirebaseAi =>
-      aiProvider.trim().toLowerCase() == 'firebase';
-
-  /// إشعار الخصوصية الثابت في الإعدادات و«عن التطبيق».
-  static const aiPrivacyNotice =
-      'أسئلتك في ميزة الذكاء الاصطناعي تُرسل إلى مزوّد خارجي (Google أو Cloudflare) لمعالجتها';
-
-  /// تُعرض دائمًا مع كل إجابة، حتى لو تعذّر وصول الخادم الوسيط.
-  static const askDisclaimer =
-      'هذه معلومات عامة وليست فتوى، وللحالات الخاصة راجع دار الإفتاء المصرية أو عالمًا مؤهلًا.';
-
-  /// تُعرض من التطبيق تحت كل نتيجة فلكية، ولا يكتبها النموذج.
-  static const astronomyDisclaimer = 'معلومات فلكية تعليمية، وليست تنبؤًا';
 
   static const int totalSurahs = 114;
   static const int searchPageSize = 20;
@@ -125,7 +90,7 @@ const Map<String, String> kPrayerNamesAr = {
   'isha': 'العشاء',
 };
 
-/// Prayer names for English UI (content labels; raw Quran/Hadith text unaffected).
+/// أسماء الصلاة للواجهة الإنجليزية (علامات contenido; نص القرآن والحديث unaffected).
 const Map<String, String> kPrayerNamesEn = {
   'fajr': 'Fajr',
   'sunrise': 'Sunrise',

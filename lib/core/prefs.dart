@@ -21,8 +21,6 @@ class AppPrefs {
   static const _notifPrefix = 'notif_';
   static const _lastLat = 'last_lat';
   static const _lastLng = 'last_lng';
-  static const _aiEndpoint = 'ai_endpoint';
-  static const _aiDeviceId = 'ai_device_id';
   static const _asrSchool = 'asr_school';
   static const _prayerOffsets = 'prayer_offsets';
   static const _astroNotifyPrefix = 'astro_notify_';
@@ -98,36 +96,6 @@ class AppPrefs {
       (await instance).getInt(_lastMoshaf);
   static Future<void> setLastMoshaf(int id) async =>
       (await instance).setInt(_lastMoshaf, id);
-
-  /// عنوان عام غير حسّاس للخادم الوسيط. لا تُخزَّن هنا أي أسرار.
-  static Future<String?> aiEndpoint() async =>
-      (await instance).getString(_aiEndpoint);
-  static Future<void> setAiEndpoint(String value) async {
-    final p = await instance;
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) {
-      await p.remove(_aiEndpoint);
-    } else {
-      await p.setString(_aiEndpoint, trimmed);
-    }
-  }
-
-  /// معرّف عشوائي محلي لحماية حدّ الإساءة فقط؛ لا بيانات شخصية ولا أرقام هواتف.
-  /// يُحفظ على الجهاز، ويُرفض أي قيمة غير مطابقة للنمط الذي يقبله الخادم.
-  static Future<String> aiDeviceId() async {
-    final p = await instance;
-    final saved = p.getString(_aiDeviceId);
-    if (saved != null && RegExp(r'^[A-Za-z0-9_-]{16,64}$').hasMatch(saved)) {
-      return saved;
-    }
-    final random = Random.secure();
-    final id = List<int>.generate(
-      16,
-      (_) => random.nextInt(256),
-    ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
-    await p.setString(_aiDeviceId, id);
-    return id;
-  }
 
   static Future<bool> notificationEnabled(String prayerKey) async =>
       (await instance).getBool('$_notifPrefix$prayerKey') ?? true;

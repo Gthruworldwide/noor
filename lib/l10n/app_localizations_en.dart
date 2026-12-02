@@ -259,33 +259,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourcesSubtitle => 'Fonts and feature attribution';
 
   @override
-  String get askServiceTitle => 'Ask service (optional)';
-
-  @override
-  String get workerLabel => 'Cloudflare Worker URL';
-
-  @override
-  String get workerHint => 'https://YOUR-WORKER.workers.dev/ask';
-
-  @override
-  String get testWorker => 'Test server connection';
-
-  @override
-  String get workerChecking => 'Checking server...';
-
-  @override
-  String get workerReady =>
-      'Worker is reachable and at least one provider setting is present. Credentials and the live provider response were not tested.';
-
-  @override
   String get saveAddress => 'Save address';
 
   @override
   String get updateAddress => 'Update address';
-
-  @override
-  String get aiPrivacyNote =>
-      'Do not enter an API key here. The key and model name are stored on the proxy server. You can also set the address at build time with --dart-define=NOOR_AI_ENDPOINT.';
 
   @override
   String get prayerSettings => 'Prayer time adjustments';
@@ -387,21 +364,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noResults => 'No results';
 
   @override
-  String get askDescription =>
-      'Write your question in plain language and get a simple general answer.';
-
-  @override
-  String get notActivated =>
-      'The ask feature isn\'t activated yet. Configure the AI service in Settings or at build time, then try again.';
-
-  @override
-  String get askHint =>
-      'Example: what does the religion say about this situation?';
-
-  @override
-  String get copied => 'Copied';
-
-  @override
   String get sectionedTitle => 'Daily Discovery — independent sections';
 
   @override
@@ -464,22 +426,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prayerSettingsSaved => 'Prayer settings saved';
-
-  @override
-  String get aiExternalProviderNotice =>
-      'Questions in the AI feature are sent to an external provider (Google or Cloudflare) for processing';
-
-  @override
-  String get aiProviderNoticeFirebase =>
-      'This build uses Firebase AI Logic from Google. Ask and meaning-search questions go to Google Gemini directly through Firebase. A Cloudflare Worker address is still required for astronomy questions and for rollback.';
-
-  @override
-  String get aiProviderNoticeWorker =>
-      'This build uses a Cloudflare Worker. Ask and meaning-search questions go to Cloudflare and then to the configured model provider.';
-
-  @override
-  String get askDisclaimer =>
-      'This is general information, not a fatwa. For personal cases, consult the Egyptian Dar Al-Ifta or a qualified scholar.';
 
   @override
   String get indexSearchHint => 'Search the index...';

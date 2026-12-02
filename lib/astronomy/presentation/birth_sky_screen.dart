@@ -10,7 +10,6 @@ import '../../core/theme/noor_theme.dart';
 import '../../widgets/common.dart';
 import '../data/astronomy_repository.dart';
 import '../models/sky_models.dart';
-import 'astronomy_ask_screen.dart';
 import 'birth_sky_share_card.dart';
 import 'design/sky_design.dart';
 import 'design/sky_palette.dart';
@@ -373,15 +372,10 @@ class _BirthSkyScreenState extends State<BirthSkyScreen> {
                                 Align(
                                   alignment: Alignment.centerLeft,
                                   child: TextButton.icon(
-                                    onPressed: () => Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => AstronomyAskScreen(
-                                          initialQuestion: _aspectQuestion(
-                                            aspect.kindWireId,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                                    onPressed: () {
+                                      // Astronomy meaning explanation removed;
+                                      // this action has no effect.
+                                    },
                                     icon: const Icon(Icons.menu_book_outlined),
                                     label: const Text('اشرح المعنى الفلكي'),
                                   ),
