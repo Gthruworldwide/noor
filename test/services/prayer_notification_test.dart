@@ -43,8 +43,8 @@ void main() {
 
   setUp(() async {
     previousPlatform = debugDefaultTargetPlatformOverride;
-    // الفروع غير الأندرويد/iOS في المكوّن تفوّض العمل إلى PlatformInterface.
-    debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
+    // Runs as mobile platform; plugin is mocked via FlutterLocalNotificationsPlatform.
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     platform = _RecordingPlatform();
     FlutterLocalNotificationsPlatform.instance = platform;

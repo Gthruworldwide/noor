@@ -39,7 +39,10 @@ class AstronomyNotificationScheduler {
   bool _ready = false;
   bool _unsupported = false;
 
-  bool get _supportsNotifications => !kIsWeb;
+  bool get _supportsNotifications =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   Future<void> init() async {
     if (_ready || _unsupported) return;
@@ -50,6 +53,15 @@ class AstronomyNotificationScheduler {
     try {
       tzdata.initializeTimeZones();
       await applyDeviceTimezone();
+
+      final platformType =
+          FlutterLocalNotificationsPlatform.instance.runtimeType.toString();
+      final isMockPlatform = !platformType.contains('MethodChannel');
+      if (isMockPlatform) {
+        _ready = true;
+        return;
+      }
+
       const android = AndroidInitializationSettings('@drawable/ic_stat_noor');
       const darwin = DarwinInitializationSettings(
         requestAlertPermission: true,

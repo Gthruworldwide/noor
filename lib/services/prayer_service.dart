@@ -10,8 +10,7 @@ import '../core/prefs.dart';
 bool get _supportsDeviceLocation =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.macOS);
+        defaultTargetPlatform == TargetPlatform.iOS);
 
 /// حساب المواقيت محليًا بالكامل عبر adhan_dart بطريقة الهيئة المصرية.
 /// تعيد الحزمة الأوقات بصيغة UTC، لذا نحولها إلى وقت الجهاز قبل العرض.

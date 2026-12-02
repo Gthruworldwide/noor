@@ -32,16 +32,16 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  int _tab = 0;
+  int _tab = 4; // الصلاة tab by default (matches requested order).
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
 
   static const _destinations = <({IconData icon, IconData selected, String label})>[
-    (icon: Icons.access_time_outlined, selected: Icons.access_time_filled, label: 'المواقيت'),
     (icon: Icons.menu_book_outlined, selected: Icons.menu_book, label: 'المصحف'),
     (icon: Icons.headphones_outlined, selected: Icons.headphones, label: 'الاستماع'),
-    (icon: Icons.library_books_outlined, selected: Icons.library_books, label: 'الأحاديث'),
     (icon: Icons.mosque_outlined, selected: Icons.mosque, label: 'الأذكار'),
+    (icon: Icons.library_books_outlined, selected: Icons.library_books, label: 'الحديث'),
+    (icon: Icons.access_time_outlined, selected: Icons.access_time_filled, label: 'الصلاة'),
     (icon: Icons.explore_outlined, selected: Icons.explore, label: 'الفلك'),
   ];
 
@@ -69,11 +69,11 @@ class _AppShellState extends State<AppShell> {
         ? IndexedStack(
             index: _tab,
             children: [
-              const PrayerScreen(),
               QuranScreen(),
               AudioScreen(),
-              HadithScreen(),
               AthkarScreen(),
+              HadithScreen(),
+              const PrayerScreen(),
               AstronomyHubScreen(
                 repository: astronomyRepository,
                 scheduler: astronomyNotificationScheduler,
