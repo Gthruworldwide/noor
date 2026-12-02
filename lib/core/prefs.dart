@@ -15,6 +15,9 @@ class AppPrefs {
   static const _fontSize = 'quran_font_size';
   static const _lastSurah = 'last_surah';
   static const _lastAyah = 'last_ayah';
+  static const _lastPosUpdatedAt = 'last_pos_updated_at';
+  static const _athkarFavorites = 'athkar_favorites';
+  static const _hifzRanges = 'hifz_ranges';
   static const _lastReciter = 'last_reciter_key';
   static const _lastMoshaf = 'last_moshaf_id';
   static const _notifPrefix = 'notif_';
@@ -58,11 +61,16 @@ class AppPrefs {
   static Future<void> setQuranFontSize(double v) async =>
       (await instance).setDouble(_fontSize, v);
 
-  static Future<void> saveLastPosition(int surah, int ayah) async {
+  static Future<void> saveLastPosition(int surah, int ayah, {int? updatedAtMs}) async {
     final p = await instance;
+    final ts = updatedAtMs ?? DateTime.now().millisecondsSinceEpoch;
     await p.setInt(_lastSurah, surah);
     await p.setInt(_lastAyah, ayah);
+    await p.setInt(_lastPosUpdatedAt, ts);
   }
+
+  static Future<int> khatmahUpdatedAt() async =>
+      (await instance).getInt(_lastPosUpdatedAt) ?? 0;
 
   static Future<({int surah, int ayah})?> lastPosition() async {
     final p = await instance;
@@ -194,5 +202,31 @@ class AppPrefs {
     final p = await instance;
     await p.remove(_athkarCounts);
     await p.setString(_athkarDate, _todayKey());
+  }
+
+  static Future<List<String>> athkarFavorites() async {
+    final raw = (await instance).getStringList(_athkarFavorites);
+    return raw ?? const <String>[];
+  }
+
+  static Future<void> setAthkarFavorites(List<String> ids) async {
+    final clean = ids.where((e) => e.trim().isNotEmpty).toSet().toList()..sort();
+    await (await instance).setStringList(_athkarFavorites, clean);
+  }
+
+  static Future<List<Map<String, dynamic>>> hifzRanges() async {
+    final raw = (await instance).getString(_hifzRanges);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> setHifzRanges(List<Map<String, dynamic>> ranges) async {
+    await (await instance).setString(_hifzRanges, jsonEncode(ranges));
   }
 }

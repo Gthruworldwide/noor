@@ -217,7 +217,7 @@ class _QuranScreenState extends State<QuranScreen> {
                   onPressed: () => _open(_last!.surah, ayah: _last!.ayah),
                   icon: const Icon(Icons.bookmark_outlined),
                   label: Text(
-                    l10n.continueReading(surahNameAr(_last!.surah), _last!.ayah.toString()),
+                    'متابعة الختمة — ${surahNameAr(_last!.surah)}، الآية ${_last!.ayah}',
                   ),
                 ),
               ),

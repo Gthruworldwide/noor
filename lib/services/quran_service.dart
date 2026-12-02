@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../core/arabic.dart';
 import '../core/models.dart';
 import '../core/prefs.dart';
+import 'user_sync_service.dart';
 
 class QuranAyahHit {
   final int surahNumber;
@@ -166,7 +168,11 @@ class QuranService {
   Future<List<Surah>> surahs() async => surahsFromBundle();
   Future<List<Ayah>> ayahs(int surahNumber) => ayahsFromBundle(surahNumber);
   Future<List<Ayah>> enAyahs(int surahNumber) async => enAyahsFromBundle(surahNumber);
-  Future<void> saveLastPosition(int surah, int ayah) => AppPrefs.saveLastPosition(surah, ayah);
+  Future<void> saveLastPosition(int surah, int ayah) async {
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    await AppPrefs.saveLastPosition(surah, ayah, updatedAtMs: ts);
+    unawaited(UserSyncService.instance.syncBookmark(surahNumber: surah, ayahNumber: ayah, updatedAtMs: ts));
+  }
 
   /// Builds a lightweight in-memory search index (all ayahs, normalized).
   Future<List<QuranAyahHit>> _ensureSearchIndex() async {

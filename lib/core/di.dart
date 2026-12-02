@@ -22,6 +22,7 @@ import '../services/prayer_service.dart';
 import '../services/quran_service.dart';
 import '../services/reciter_catalog_service.dart';
 import '../services/search_service.dart';
+import '../services/user_sync_service.dart';
 import 'api.dart';
 import 'db.dart';
 
@@ -98,6 +99,7 @@ Future<void> initServices() async {
   prayerNotificationCoordinator.startMonitoring();
   await _safeInit('astronomy numerals', SkyNumerals.load);
   await _safeInit('downloads', downloadService.init);
+  await _safeInit('user sync', UserSyncService.instance.start);
 }
 
 Future<void> _safeInit(String name, Future<void> Function() task) async {

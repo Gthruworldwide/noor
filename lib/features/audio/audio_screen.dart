@@ -17,6 +17,7 @@ import '../../core/surah_names.dart';
 import '../../core/theme/noor_theme.dart';
 import '../../services/audio_handler.dart';
 import '../../services/reciter_catalog_service.dart';
+import '../../services/user_sync_service.dart';
 import '../../widgets/common.dart';
 import 'download_controls.dart';
 import 'labeled_dropdown.dart';
@@ -618,6 +619,16 @@ class _AudioScreenState extends State<AudioScreen> {
       _hifzCurrentAyah = start;
       _hifzAyahs = ayahs;
     });
+    final hifzTs = DateTime.now().millisecondsSinceEpoch;
+    final ranges = await AppPrefs.hifzRanges();
+    final key = '$surah:$start:$end';
+    final nextRanges = [
+      for (final r in ranges)
+        if ('${r['surah']}:${r['from']}:${r['to']}' != key) r,
+      {'surah': surah, 'from': start, 'to': end, 'updatedAt': hifzTs},
+    ];
+    await AppPrefs.setHifzRanges(nextRanges);
+    unawaited(UserSyncService.instance.syncHifzRanges(nextRanges));
     await audioHandler.playTracks(tracks, index: 0);
     await audioHandler.setLoopMode(infinite ? LoopMode.all : LoopMode.off);
     if (!mounted) return;

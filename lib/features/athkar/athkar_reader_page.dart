@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/prefs.dart';
+import '../../services/user_sync_service.dart';
 import 'athkar_data.dart';
 
 /// قارئ أذكار تفاعلي: كل نقرة تنقص العدّاد، مع اهتزاز خفيف وحفظ يومي.
@@ -23,6 +24,32 @@ class AthkarReaderPage extends StatefulWidget {
 
 class _AthkarReaderPageState extends State<AthkarReaderPage> {
   late final Map<String, int> _remaining = {...widget.initialCounts};
+  Set<String> _favorites = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFavorites();
+  }
+
+  Future<void> _loadFavorites() async {
+    final fav = await AppPrefs.athkarFavorites();
+    if (!mounted) return;
+    setState(() => _favorites = fav.toSet());
+  }
+
+  Future<void> _toggleFavorite(AthkarItem item) async {
+    final next = {..._favorites};
+    if (next.contains(item.id)) {
+      next.remove(item.id);
+    } else {
+      next.add(item.id);
+    }
+    setState(() => _favorites = next);
+    final list = next.toList()..sort();
+    await AppPrefs.setAthkarFavorites(list);
+    await UserSyncService.instance.syncAthkarFavorites(list);
+  }
 
   int _left(AthkarItem item) => _remaining[item.id] ?? item.repeat;
 
@@ -122,7 +149,9 @@ class _AthkarReaderPageState extends State<AthkarReaderPage> {
                 return _AthkarItemCard(
                   item: item,
                   remaining: _left(item),
+                  isFavorite: _favorites.contains(item.id),
                   onTap: () => _tapItem(item),
+                  onToggleFavorite: () => _toggleFavorite(item),
                 );
               },
             ),
@@ -137,12 +166,16 @@ class _AthkarItemCard extends StatelessWidget {
   const _AthkarItemCard({
     required this.item,
     required this.remaining,
+    required this.isFavorite,
     required this.onTap,
+    required this.onToggleFavorite,
   });
 
   final AthkarItem item;
   final int remaining;
+  final bool isFavorite;
   final VoidCallback onTap;
+  final VoidCallback onToggleFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -156,16 +189,29 @@ class _AthkarItemCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (item.titleAr.isNotEmpty) ...[
-              Text(
-                item.titleAr,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.primary,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: item.titleAr.isNotEmpty
+                      ? Text(
+                          item.titleAr,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
                 ),
-              ),
-              const SizedBox(height: 8),
-            ],
+                IconButton(
+                  tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة',
+                  onPressed: onToggleFavorite,
+                  icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
+                  color: isFavorite ? theme.colorScheme.primary : null,
+                ),
+              ],
+            ),
+            if (item.titleAr.isNotEmpty) const SizedBox(height: 4),
             Text(
               item.text,
               textAlign: TextAlign.right,
@@ -196,17 +242,12 @@ class _AthkarItemCard extends StatelessWidget {
                 ),
                 Semantics(
                   button: true,
-                  label: done
-                      ? 'إعادة الذكر'
-                      : 'إنقاص العدّاد، بقي $remaining',
+                  label: done ? 'إعادة الذكر' : 'إنقاص العدّاد، بقي $remaining',
                   child: SizedBox(
                     height: 48,
                     child: FilledButton.tonalIcon(
                       onPressed: onTap,
-                      icon: Icon(
-                        done ? Icons.refresh : Icons.check,
-                        size: 20,
-                      ),
+                      icon: Icon(done ? Icons.refresh : Icons.check, size: 20),
                       label: Text(done ? 'إعادة' : 'تم'),
                     ),
                   ),
