@@ -20,6 +20,7 @@ import '../services/notification_service.dart';
 import '../services/prayer_notification_coordinator.dart';
 import '../services/prayer_service.dart';
 import '../services/quran_service.dart';
+import '../services/reciter_catalog_service.dart';
 import '../services/search_service.dart';
 import 'api.dart';
 import 'db.dart';
@@ -28,6 +29,7 @@ final ApiClient api = ApiClient();
 final AppDatabase database = AppDatabase.instance;
 
 final QuranService quranService = QuranService();
+final ReciterCatalogService reciterCatalogService = ReciterCatalogService();
 final HadithService hadithService = HadithService(api: api, db: database);
 final SearchService searchService = SearchService(
   db: database,

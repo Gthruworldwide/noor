@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../core/constants.dart';
 import '../../core/di.dart';
 import '../../core/failures.dart';
 import '../../core/l10n.dart';
@@ -17,6 +16,7 @@ import 'package:just_audio/just_audio.dart';
 import '../../core/surah_names.dart';
 import '../../core/theme/noor_theme.dart';
 import '../../services/audio_handler.dart';
+import '../../services/reciter_catalog_service.dart';
 import '../../widgets/common.dart';
 import 'download_controls.dart';
 import 'labeled_dropdown.dart';
@@ -64,9 +64,8 @@ class AudioScreen extends StatefulWidget {
 class _AudioScreenState extends State<AudioScreen> {
   bool _loading = true;
   AppFailure? _error;
-  List<Reciter> _reciters = [];
+  List<ReciterCatalogEntry> _reciters = [];
   String? _selectedKey;
-  Moshaf? _moshaf;
   List<DownloadItem> _downloads = [];
   StreamSubscription<DownloadItem>? _sub;
   StreamSubscription<void>? _detailsSub;
@@ -158,59 +157,20 @@ class _AudioScreenState extends State<AudioScreen> {
       _error = null;
     });
     try {
-      final raw = await api.getJson(
-        AppConstants.mp3QuranReciters,
-        scope: 'قائمة القراء',
-      );
-      final list = (raw['reciters'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .map(Reciter.fromJson)
-          .toList();
-      final matched = <Reciter>[];
-      for (final seed in kReciterSeeds) {
-        final found = list.where((r) => seed.matches(r.name)).firstOrNull;
-        if (found != null) matched.add(found);
-      }
-      if (matched.isEmpty) throw const ServerFailure();
+      final catalog = await reciterCatalogService.load();
+      final reciters = catalog.reciters;
+      if (reciters.isEmpty) throw const ServerFailure();
 
       final savedKey = await AppPrefs.lastReciter();
-      final key = kReciterSeeds
-          .where((s) => matched.any((r) => s.matches(r.name)))
-          .map((s) => s.key)
-          .firstOrNull;
-      final validKeys = matched
-          .map((r) => kReciterSeeds.where((s) => s.matches(r.name)).firstOrNull)
-          .whereType<ReciterSeed>()
-          .map((s) => s.key)
-          .toSet();
+      final validKeys = reciters.map((r) => r.id).toSet();
       final chosenKey = (savedKey != null && validKeys.contains(savedKey))
           ? savedKey
-          : key ?? kReciterSeeds.first.key;
-      final seed =
-          kReciterSeeds.where((s) => s.key == chosenKey).firstOrNull ??
-          kReciterSeeds.first;
-      final chosen =
-          matched.where((r) => seed.matches(r.name)).firstOrNull ??
-          matched.first;
-      final hafs = chosen.moshafs.where((m) => m.isHafs).toList();
-      final murattal = hafs.where((m) => m.isMurattal).firstOrNull;
-      final savedId = await AppPrefs.lastMoshaf();
-      // نفضّل اختيار المستخدم المحفوظ، ثم المرتل، ثم أول رواية حفص متاحة.
-      final moshaf =
-          hafs.where((m) => m.id == savedId).firstOrNull ??
-          murattal ??
-          (hafs.isEmpty ? null : hafs.first);
-      if (moshaf != null && !moshaf.isPlayable) {
-        throw const MessageFailure(
-          'روابط هذه الرواية غير صالحة في المصدر. حاول تحديث القائمة.',
-        );
-      }
+          : reciters.first.id;
 
       if (!mounted) return;
       setState(() {
-        _reciters = matched;
+        _reciters = reciters;
         _selectedKey = chosenKey;
-        _moshaf = moshaf;
         _loading = false;
       });
       await _refreshDownloads();
@@ -233,7 +193,7 @@ class _AudioScreenState extends State<AudioScreen> {
         final missing = item
           ..status = DownloadStatus.failed
           ..localPath = ''
-          ..error = 'ملف التحميل غير موجود. أعد المحاولة.';
+          ..error = '??? ??????? ??? ?????. ??? ????????.';
         await downloadService.database.saveDownload(missing);
         verified.add(missing);
       } else {
@@ -244,134 +204,113 @@ class _AudioScreenState extends State<AudioScreen> {
     setState(() => _downloads = verified);
   }
 
-  Reciter? get _currentReciter {
-    final seed = kReciterSeeds.where((s) => s.key == _selectedKey).firstOrNull;
-    if (seed == null) return null;
-    return _reciters.where((r) => seed.matches(r.name)).firstOrNull;
+  ReciterCatalogEntry? get _selected {
+    final key = _selectedKey;
+    if (key == null) return _reciters.isEmpty ? null : _reciters.first;
+    for (final r in _reciters) {
+      if (r.id == key) return r;
+    }
+    return _reciters.isEmpty ? null : _reciters.first;
   }
+
+  int _moshafId(String reciterId) => reciterId.hashCode & 0x7fffffff;
+  List<int> get _surahNumbers => List<int>.generate(114, (i) => i + 1);
 
   Future<void> _selectReciter(String? key) async {
     if (key == null) return;
-    final seed = kReciterSeeds.firstWhere((s) => s.key == key);
-    final reciter = _reciters.where((r) => seed.matches(r.name)).firstOrNull;
-    final moshafs = reciter?.moshafs.where((m) => m.isHafs).toList() ?? [];
-    setState(() {
-      _selectedKey = key;
-      _moshaf =
-          moshafs.where((m) => m.isMurattal).firstOrNull ??
-          (moshafs.isEmpty ? null : moshafs.first);
-    });
+    setState(() => _selectedKey = key);
     await AppPrefs.setLastReciter(key);
-    if (_moshaf != null) await AppPrefs.setLastMoshaf(_moshaf!.id);
     await _refreshDownloads();
   }
 
   DownloadItem? _downloadFor(int surah) {
-    final m = _moshaf;
-    if (m == null) return null;
-    return _downloads
-        .where((d) => d.moshafId == m.id && d.surahNumber == surah)
-        .firstOrNull;
+    final r = _selected;
+    if (r == null) return null;
+    final mid = _moshafId(r.id);
+    return _downloads.where((d) =>
+        d.surahNumber == surah &&
+        (d.moshafId == mid || d.reciterKey == r.id)).firstOrNull;
   }
 
   bool _isDownloaded(int surah) {
-    final m = _moshaf;
-    if (m == null) return false;
-    return _downloads.any(
-      (d) =>
-          d.moshafId == m.id &&
-          d.surahNumber == surah &&
-          d.status == DownloadStatus.done &&
-          d.localPath.isNotEmpty &&
-          File(d.localPath).existsSync(),
-    );
+    final r = _selected;
+    if (r == null) return false;
+    final mid = _moshafId(r.id);
+    return _downloads.any((d) =>
+        d.surahNumber == surah &&
+        (d.moshafId == mid || d.reciterKey == r.id) &&
+        d.status == DownloadStatus.done &&
+        d.localPath.isNotEmpty &&
+        File(d.localPath).existsSync());
   }
 
   List<AudioTrack> _tracks() {
-    final m = _moshaf;
-    final r = _currentReciter;
-    if (m == null || r == null) return const [];
-    return m.surahList.map((n) {
-      final downloaded = _downloads
-          .where(
-            (d) =>
-                d.moshafId == m.id &&
-                d.surahNumber == n &&
-                d.status == DownloadStatus.done &&
-                d.localPath.isNotEmpty &&
-                File(d.localPath).existsSync(),
-          )
-          .firstOrNull;
+    final r = _selected;
+    if (r == null) return const [];
+    final mid = _moshafId(r.id);
+    return _surahNumbers.map((n) {
+      final downloaded = _downloads.where((d) =>
+          d.surahNumber == n &&
+          (d.moshafId == mid || d.reciterKey == r.id) &&
+          d.status == DownloadStatus.done &&
+          d.localPath.isNotEmpty &&
+          File(d.localPath).existsSync()).firstOrNull;
       return AudioTrack(
-        id: '${m.id}_$n',
+        id: '${r.id}_$n',
         title: surahNameAr(n),
-        subtitle: r.name,
-        url: m.surahUrl(n),
-        // الملف المحلي أولًا إن وُجد على القرص؛ وإلا بثّ من الإنترنت.
+        subtitle: r.nameAr,
+        url: r.surahUrl(n),
         localPath: downloaded?.localPath ?? '',
       );
     }).toList();
   }
 
   Future<void> _play(int surah) async {
-    final m = _moshaf;
-    if (m == null) return;
+    final r = _selected;
+    if (r == null) return;
     final tracks = _tracks();
-    final index = tracks.indexWhere((t) => t.id == '${m.id}_$surah');
+    final index = tracks.indexWhere((t) => t.id == '${r.id}_$surah');
     await audioHandler.playTracks(tracks, index: index < 0 ? 0 : index);
   }
 
   Future<void> _downloadOneSurah(int n) async {
-    final m = _moshaf;
-    final r = _currentReciter;
-    if (m == null || r == null || _isDownloaded(n)) return;
+    final r = _selected;
+    if (r == null || _isDownloaded(n)) return;
     if (!mounted) return;
     setState(() => _downloadingSurah.add(n));
     await downloadService.downloadSurah(
-      reciterKey: _selectedKey ?? '',
-      reciterName: r.name,
-      moshafId: m.id,
+      reciterKey: r.id,
+      reciterName: r.nameAr,
+      moshafId: _moshafId(r.id),
       surah: n,
-      url: m.surahUrl(n),
+      url: r.surahUrl(n),
     );
     await _refreshDownloads();
     if (!mounted) return;
     setState(() => _downloadingSurah.remove(n));
-    // Show error SnackBar if download failed.
     final item = _downloadFor(n);
     if (item != null && item.status == DownloadStatus.failed && item.error?.isNotEmpty == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(item.error!),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(item.error!), behavior: SnackBarBehavior.floating),
       );
     }
   }
 
   Future<void> _downloadAll() async {
-    final m = _moshaf;
-    final r = _currentReciter;
-    if (m == null || r == null) return;
+    final r = _selected;
+    if (r == null) return;
     setState(() => _progress = 0.01);
-    final files = m.surahList
-        .map((n) => (url: m.surahUrl(n), surah: n))
-        .toList();
+    final surahs = _surahNumbers;
+    final files = surahs.map((n) => (url: r.surahUrl(n), surah: n)).toList();
     final bytes = await downloadService.estimateTotalBytes(files);
     if (!mounted) return;
     final l10n = NoorL10n.of(context);
     final isIOS = !kIsWeb && Platform.isIOS;
     final isAndroid = !kIsWeb && Platform.isAndroid;
     final lines = <String>[
-      bytes == null
-          ? kUnknownSizeHint
-          : l10n.downloadEstimatedSize(formatDownloadSize(bytes)),
-      l10n.downloadSequential(m.surahList.length),
-      ...l10n.platformDownloadHints(
-        isIOS: isIOS,
-        isAndroid: isAndroid,
-        isWeb: kIsWeb,
-      ),
+      bytes == null ? kUnknownSizeHint : l10n.downloadEstimatedSize(formatDownloadSize(bytes)),
+      l10n.downloadSequential(surahs.length),
+      ...l10n.platformDownloadHints(isIOS: isIOS, isAndroid: isAndroid, isWeb: kIsWeb),
     ];
     final ok = await showDialog<bool>(
       context: context,
@@ -380,74 +319,45 @@ class _AudioScreenState extends State<AudioScreen> {
         content: Text(lines.join('\n\n')),
         actions: [
           if (isAndroid)
-            TextButton(
-              onPressed: () => unawaited(openAppSettings()),
-              child: Text(l10n.downloadBatterySettings),
-            ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.downloadCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.downloadStart),
-          ),
+            TextButton(onPressed: () => unawaited(openAppSettings()), child: Text(l10n.downloadBatterySettings)),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.downloadCancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.downloadStart)),
         ],
       ),
     );
     setState(() => _progress = 0);
     if (ok != true) return;
     await downloadService.enqueueMushaf(
-      reciterKey: _selectedKey ?? '',
-      reciterName: r.name,
-      moshafId: m.id,
-      surahNumbers: m.surahList,
-      urlFor: m.surahUrl,
+      reciterKey: r.id,
+      reciterName: r.nameAr,
+      moshafId: _moshafId(r.id),
+      surahNumbers: surahs,
+      urlFor: r.surahUrl,
     );
     await _refreshDownloads();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const LoadingView('جارٍ جلب القرّاء…');
+    if (_loading) return const LoadingView('???? ????? ????? ????????');
     if (_error != null) return ErrorView(failure: _error!, onRetry: _load);
 
-    final m = _moshaf;
-    final hafs = _currentReciter?.moshafs.where((x) => x.isHafs).toList() ?? [];
-    final done = _downloads
-        .where((d) => d.status == DownloadStatus.done)
-        .length;
+    final r = _selected;
+    final done = _downloads.where((d) => d.status == DownloadStatus.done).length;
 
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: LabeledDropdown<String>(
-            label: 'القارئ',
-            value: _selectedKey,
-            options: kReciterSeeds
-                .where((s) => _reciters.any((r) => s.matches(r.name)))
-                .map((s) => LabeledOption(s.key, s.displayName))
+            label: '??????',
+            value: _selectedKey ?? r?.id,
+            options: _reciters
+                .map((e) => LabeledOption(e.id, '${e.nameAr} ? ${e.styleAr}'))
                 .toList(),
             onChanged: _selectReciter,
           ),
         ),
-        if (hafs.length > 1)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: LabeledDropdown<int>(
-              label: 'المصحف / الرواية',
-              value: m?.id,
-              options: hafs.map((x) => LabeledOption(x.id, x.name)).toList(),
-              onChanged: (id) async {
-                setState(
-                  () => _moshaf = hafs.where((x) => x.id == id).firstOrNull,
-                );
-                if (id != null) await AppPrefs.setLastMoshaf(id);
-                await _refreshDownloads();
-              },
-            ),
-          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: Column(
@@ -461,9 +371,7 @@ class _AudioScreenState extends State<AudioScreen> {
                     child: DownloadsButton(
                       count: done,
                       onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const DownloadsPage(),
-                        ),
+                        MaterialPageRoute<void>(builder: (_) => const DownloadsPage()),
                       ),
                     ),
                   ),
@@ -472,7 +380,7 @@ class _AudioScreenState extends State<AudioScreen> {
                     child: OutlinedButton.icon(
                       onPressed: _openHifzSheet,
                       icon: const Icon(Icons.repeat_on_outlined),
-                      label: const Text('وضع التحفيظ', maxLines: 1, overflow: TextOverflow.ellipsis),
+                      label: const Text('??? ???????', maxLines: 1, overflow: TextOverflow.ellipsis),
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     ),
                   ),
@@ -481,12 +389,11 @@ class _AudioScreenState extends State<AudioScreen> {
             ],
           ),
         ),
-        if (_progress > 0 && _progress < 1)
-          LinearProgressIndicator(value: _progress),
+        if (_progress > 0 && _progress < 1) LinearProgressIndicator(value: _progress),
         if (_hifzActive) _hifzPanel(),
         Expanded(
-          child: m == null
-              ? const EmptyView('لا توجد رواية حفص لهذا القارئ في المصدر.')
+          child: r == null
+              ? const EmptyView('?? ???? ????? ?????? ??????.')
               : NotificationListener<ScrollNotification>(
                   onNotification: (notification) {
                     if (_miniExpanded && notification is ScrollUpdateNotification) {
@@ -495,46 +402,24 @@ class _AudioScreenState extends State<AudioScreen> {
                     return false;
                   },
                   child: ListView.builder(
-                    // مساحة كافية أسفل القائمة حتى لا يغطّي المشغّل المصغّر آخر سورة.
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 180),
-                    itemCount: m.surahList.length,
+                    itemCount: 114,
                     itemBuilder: (context, i) {
-                      final n = m.surahList[i];
+                      final n = i + 1;
                       final downloaded = _isDownloaded(n);
                       final item = _downloadFor(n);
                       final active = _downloadingSurah.contains(n);
-                      final failed =
-                          !downloaded &&
-                          !active &&
-                          item?.status == DownloadStatus.failed;
+                      final failed = !downloaded && !active && item?.status == DownloadStatus.failed;
                       Widget? leading;
                       Widget trailing;
                       if (downloaded) {
-                        leading = Icon(
-                          Icons.check_circle,
-                          color: Theme.of(context).colorScheme.primary,
-                        );
-                        trailing = Semantics(
-                          label: '✓ محمّلة',
-                          child: const Icon(Icons.check_circle),
-                        );
-                      } else if (active ||
-                          item?.status == DownloadStatus.downloading) {
-                        leading = const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        );
-                        trailing = const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        );
+                        leading = Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary);
+                        trailing = const Icon(Icons.check_circle);
+                      } else if (active || item?.status == DownloadStatus.downloading) {
+                        leading = const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2));
+                        trailing = const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2));
                       } else if (failed) {
-                        leading = Icon(
-                          Icons.warning_amber_rounded,
-                          color: Theme.of(context).colorScheme.error,
-                        );
+                        leading = Icon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error);
                         trailing = ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 104),
                           child: SizedBox(
@@ -542,18 +427,14 @@ class _AudioScreenState extends State<AudioScreen> {
                             child: TextButton.icon(
                               onPressed: () => _downloadOneSurah(n),
                               icon: const Icon(Icons.refresh, size: 18),
-                              label: Text(
-                                NoorL10n.of(context).surahRetry,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                              label: Text(NoorL10n.of(context).surahRetry, maxLines: 1, overflow: TextOverflow.ellipsis),
                             ),
                           ),
                         );
                       } else {
                         leading = const Icon(Icons.cloud_outlined);
                         trailing = IconButton(
-                          tooltip: 'تحميل ${surahNameAr(n)}',
+                          tooltip: '????? ${surahNameAr(n)}',
                           icon: const Icon(Icons.download_outlined),
                           onPressed: () => _downloadOneSurah(n),
                         );
@@ -562,11 +443,7 @@ class _AudioScreenState extends State<AudioScreen> {
                         child: ListTile(
                           minTileHeight: 60,
                           leading: leading,
-                          title: Text(
-                            surahNameAr(n),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          title: Text(surahNameAr(n), maxLines: 1, overflow: TextOverflow.ellipsis),
                           onTap: () => _play(n),
                           trailing: trailing,
                         ),
@@ -581,15 +458,11 @@ class _AudioScreenState extends State<AudioScreen> {
   }
 
   Future<void> _openHifzSheet() async {
-    final reciterKey = _selectedKey;
-    final reciter = _currentReciter;
-    if (reciterKey == null || reciter == null) return;
-    final folder = _everyAyahFolderByReciter[reciterKey];
-    if (folder == null) {
+    final r = _selected;
+    if (r == null) return;
+    if (r.verseBaseUrl.trim().isEmpty) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('وضع الحفظ غير متاح لهذا القارئ حالياً')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('??? ????? ??? ???? ???? ?????? ??????')));
       return;
     }
     int surah = 1;
@@ -609,10 +482,8 @@ class _AudioScreenState extends State<AudioScreen> {
             fromAyah = fromAyah.clamp(1, maxAyah);
             toAyah = toAyah.clamp(1, maxAyah);
             if (toAyah < fromAyah) toAyah = fromAyah;
-            List<DropdownMenuItem<int>> ayahItems(int max) => List.generate(
-                  max,
-                  (i) => DropdownMenuItem(value: i + 1, child: Text('آية ${i + 1}')),
-                );
+            List<DropdownMenuItem<int>> ayahItems(int max) =>
+                List.generate(max, (i) => DropdownMenuItem(value: i + 1, child: Text('??? ${i + 1}')));
             return Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
               child: SingleChildScrollView(
@@ -620,14 +491,14 @@ class _AudioScreenState extends State<AudioScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('نطاق التكرار للحفظ', style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                    Text('??? ??????? ????????', style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
-                    Text('اختر نطاق الآيات وعدد مرات التكرار للتلاوة الآية بآية.', style: Theme.of(ctx).textTheme.bodyMedium),
+                    Text('???? ???? ?????? ???? ???? ??????? ??????? ????? ????.', style: Theme.of(ctx).textTheme.bodyMedium),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<int>(
                       key: ValueKey('surah-$surah'),
                       initialValue: surah,
-                      decoration: const InputDecoration(labelText: 'السورة', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: '??????', border: OutlineInputBorder()),
                       items: List.generate(114, (i) {
                         final n = i + 1;
                         return DropdownMenuItem(value: n, child: Text('$n. ${surahNameAr(n)}'));
@@ -649,7 +520,7 @@ class _AudioScreenState extends State<AudioScreen> {
                           child: DropdownButtonFormField<int>(
                             key: ValueKey('from-$surah-$fromAyah-$maxAyah'),
                             initialValue: fromAyah,
-                            decoration: const InputDecoration(labelText: 'من الآية', border: OutlineInputBorder()),
+                            decoration: const InputDecoration(labelText: '?? ?????', border: OutlineInputBorder()),
                             items: ayahItems(maxAyah),
                             onChanged: (v) => setSheet(() {
                               fromAyah = v ?? 1;
@@ -662,7 +533,7 @@ class _AudioScreenState extends State<AudioScreen> {
                           child: DropdownButtonFormField<int>(
                             key: ValueKey('to-$surah-$toAyah-$maxAyah'),
                             initialValue: toAyah,
-                            decoration: const InputDecoration(labelText: 'إلى الآية', border: OutlineInputBorder()),
+                            decoration: const InputDecoration(labelText: '??? ?????', border: OutlineInputBorder()),
                             items: ayahItems(maxAyah),
                             onChanged: (v) => setSheet(() => toAyah = v ?? fromAyah),
                           ),
@@ -673,13 +544,13 @@ class _AudioScreenState extends State<AudioScreen> {
                     DropdownButtonFormField<int>(
                       key: ValueKey('repeat-$repeat'),
                       initialValue: repeat,
-                      decoration: const InputDecoration(labelText: 'عدد مرات التكرار', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: '??? ???? ???????', border: OutlineInputBorder()),
                       items: const [
-                        DropdownMenuItem(value: 1, child: Text('1 مرة')),
-                        DropdownMenuItem(value: 3, child: Text('3 مرات')),
-                        DropdownMenuItem(value: 5, child: Text('5 مرات')),
-                        DropdownMenuItem(value: 10, child: Text('10 مرات')),
-                        DropdownMenuItem(value: 0, child: Text('∞ بدون توقف')),
+                        DropdownMenuItem(value: 1, child: Text('1 ???')),
+                        DropdownMenuItem(value: 3, child: Text('3 ????')),
+                        DropdownMenuItem(value: 5, child: Text('5 ????')),
+                        DropdownMenuItem(value: 10, child: Text('10 ????')),
+                        DropdownMenuItem(value: 0, child: Text('? ???? ????')),
                       ],
                       onChanged: (v) => setSheet(() => repeat = v ?? 3),
                     ),
@@ -688,8 +559,7 @@ class _AudioScreenState extends State<AudioScreen> {
                       onPressed: () async {
                         Navigator.pop(ctx);
                         await _playHifzRange(
-                          reciterKey: reciterKey,
-                          reciterName: reciter.name,
+                          reciter: r,
                           surah: surah,
                           fromAyah: fromAyah,
                           toAyah: toAyah,
@@ -697,7 +567,7 @@ class _AudioScreenState extends State<AudioScreen> {
                         );
                       },
                       icon: const Icon(Icons.play_arrow),
-                      label: const Text('بدء التكرار'),
+                      label: const Text('??? ???????'),
                     ),
                   ],
                 ),
@@ -710,8 +580,7 @@ class _AudioScreenState extends State<AudioScreen> {
   }
 
   Future<void> _playHifzRange({
-    required String reciterKey,
-    required String reciterName,
+    required ReciterCatalogEntry reciter,
     required int surah,
     required int fromAyah,
     required int toAyah,
@@ -722,14 +591,14 @@ class _AudioScreenState extends State<AudioScreen> {
     final infinite = repeat == 0;
     final passes = infinite ? 1 : repeat;
     final tracks = <AudioTrack>[];
-    for (var r = 0; r < passes; r++) {
+    for (var rp = 0; rp < passes; rp++) {
       for (var a = start; a <= end; a++) {
-        final url = everyAyahUrl(reciterKey, surah, a);
-        if (url == null) continue;
+        final url = reciter.verseUrl(surah, a);
+        if (url.isEmpty) continue;
         tracks.add(AudioTrack(
-          id: 'hifz_${surah}_${a}_$r',
-          title: '${surahNameAr(surah)} — الآية $a',
-          subtitle: infinite ? '$reciterName • تكرار مستمر' : '$reciterName • تكرار ${r + 1}/$repeat',
+          id: 'hifz_${surah}_${a}_$rp',
+          title: '${surahNameAr(surah)} ? ????? $a',
+          subtitle: infinite ? '${reciter.nameAr} ? ????? ?????' : '${reciter.nameAr} ? ????? ${rp + 1}/$repeat',
           url: url,
         ));
       }
@@ -752,16 +621,16 @@ class _AudioScreenState extends State<AudioScreen> {
     await audioHandler.playTracks(tracks, index: 0);
     await audioHandler.setLoopMode(infinite ? LoopMode.all : LoopMode.off);
     if (!mounted) return;
-    final repLabel = infinite ? '∞' : '$repeat';
+    final repLabel = infinite ? '?' : '$repeat';
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('بدأ نطاق الحفظ: ${surahNameAr(surah)} الآيات $start-$end ($repLabel)')),
+      SnackBar(content: Text('??? ???? ?????: ${surahNameAr(surah)} ?????? $start-$end ($repLabel)')),
     );
   }
 
   Widget _hifzPanel() {
     final surahName = surahNameAr(_hifzSurah);
     final current = _hifzCurrentAyah > 0 ? _hifzCurrentAyah : _hifzFrom;
-    final rep = _hifzRepeat == 0 ? '∞' : '$_hifzRepeat';
+    final rep = _hifzRepeat == 0 ? '?' : '$_hifzRepeat';
     String ayahText = '';
     try {
       ayahText = _hifzAyahs.firstWhere((a) => a.numberInSurah == current).text;
@@ -778,13 +647,10 @@ class _AudioScreenState extends State<AudioScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'وضع التحفيظ والتكرار',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                    ),
+                    child: Text('??? ??????? ????????', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                   ),
                   IconButton(
-                    tooltip: 'إيقاف وضع الحفظ',
+                    tooltip: '????? ??? ?????',
                     onPressed: () async {
                       await audioHandler.stop();
                       await audioHandler.setLoopMode(LoopMode.off);
@@ -798,7 +664,7 @@ class _AudioScreenState extends State<AudioScreen> {
                   ),
                 ],
               ),
-              Text('$surahName — من الآية $_hifzFrom إلى $_hifzTo • التكرار: $rep'),
+              Text('$surahName ? ?? ????? $_hifzFrom ??? $_hifzTo ? ???????: $rep'),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(10),
@@ -810,16 +676,10 @@ class _AudioScreenState extends State<AudioScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'الآية الحالية: $current',
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
+                    Text('????? ???????: $current', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 6),
                     Text(
-                      ayahText.isNotEmpty ? ayahText : 'جارٍ تحميل نص الآية…',
+                      ayahText.isNotEmpty ? ayahText : '???? ????? ?? ??????',
                       style: NoorText.quran(context, size: 20),
                       textAlign: TextAlign.right,
                       maxLines: 4,
@@ -846,10 +706,7 @@ class _AudioScreenState extends State<AudioScreen> {
         child: SafeArea(
           top: false,
           child: Container(
-            constraints: BoxConstraints(
-              minHeight: 66,
-              maxHeight: _miniExpanded ? 66 + 75 : 66,
-            ),
+            constraints: BoxConstraints(minHeight: 66, maxHeight: _miniExpanded ? 66 + 75 : 66),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -864,32 +721,17 @@ class _AudioScreenState extends State<AudioScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            _mediaItem?.title ?? 'لم يُشغَّل شيء بعد',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          if (_mediaItem?.artist != null &&
-                              _mediaItem!.artist!.isNotEmpty)
-                            Text(
-                              _mediaItem!.artist!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
+                          Text(_mediaItem?.title ?? '?? ??????? ??? ???', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
+                          if (_mediaItem?.artist != null && _mediaItem!.artist!.isNotEmpty)
+                            Text(_mediaItem!.artist!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
                         ],
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      '${formatPlaybackTime(_position)} / ${_duration == null ? '--:--' : formatPlaybackTime(_duration!)}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                    Text('${formatPlaybackTime(_position)} / ${_duration == null ? '--:--' : formatPlaybackTime(_duration!)}', style: Theme.of(context).textTheme.bodySmall),
                     const SizedBox(width: 8),
                     IconButton.filledTonal(
-                      onPressed: () =>
-                          _playing ? audioHandler.pause() : audioHandler.play(),
+                      onPressed: () => _playing ? audioHandler.pause() : audioHandler.play(),
                       icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
                     ),
                   ],
@@ -899,44 +741,23 @@ class _AudioScreenState extends State<AudioScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
+                      IconButton(tooltip: '?????? ???????', onPressed: audioHandler.skipToPrevious, icon: const Icon(Icons.skip_previous, size: 20)),
+                      IconButton(tooltip: '?????? ???????', onPressed: audioHandler.skipToNext, icon: const Icon(Icons.skip_next, size: 20)),
                       IconButton(
-                        tooltip: 'السورة السابقة',
-                        onPressed: audioHandler.skipToPrevious,
-                        icon: const Icon(Icons.skip_previous, size: 20),
-                      ),
-                      IconButton(
-                        tooltip: 'السورة التالية',
-                        onPressed: audioHandler.skipToNext,
-                        icon: const Icon(Icons.skip_next, size: 20),
-                      ),
-                      IconButton(
-                        tooltip: 'سرعة التشغيل',
+                        tooltip: '???? ???????',
                         onPressed: () {
                           final next = _speed >= 2 ? 0.75 : _speed + 0.25;
                           audioHandler.setSpeed(next);
                         },
-                        icon: Text(
-                          '${_speed.toStringAsFixed(2)}×',
-                          style: const TextStyle(fontSize: 12),
-                        ),
+                        icon: Text('${_speed.toStringAsFixed(2)}?', style: const TextStyle(fontSize: 12)),
                       ),
                       IconButton(
-                        tooltip: 'تكرار: ${_loop == LoopMode.off ? 'إيقاف' : _loop == LoopMode.all ? 'الكل' : 'واحدة'}',
+                        tooltip: '?????: ${_loop == LoopMode.off ? '?????' : _loop == LoopMode.all ? '????' : '?????'}',
                         onPressed: () {
-                          final next = _loop == LoopMode.off
-                              ? LoopMode.all
-                              : _loop == LoopMode.all
-                              ? LoopMode.one
-                              : LoopMode.off;
+                          final next = _loop == LoopMode.off ? LoopMode.all : _loop == LoopMode.all ? LoopMode.one : LoopMode.off;
                           audioHandler.setLoopMode(next);
                         },
-                        icon: Icon(
-                          _loop == LoopMode.one ? Icons.repeat_one : Icons.repeat,
-                          size: 20,
-                          color: _loop == LoopMode.off
-                              ? Theme.of(context).colorScheme.outline
-                              : null,
-                        ),
+                        icon: Icon(_loop == LoopMode.one ? Icons.repeat_one : Icons.repeat, size: 20, color: _loop == LoopMode.off ? Theme.of(context).colorScheme.outline : null),
                       ),
                     ],
                   ),
