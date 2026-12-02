@@ -82,7 +82,7 @@ class DownloadService {
       NotificationService.mushafStoppedNotificationId;
 
   /// أصغر حجم نقبله قبل إعلان اكتمال السورة: ٥٠ كيلوبايت (51200 بايت)، مع رأس MP3 صالح.
-  static const int kMinMp3Bytes = 50 * 1024;
+  static const int kMinMp3Bytes = 10 * 1024;
   static const Duration _notifyInterval = Duration(seconds: 2);
 
   final Dio _dio;

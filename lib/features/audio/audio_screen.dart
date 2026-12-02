@@ -289,18 +289,26 @@ class _AudioScreenState extends State<AudioScreen> {
     if (m == null || r == null || _isDownloaded(n)) return;
     if (!mounted) return;
     setState(() => _downloadingSurah.add(n));
-    try {
-      await downloadService.downloadSurah(
-        reciterKey: _selectedKey ?? '',
-        reciterName: r.name,
-        moshafId: m.id,
-        surah: n,
-        url: m.surahUrl(n),
-      );
-    } catch (_) {}
+    await downloadService.downloadSurah(
+      reciterKey: _selectedKey ?? '',
+      reciterName: r.name,
+      moshafId: m.id,
+      surah: n,
+      url: m.surahUrl(n),
+    );
     await _refreshDownloads();
     if (!mounted) return;
     setState(() => _downloadingSurah.remove(n));
+    // Show error SnackBar if download failed.
+    final item = _downloadFor(n);
+    if (item != null && item.status == DownloadStatus.failed && item.error?.isNotEmpty == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(item.error!),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Future<void> _downloadAll() async {
