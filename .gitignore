@@ -83,3 +83,6 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 .wrangler/
+# Firebase local cache
+.firebase/
+

@@ -5,9 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
-/// Optional remote catalog URL (Firebase Hosting/Firestore-exported JSON).
-/// Leave empty to disable background remote sync.
-const String kRemoteRecitersCatalogUrl = '';
+/// Remote reciter catalog (Firebase Hosting). Background sync only.
+const String kRemoteRecitersCatalogUrl =
+    'https://gen-lang-client-0162559577.web.app/reciters_catalog.json';
 
 class ReciterCatalogEntry {
   final String id;
@@ -96,7 +96,7 @@ class ReciterCatalogService {
           final catalog = ReciterCatalog.fromJson(decoded);
           if (catalog.reciters.isNotEmpty) {
             _memory = catalog;
-            _backgroundRemoteSync(catalog.version);
+            _backgroundRemoteSync(localVersion: catalog.version, hasCache: true);
             return catalog;
           }
         }
@@ -105,7 +105,7 @@ class ReciterCatalogService {
     // 2) bundled asset (instant, zero network)
     final catalog = await _loadAsset();
     _memory = catalog;
-    _backgroundRemoteSync(catalog.version);
+    _backgroundRemoteSync(localVersion: catalog.version, hasCache: false);
     return catalog;
   }
 
@@ -120,7 +120,7 @@ class ReciterCatalogService {
     return File('${dir.path}${Platform.pathSeparator}$cacheFileName');
   }
 
-  void _backgroundRemoteSync(int localVersion) {
+  void _backgroundRemoteSync({required int localVersion, required bool hasCache}) {
     final url = kRemoteRecitersCatalogUrl.trim();
     if (url.isEmpty) return;
     // fire-and-forget; never blocks UI/startup
@@ -128,13 +128,14 @@ class ReciterCatalogService {
       try {
         final uri = Uri.tryParse(url);
         if (uri == null || !uri.isScheme('HTTPS')) return;
-        final res = await _client.get(uri).timeout(const Duration(seconds: 8));
+        final res = await _client.get(uri).timeout(const Duration(seconds: 5));
         if (res.statusCode != 200) return;
         final decoded = jsonDecode(res.body);
         if (decoded is! Map<String, dynamic>) return;
         final remote = ReciterCatalog.fromJson(decoded);
         if (remote.reciters.isEmpty) return;
-        if (remote.version <= localVersion) return;
+        final shouldSave = !hasCache || remote.version > localVersion;
+        if (!shouldSave) return;
         final file = await _cacheFile();
         await file.writeAsString(jsonEncode(decoded), flush: true);
         _memory = remote;

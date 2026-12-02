@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-02",
+  "reciters": [
+    {
+      "id": "husary",
+      "nameAr": "????? ???? ??????",
+      "styleAr": "????",
+      "baseUrl": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/{SSS}.mp3",
+      "verseBaseUrl": "https://everyayah.com/data/Husary_128kbps/{SSSAAA}.mp3"
+    },
+    {
+      "id": "minshawi",
+      "nameAr": "???? ???? ????????",
+      "styleAr": "????",
+      "baseUrl": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/{SSS}.mp3",
+      "verseBaseUrl": "https://everyayah.com/data/Minshawy_Murattal_128kbps/{SSSAAA}.mp3"
+    },
+    {
+      "id": "abdulbasit",
+      "nameAr": "??? ?????? ??? ?????",
+      "styleAr": "????",
+      "baseUrl": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/{SSS}.mp3",
+      "verseBaseUrl": "https://everyayah.com/data/Abdul_Basit_Murattal_192kbps/{SSSAAA}.mp3"
+    },
+    {
+      "id": "mustafaismail",
+      "nameAr": "????? ???????",
+      "styleAr": "????",
+      "baseUrl": "https://cdn.mp3quran.net/audio/mustafa-ismail/r1/{SSS}.mp3",
+      "verseBaseUrl": "https://everyayah.com/data/Mustafa_Ismail_48kbps/{SSSAAA}.mp3"
+    },
+    {
+      "id": "banna",
+      "nameAr": "????? ??? ?????",
+      "styleAr": "????",
+      "baseUrl": "https://cdn.mp3quran.net/audio/mahmoud-banna/r1/{SSS}.mp3",
+      "verseBaseUrl": "https://everyayah.com/data/Mahmoud_Ali_Al_Banna_32kbps/{SSSAAA}.mp3"
+    },
+    {
+      "id": "basit_mujawwad",
+      "nameAr": "??? ?????? ??? ?????",
+      "styleAr": "?????",
+      "baseUrl": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r2/{SSS}.mp3",
+      "verseBaseUrl": "https://everyayah.com/data/Abdul_Basit_Mujawwad_128kbps/{SSSAAA}.mp3"
+    },
+    {
+      "id": "minshawi_mujawwad",
+      "nameAr": "???? ???? ????????",
+      "styleAr": "?????",
+      "baseUrl": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r2/{SSS}.mp3",
+      "verseBaseUrl": "https://everyayah.com/data/Minshawy_Mujawwad_192kbps/{SSSAAA}.mp3"
+    },
+    {
+      "id": "afs",
+      "nameAr": "????? ???? ???????",
+      "styleAr": "????",
+      "baseUrl": "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/{SSS}.mp3",
+      "verseBaseUrl": "https://everyayah.com/data/Alafasy_128kbps/{SSSAAA}.mp3"
+    }
+  ]
+}
