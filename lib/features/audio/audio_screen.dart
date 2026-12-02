@@ -15,6 +15,7 @@ import '../../core/prefs.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../core/surah_names.dart';
+import '../../core/theme/noor_theme.dart';
 import '../../services/audio_handler.dart';
 import '../../widgets/common.dart';
 import 'download_controls.dart';
@@ -79,6 +80,14 @@ class _AudioScreenState extends State<AudioScreen> {
   Duration _position = Duration.zero;
   Duration? _duration;
   bool _miniExpanded = false;
+  // Hifz repeat state
+  bool _hifzActive = false;
+  int _hifzSurah = 1;
+  int _hifzFrom = 1;
+  int _hifzTo = 1;
+  int _hifzRepeat = 3; // 0 = infinite
+  int _hifzCurrentAyah = 0;
+  List<Ayah> _hifzAyahs = const [];
 
   @override
   void initState() {
@@ -88,7 +97,21 @@ class _AudioScreenState extends State<AudioScreen> {
       _openDownloads();
     });
     _mediaSub = audioHandler.mediaItem.listen((item) {
-      if (mounted) setState(() => _mediaItem = item);
+      if (!mounted) return;
+      setState(() {
+        _mediaItem = item;
+        final id = item?.id ?? '';
+        if (id.startsWith('hifz_')) {
+          final parts = id.split('_'); // hifz_{surah}_{ayah}_{repeatIdx}
+          if (parts.length >= 4) {
+            _hifzActive = true;
+            _hifzCurrentAyah = int.tryParse(parts[2]) ?? _hifzCurrentAyah;
+          }
+        } else if (id.isNotEmpty) {
+          _hifzActive = false;
+          _hifzCurrentAyah = 0;
+        }
+      });
     });
     audioHandler.playingStream.listen((v) {
       if (mounted) setState(() => _playing = v);
@@ -449,7 +472,7 @@ class _AudioScreenState extends State<AudioScreen> {
                     child: OutlinedButton.icon(
                       onPressed: _openHifzSheet,
                       icon: const Icon(Icons.repeat_on_outlined),
-                      label: const Text('وضع الحفظ', maxLines: 1, overflow: TextOverflow.ellipsis),
+                      label: const Text('وضع التحفيظ', maxLines: 1, overflow: TextOverflow.ellipsis),
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     ),
                   ),
@@ -460,6 +483,7 @@ class _AudioScreenState extends State<AudioScreen> {
         ),
         if (_progress > 0 && _progress < 1)
           LinearProgressIndicator(value: _progress),
+        if (_hifzActive) _hifzPanel(),
         Expanded(
           child: m == null
               ? const EmptyView('لا توجد رواية حفص لهذا القارئ في المصدر.')
@@ -649,10 +673,14 @@ class _AudioScreenState extends State<AudioScreen> {
                     DropdownButtonFormField<int>(
                       key: ValueKey('repeat-$repeat'),
                       initialValue: repeat,
-                      decoration: const InputDecoration(labelText: 'عدد التكرار', border: OutlineInputBorder()),
-                      items: [1, 2, 3, 5, 7, 10, 15, 20]
-                          .map((n) => DropdownMenuItem(value: n, child: Text('$n مرات')))
-                          .toList(),
+                      decoration: const InputDecoration(labelText: 'عدد مرات التكرار', border: OutlineInputBorder()),
+                      items: const [
+                        DropdownMenuItem(value: 1, child: Text('1 مرة')),
+                        DropdownMenuItem(value: 3, child: Text('3 مرات')),
+                        DropdownMenuItem(value: 5, child: Text('5 مرات')),
+                        DropdownMenuItem(value: 10, child: Text('10 مرات')),
+                        DropdownMenuItem(value: 0, child: Text('∞ بدون توقف')),
+                      ],
                       onChanged: (v) => setSheet(() => repeat = v ?? 3),
                     ),
                     const SizedBox(height: 16),
@@ -691,24 +719,119 @@ class _AudioScreenState extends State<AudioScreen> {
   }) async {
     final start = fromAyah <= toAyah ? fromAyah : toAyah;
     final end = fromAyah <= toAyah ? toAyah : fromAyah;
+    final infinite = repeat == 0;
+    final passes = infinite ? 1 : repeat;
     final tracks = <AudioTrack>[];
-    for (var r = 0; r < repeat; r++) {
+    for (var r = 0; r < passes; r++) {
       for (var a = start; a <= end; a++) {
         final url = everyAyahUrl(reciterKey, surah, a);
         if (url == null) continue;
         tracks.add(AudioTrack(
           id: 'hifz_${surah}_${a}_$r',
           title: '${surahNameAr(surah)} — الآية $a',
-          subtitle: '$reciterName • تكرار ${r + 1}/$repeat',
+          subtitle: infinite ? '$reciterName • تكرار مستمر' : '$reciterName • تكرار ${r + 1}/$repeat',
           url: url,
         ));
       }
     }
     if (tracks.isEmpty) return;
-    await audioHandler.playTracks(tracks, index: 0);
+    List<Ayah> ayahs = const [];
+    try {
+      ayahs = await quranService.ayahsFromBundle(surah, normalized: false);
+    } catch (_) {}
     if (!mounted) return;
+    setState(() {
+      _hifzActive = true;
+      _hifzSurah = surah;
+      _hifzFrom = start;
+      _hifzTo = end;
+      _hifzRepeat = repeat;
+      _hifzCurrentAyah = start;
+      _hifzAyahs = ayahs;
+    });
+    await audioHandler.playTracks(tracks, index: 0);
+    await audioHandler.setLoopMode(infinite ? LoopMode.all : LoopMode.off);
+    if (!mounted) return;
+    final repLabel = infinite ? '∞' : '$repeat';
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('بدأ نطاق الحفظ: ${surahNameAr(surah)} الآيات $start-$end ($repeat مرات)')),
+      SnackBar(content: Text('بدأ نطاق الحفظ: ${surahNameAr(surah)} الآيات $start-$end ($repLabel)')),
+    );
+  }
+
+  Widget _hifzPanel() {
+    final surahName = surahNameAr(_hifzSurah);
+    final current = _hifzCurrentAyah > 0 ? _hifzCurrentAyah : _hifzFrom;
+    final rep = _hifzRepeat == 0 ? '∞' : '$_hifzRepeat';
+    String ayahText = '';
+    try {
+      ayahText = _hifzAyahs.firstWhere((a) => a.numberInSurah == current).text;
+    } catch (_) {}
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Card(
+        color: Theme.of(context).colorScheme.secondaryContainer.withValues(alpha: 0.45),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'وضع التحفيظ والتكرار',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'إيقاف وضع الحفظ',
+                    onPressed: () async {
+                      await audioHandler.stop();
+                      await audioHandler.setLoopMode(LoopMode.off);
+                      if (!mounted) return;
+                      setState(() {
+                        _hifzActive = false;
+                        _hifzCurrentAyah = 0;
+                      });
+                    },
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              Text('$surahName — من الآية $_hifzFrom إلى $_hifzTo • التكرار: $rep'),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.8),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'الآية الحالية: $current',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      ayahText.isNotEmpty ? ayahText : 'جارٍ تحميل نص الآية…',
+                      style: NoorText.quran(context, size: 20),
+                      textAlign: TextAlign.right,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
