@@ -6,22 +6,90 @@ import '../core/arabic.dart';
 import '../core/models.dart';
 import '../core/prefs.dart';
 
-/// قراءة المصحف العثماني من الأصول المحلية مباشرة (assets/data/quran/quran_uthmani.json)
-/// بدون أي اتصالات بالشبكة أو مربعات حوار معطلة. يتم القراءة من الذاكرة فورًا.
+class QuranAyahHit {
+  final int surahNumber;
+  final String surahName;
+  final int ayahNumber;
+  final String text;
+  final int page;
+  final int juz;
+  const QuranAyahHit({
+    required this.surahNumber,
+    required this.surahName,
+    required this.ayahNumber,
+    required this.text,
+    required this.page,
+    required this.juz,
+  });
+}
+
+class SurahInfo {
+  final int number;
+  final String name;
+  final String revelationPlaceAr;
+  final String revelationType;
+  final int ayahCount;
+  final int pageStart;
+  final int pageEnd;
+  final int juzStart;
+  final int juzEnd;
+  final String summary;
+  final String source;
+  const SurahInfo({
+    required this.number,
+    required this.name,
+    required this.revelationPlaceAr,
+    required this.revelationType,
+    required this.ayahCount,
+    required this.pageStart,
+    required this.pageEnd,
+    required this.juzStart,
+    required this.juzEnd,
+    required this.summary,
+    required this.source,
+  });
+
+  factory SurahInfo.fromJson(Map<String, dynamic> j) => SurahInfo(
+        number: (j['number'] as num?)?.toInt() ?? 0,
+        name: j['name'] as String? ?? '',
+        revelationPlaceAr: j['revelationPlaceAr'] as String? ?? '',
+        revelationType: j['revelationType'] as String? ?? '',
+        ayahCount: (j['ayahCount'] as num?)?.toInt() ?? 0,
+        pageStart: (j['pageStart'] as num?)?.toInt() ?? 0,
+        pageEnd: (j['pageEnd'] as num?)?.toInt() ?? 0,
+        juzStart: (j['juzStart'] as num?)?.toInt() ?? 0,
+        juzEnd: (j['juzEnd'] as num?)?.toInt() ?? 0,
+        summary: j['summary'] as String? ?? '',
+        source: j['source'] as String? ?? '',
+      );
+}
+
+/// قراءة المصحف العثماني من الأصول المحلية مباشرة بدون شبكة.
+/// يخزن التحميل في الذاكرة لضمان سرعة أقل من 100ms بعد أول قراءة.
 class QuranService {
   QuranService();
 
   static const String bundledAssetPath = 'assets/data/quran/quran_uthmani.json';
   static const String bundledEnAssetPath = 'assets/quran/quran-en-sahih.json';
+  static const String tafsirAssetPath = 'assets/data/quran/tafsir_muyassar.json';
+  static const String surahInfoAssetPath = 'assets/data/quran/surah_info_ar.json';
 
-  /// يحمل المصحف من الأصول المحلية مباشرة into memory (لا يتطلب SQLite ولا شبكة).
-  /// يرجع Map<string, dynamic> ببيانات السور فورًا (<100ms).
+  Map<String, dynamic>? _bundleCache;
+  List<Surah>? _surahsCache;
+  final Map<int, List<Ayah>> _ayahsCache = {};
+  List<QuranAyahHit>? _searchIndex;
+  Map<String, String>? _tafsirCache;
+  Map<int, SurahInfo>? _surahInfoCache;
+
   Future<Map<String, dynamic>> loadFromBundle() async {
+    final cached = _bundleCache;
+    if (cached != null) return cached;
     final raw = await rootBundle.loadString(bundledAssetPath);
-    return jsonDecode(raw) as Map<String, dynamic>;
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+    _bundleCache = decoded;
+    return decoded;
   }
 
-  /// يحل extracted surahs من البيانات المحملة من الباندل (بلا SQLite).
   List<Map<String, dynamic>> _extractSurahsFromBundle(Map<String, dynamic> data) {
     final root = data['data'] ?? data;
     List<dynamic>? list;
@@ -34,34 +102,39 @@ class QuranService {
     return (list ?? const []).whereType<Map<String, dynamic>>().toList(growable: false);
   }
 
-  /// يحول surahs من الباندل إلى List<Surah> في الذاكرة.
   Future<List<Surah>> surahsFromBundle() async {
+    final cached = _surahsCache;
+    if (cached != null) return cached;
     final data = await loadFromBundle();
     final list = _extractSurahsFromBundle(data);
     if (list.length != 114) {
       throw StateError('الاستجابة لا تحتوي على 114 سورة');
     }
-    final surahs = <Surah>[];
-    for (var i = 0; i < list.length; i++) {
-      final s = list[i];
-      surahs.add(Surah.fromJson(s));
-    }
+    final surahs = <Surah>[for (final s in list) Surah.fromJson(s)];
+    _surahsCache = surahs;
     return surahs;
   }
 
-  /// يحولayahs من الباندل إلى List<Ayah> في الذاكرة (بدون SQLite).
-  List<Ayah> _ayahsFromBundle(Map<String, dynamic> surahData, {bool normalized = true}) {
+  List<Ayah> _ayahsFromSurahMap(Map<String, dynamic> surahData, {bool normalized = true}) {
+    final surahNumber = (surahData['number'] as num?)?.toInt() ?? 0;
     final ayahs = <Ayah>[];
     for (final a in (surahData['ayahs'] as List<dynamic>? ?? [])) {
       final am = a as Map<String, dynamic>;
       final text = am['text'] as String? ?? '';
-      ayahs.add(Ayah.fromJson(am, normalized: normalized ? ArabicText.normalize(text) : text));
+      ayahs.add(Ayah.fromJson(
+        am,
+        surahNumber: surahNumber,
+        normalized: normalized ? ArabicText.normalize(text) : text,
+      ));
     }
     return ayahs;
   }
 
-  /// يحمل آيات سورة محددة من الباندل دون SQLite.
   Future<List<Ayah>> ayahsFromBundle(int surahNumber, {bool normalized = true}) async {
+    if (normalized) {
+      final cached = _ayahsCache[surahNumber];
+      if (cached != null) return cached;
+    }
     final data = await loadFromBundle();
     final list = _extractSurahsFromBundle(data);
     final surah = list.firstWhere(
@@ -69,12 +142,13 @@ class QuranService {
       orElse: () => <String, dynamic>{},
     );
     if (surah.isEmpty) {
-      throw StateError('السورة غير موجودة في المصحف المصوَّر');
+      throw StateError('السورة غير موجودة في المصحف');
     }
-    return _ayahsFromBundle(surah, normalized: normalized);
+    final ayahs = _ayahsFromSurahMap(surah, normalized: normalized);
+    if (normalized) _ayahsCache[surahNumber] = ayahs;
+    return ayahs;
   }
 
-  /// يحمل ترجمة Sahih International من الباندل دون SQLite.
   Future<List<Ayah>> enAyahsFromBundle(int surahNumber) async {
     final raw = await rootBundle.loadString(bundledEnAssetPath);
     final data = jsonDecode(raw) as Map<String, dynamic>;
@@ -86,17 +160,124 @@ class QuranService {
     if (surah.isEmpty) {
       throw StateError('السورة غير موجودة في الترجمة الإنجليزية');
     }
-    return _ayahsFromBundle(surah, normalized: false);
+    return _ayahsFromSurahMap(surah, normalized: false);
   }
 
-  /// يرجع السور من الذاكرة (الباندل) فورًا إن وجدت، وإلا يسقط لاستخدام DB.
   Future<List<Surah>> surahs() async => surahsFromBundle();
-
-  ///رجع آيات سورة من الذاكرة (الباندل) فورًا إن وجدت، وإلا يسقط لاستخدام DB.
   Future<List<Ayah>> ayahs(int surahNumber) => ayahsFromBundle(surahNumber);
-
-  /// يرجع ترجمة Sahih International آيات سورة من الباندل دون شبكة.
   Future<List<Ayah>> enAyahs(int surahNumber) async => enAyahsFromBundle(surahNumber);
-
   Future<void> saveLastPosition(int surah, int ayah) => AppPrefs.saveLastPosition(surah, ayah);
+
+  /// Builds a lightweight in-memory search index (all ayahs, normalized).
+  Future<List<QuranAyahHit>> _ensureSearchIndex() async {
+    final cached = _searchIndex;
+    if (cached != null) return cached;
+    final data = await loadFromBundle();
+    final list = _extractSurahsFromBundle(data);
+    final hits = <QuranAyahHit>[];
+    for (final s in list) {
+      final sn = (s['number'] as num?)?.toInt() ?? 0;
+      final sname = s['name'] as String? ?? '';
+      for (final a in (s['ayahs'] as List<dynamic>? ?? [])) {
+        final am = a as Map<String, dynamic>;
+        final text = am['text'] as String? ?? '';
+        hits.add(QuranAyahHit(
+          surahNumber: sn,
+          surahName: sname,
+          ayahNumber: (am['numberInSurah'] as num?)?.toInt() ?? 0,
+          text: text,
+          page: (am['page'] as num?)?.toInt() ?? 0,
+          juz: (am['juz'] as num?)?.toInt() ?? 0,
+        ));
+      }
+    }
+    _searchIndex = hits;
+    return hits;
+  }
+
+  /// Diacritic-insensitive Arabic search over all ayahs. Returns up to [limit] hits.
+  Future<List<QuranAyahHit>> searchAyahs(String query, {int limit = 50}) async {
+    final q = ArabicText.normalize(query);
+    if (q.length < 2) return const [];
+    final index = await _ensureSearchIndex();
+    final out = <QuranAyahHit>[];
+    for (final hit in index) {
+      if (ArabicText.normalize(hit.text).contains(q)) {
+        out.add(hit);
+        if (out.length >= limit) break;
+      }
+    }
+    return out;
+  }
+
+  /// Juz -> list of {surahNumber, ayahNumber, surahName} start markers (from bundled data).
+  Future<Map<int, QuranAyahHit>> juzStarts() async {
+    final index = await _ensureSearchIndex();
+    final map = <int, QuranAyahHit>{};
+    for (final hit in index) {
+      map.putIfAbsent(hit.juz, () => hit);
+    }
+    return map;
+  }
+
+  /// Page -> first ayah hit on that page.
+  Future<Map<int, QuranAyahHit>> pageStarts() async {
+    final index = await _ensureSearchIndex();
+    final map = <int, QuranAyahHit>{};
+    for (final hit in index) {
+      map.putIfAbsent(hit.page, () => hit);
+    }
+    return map;
+  }
+
+  Future<Map<String, String>> _loadTafsir() async {
+    final cached = _tafsirCache;
+    if (cached != null) return cached;
+    try {
+      final raw = await rootBundle.loadString(tafsirAssetPath);
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final ayahs = (decoded['ayahs'] as Map<String, dynamic>? ?? const {});
+      final map = <String, String>{
+        for (final e in ayahs.entries)
+          if (e.value is String) e.key: e.value as String,
+      };
+      _tafsirCache = map;
+      return map;
+    } catch (_) {
+      _tafsirCache = const {};
+      return const {};
+    }
+  }
+
+  Future<String?> tafsirFor(int surahNumber, int ayahNumber) async {
+    final map = await _loadTafsir();
+    return map['$surahNumber:$ayahNumber'];
+  }
+
+  Future<Map<int, SurahInfo>> _loadSurahInfo() async {
+    final cached = _surahInfoCache;
+    if (cached != null) return cached;
+    try {
+      final raw = await rootBundle.loadString(surahInfoAssetPath);
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final surahs = (decoded['surahs'] as Map<String, dynamic>? ?? const {});
+      final map = <int, SurahInfo>{};
+      for (final e in surahs.entries) {
+        final n = int.tryParse(e.key);
+        if (n != null && e.value is Map<String, dynamic>) {
+          map[n] = SurahInfo.fromJson(e.value as Map<String, dynamic>);
+        }
+      }
+      _surahInfoCache = map;
+      return map;
+    } catch (_) {
+      _surahInfoCache = const {};
+      return const {};
+    }
+  }
+
+  Future<SurahInfo?> surahInfo(int surahNumber) async {
+    final map = await _loadSurahInfo();
+    return map[surahNumber];
+  }
 }

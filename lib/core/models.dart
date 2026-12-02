@@ -65,6 +65,7 @@ class Ayah {
   final String text;
   final int page;
   final int juz;
+  final int hizbQuarter;
   final String searchText;
 
   const Ayah({
@@ -73,14 +74,19 @@ class Ayah {
     required this.text,
     required this.page,
     required this.juz,
+    this.hizbQuarter = 0,
     required this.searchText,
   });
 
   String get reference => '$surahNumber:$numberInSurah';
 
-  factory Ayah.fromJson(Map<String, dynamic> j, {required String normalized}) =>
+  factory Ayah.fromJson(
+    Map<String, dynamic> j, {
+    required String normalized,
+    int? surahNumber,
+  }) =>
       Ayah(
-        surahNumber:
+        surahNumber: surahNumber ??
             (j['surah']?['number'] as num?)?.toInt() ??
             (j['surahNumber'] as num?)?.toInt() ??
             0,
@@ -88,6 +94,7 @@ class Ayah {
         text: j['text'] as String? ?? '',
         page: (j['page'] as num?)?.toInt() ?? 0,
         juz: (j['juz'] as num?)?.toInt() ?? 0,
+        hizbQuarter: (j['hizbQuarter'] as num?)?.toInt() ?? 0,
         searchText: normalized,
       );
 
@@ -97,6 +104,7 @@ class Ayah {
     'text': text,
     'page': page,
     'juz': juz,
+    'hizb_quarter': hizbQuarter,
     'search_text': searchText,
   };
 
@@ -106,6 +114,7 @@ class Ayah {
     text: m['text'] as String? ?? '',
     page: (m['page'] as num?)?.toInt() ?? 0,
     juz: (m['juz'] as num?)?.toInt() ?? 0,
+    hizbQuarter: (m['hizb_quarter'] as num?)?.toInt() ?? 0,
     searchText: m['search_text'] as String? ?? '',
   );
 }

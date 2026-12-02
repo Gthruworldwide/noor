@@ -12,14 +12,29 @@ import '../../core/failures.dart';
 import '../../core/l10n.dart';
 import '../../core/models.dart';
 import '../../core/prefs.dart';
+import 'package:just_audio/just_audio.dart';
+
 import '../../core/surah_names.dart';
 import '../../services/audio_handler.dart';
 import '../../widgets/common.dart';
-
-import 'package:just_audio/just_audio.dart';
-
 import 'download_controls.dart';
 import 'labeled_dropdown.dart';
+
+const Map<String, String> _everyAyahFolderByReciter = {
+  'husary': 'Husary_128kbps',
+  'munshawi': 'Minshawy_Murattal_128kbps',
+  'abdulbasit': 'Abdul_Basit_Murattal_192kbps',
+  'mustafaismail': 'Mustafa_Ismail_48kbps',
+  'banna': 'Mahmoud_Ali_Al_Banna_32kbps',
+};
+
+String? everyAyahUrl(String reciterKey, int surah, int ayah) {
+  final folder = _everyAyahFolderByReciter[reciterKey];
+  if (folder == null) return null;
+  final s = surah.toString().padLeft(3, '0');
+  final a = ayah.toString().padLeft(3, '0');
+  return 'https://everyayah.com/data/$folder/$s$a.mp3';
+}
 
 const String kUnknownSizeHint = 'الحجم يتحدد أثناء التحميل';
 
@@ -417,13 +432,28 @@ class _AudioScreenState extends State<AudioScreen> {
             children: [
               DownloadAllButton(onPressed: _downloadAll),
               const SizedBox(height: 8),
-              DownloadsButton(
-                count: done,
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const DownloadsPage(),
+              Row(
+                children: [
+                  Expanded(
+                    child: DownloadsButton(
+                      count: done,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const DownloadsPage(),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _openHifzSheet,
+                      icon: const Icon(Icons.repeat_on_outlined),
+                      label: const Text('وضع الحفظ', maxLines: 1, overflow: TextOverflow.ellipsis),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -523,6 +553,162 @@ class _AudioScreenState extends State<AudioScreen> {
         ),
         _miniPlayer(),
       ],
+    );
+  }
+
+  Future<void> _openHifzSheet() async {
+    final reciterKey = _selectedKey;
+    final reciter = _currentReciter;
+    if (reciterKey == null || reciter == null) return;
+    final folder = _everyAyahFolderByReciter[reciterKey];
+    if (folder == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('وضع الحفظ غير متاح لهذا القارئ حالياً')),
+      );
+      return;
+    }
+    int surah = 1;
+    int fromAyah = 1;
+    int toAyah = 7;
+    int repeat = 3;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(
+          builder: (ctx, setSheet) {
+            final maxAyah = surahAyahCount(surah);
+            fromAyah = fromAyah.clamp(1, maxAyah);
+            toAyah = toAyah.clamp(1, maxAyah);
+            if (toAyah < fromAyah) toAyah = fromAyah;
+            List<DropdownMenuItem<int>> ayahItems(int max) => List.generate(
+                  max,
+                  (i) => DropdownMenuItem(value: i + 1, child: Text('آية ${i + 1}')),
+                );
+            return Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('نطاق التكرار للحفظ', style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 4),
+                    Text('اختر نطاق الآيات وعدد مرات التكرار للتلاوة الآية بآية.', style: Theme.of(ctx).textTheme.bodyMedium),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<int>(
+                      key: ValueKey('surah-$surah'),
+                      initialValue: surah,
+                      decoration: const InputDecoration(labelText: 'السورة', border: OutlineInputBorder()),
+                      items: List.generate(114, (i) {
+                        final n = i + 1;
+                        return DropdownMenuItem(value: n, child: Text('$n. ${surahNameAr(n)}'));
+                      }),
+                      onChanged: (v) {
+                        if (v == null) return;
+                        setSheet(() {
+                          surah = v;
+                          final m = surahAyahCount(surah);
+                          fromAyah = 1;
+                          toAyah = m < 7 ? m : 7;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<int>(
+                            key: ValueKey('from-$surah-$fromAyah-$maxAyah'),
+                            initialValue: fromAyah,
+                            decoration: const InputDecoration(labelText: 'من الآية', border: OutlineInputBorder()),
+                            items: ayahItems(maxAyah),
+                            onChanged: (v) => setSheet(() {
+                              fromAyah = v ?? 1;
+                              if (toAyah < fromAyah) toAyah = fromAyah;
+                            }),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: DropdownButtonFormField<int>(
+                            key: ValueKey('to-$surah-$toAyah-$maxAyah'),
+                            initialValue: toAyah,
+                            decoration: const InputDecoration(labelText: 'إلى الآية', border: OutlineInputBorder()),
+                            items: ayahItems(maxAyah),
+                            onChanged: (v) => setSheet(() => toAyah = v ?? fromAyah),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<int>(
+                      key: ValueKey('repeat-$repeat'),
+                      initialValue: repeat,
+                      decoration: const InputDecoration(labelText: 'عدد التكرار', border: OutlineInputBorder()),
+                      items: [1, 2, 3, 5, 7, 10, 15, 20]
+                          .map((n) => DropdownMenuItem(value: n, child: Text('$n مرات')))
+                          .toList(),
+                      onChanged: (v) => setSheet(() => repeat = v ?? 3),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        await _playHifzRange(
+                          reciterKey: reciterKey,
+                          reciterName: reciter.name,
+                          surah: surah,
+                          fromAyah: fromAyah,
+                          toAyah: toAyah,
+                          repeat: repeat,
+                        );
+                      },
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('بدء التكرار'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _playHifzRange({
+    required String reciterKey,
+    required String reciterName,
+    required int surah,
+    required int fromAyah,
+    required int toAyah,
+    required int repeat,
+  }) async {
+    final start = fromAyah <= toAyah ? fromAyah : toAyah;
+    final end = fromAyah <= toAyah ? toAyah : fromAyah;
+    final tracks = <AudioTrack>[];
+    for (var r = 0; r < repeat; r++) {
+      for (var a = start; a <= end; a++) {
+        final url = everyAyahUrl(reciterKey, surah, a);
+        if (url == null) continue;
+        tracks.add(AudioTrack(
+          id: 'hifz_${surah}_${a}_$r',
+          title: '${surahNameAr(surah)} — الآية $a',
+          subtitle: '$reciterName • تكرار ${r + 1}/$repeat',
+          url: url,
+        ));
+      }
+    }
+    if (tracks.isEmpty) return;
+    await audioHandler.playTracks(tracks, index: 0);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('بدأ نطاق الحفظ: ${surahNameAr(surah)} الآيات $start-$end ($repeat مرات)')),
     );
   }
 
