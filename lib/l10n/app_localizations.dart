@@ -140,6 +140,12 @@ abstract class AppLocalizations {
   /// **'اسأل'**
   String get ask;
 
+  /// No description provided for @athkar.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأذكار'**
+  String get athkar;
+
   /// No description provided for @search.
   ///
   /// In ar, this message translates to:

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 
 import 'ask/ask_screen.dart';
+import 'athkar/athkar_screen.dart';
 import 'audio/audio_screen.dart';
 import 'hadith/hadith_screen.dart';
 import 'prayer/prayer_screen.dart';
@@ -132,6 +133,7 @@ class _AppShellState extends State<AppShell> {
                         QuranScreen(),
                         AudioScreen(),
                         HadithScreen(),
+                        AthkarScreen(),
                         AskScreen(),
                       ],
                     )
@@ -159,6 +161,10 @@ class _AppShellState extends State<AppShell> {
           NavigationDestination(
             icon: Icon(Icons.library_books_outlined),
             label: AppLocalizations.of(context)?.hadith ?? 'الأحاديث',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.mosque_outlined),
+            label: AppLocalizations.of(context)?.athkar ?? 'الأذكار',
           ),
           NavigationDestination(
             icon: Icon(Icons.question_answer_outlined),

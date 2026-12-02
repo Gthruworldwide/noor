@@ -31,6 +31,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ask => 'Ask';
 
   @override
+  String get athkar => 'Athkar';
+
+  @override
   String get search => 'Search';
 
   @override

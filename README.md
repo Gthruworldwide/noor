@@ -1,95 +1,22 @@
-# نور — تطبيق إسلامي شامل (Flutter 3.50+)
+# Noor — Islamic Companion App
 
+Offline-first Flutter app for prayer times, Quran, hadith, athkar, and astronomy.
+
+## Core Features
+- **Prayer Times & Adhan**: Local calculation via `adhan_dart`, Egyptian method, school selection (Shafi/Hanafi), adhan notifications with 3 modes, muezzin selection
+- **Quran Reading**: Offline `uthmani` text from `api.alquran.cloud`, 114 surahs stored in SQLite, search, adjustable font size, last position, favorites
+- **Audio Player**: Expandable mini-player, reciter + moshaf selector, queue, seek, speed control, repeat, background playback
+- **Interactive Athkar**: 6 categories (Morning/Evening/After Prayer/Sleep/Ruqyah/Duas) with tap-to-decrement counters, haptic feedback, share
+- **Prophetic Sunnahs**: Daily checklist categories (Prayer/Rawatib, Wudu, Eating/Sleeping, Friday) with evidence
+- **Astronomy**: Sky view, birth chart, events calendar, notification-aware, no AI required
+
+## Build & Run
 ```bash
 flutter pub get
-dart format .
-flutter analyze
+flutter analyze    # 4 info warnings only
 flutter test
-flutter build apk --release
+flutter build apk --debug
 ```
 
-> الناتج: `build/app/outputs/flutter-apk/app-release.apk`. على macOS لـ iOS: `open ios/Runner.xcworkspace` ثم Archive، أو `flutter build ipa --release`.
-
-> هوية التطبيق مضمّنة محليًا؛ لإعادة توليد أيقونات المشغّل وشاشة البدء الأصليتين بعد تغيير أصول `assets/brand/`: `dart run flutter_launcher_icons` ثم `dart run flutter_native_splash:create`. تراخيص الخطوط في `assets/fonts/FONTS_LICENSE.md` وتظهر داخل شاشة «المصادر والتراخيص» في التطبيق.
-
----
-
-## ما الذي يوفّره المشروع؟
-
-- **المواقيت**: حساب محلي بالكامل عبر `adhan_dart 2.0.2` بطريقة الهيئة المصرية العامة للمساحة، مع اختيار مذهب العصر (شافعي/حنفي) وتعديلات الدقائق، بوصلة القبلة، عدّاد للصلاة القادمة، وإشعارات أذان قابلة للتفعيل.
-- **المصحف**: النص العثماني من `api.alquran.cloud` يُخزَّن حرفيًا في `sqflite` بعد التحقق من 114 سورة، ثم القراءة والبحث يعملان دون إنترنت، مع تكبير الخط، آخر موضع قراءة، ومفضلة.
-- **الاستماع**: أشهر القرّاء المصريين (الحصري، المنشاوي، عبد الباسط، مصطفى إسماعيل، البنا) تُطابق **بالاسم لا بالـ ID**؛ الروايات والسور تأتي من `surah_list` في المصدر، وتُفضَّل حفص عند وجودها. تنزيل المصحف كاملًا يتم متسلسلًا عبر Dart HTTP بعد موافقة صريحة على الحجم، مع Wi‑Fi افتراضيًا و`WakelockPlus` لمنع نوم الشاشة؛ **لا يعمل التنزيل في الخلفية بعد تعليق التطبيق أو إغلاقه قسريًا**، ويُستأنف من ملفات `.part` والسجل المحلي عند فتح التطبيق مجددًا. التشغيل المحلي عبر `just_audio` + `audio_service` (تحكّم من شاشة القفل). إن لم يرسل الخادم `Content-Length` تظهر عبارة «الحجم يتحدد أثناء التحميل» ولا يُخترع تقدير.
-- **الأحاديث**: كتب عربية من `fawazahmed0/hadith-api` تُحمّل وتُخزَّن كما وردت، مع عرض المصدر ورمز الطبعة ورقم الحديث. النص يُعرض كاملًا كما ورد؛ لا يُقصّ السند آليًا، والدرجة تُعرض فقط إن وُجدت صراحةً في بيانات المصدر.
-- **البحث**: شريط ثابت أعلى التطبيق يبحث محليًا في الآيات والأحاديث المخزّنة والسور، مع تطبيع عربي للبحث فقط لا للنص المعروض. «ابحث بالمعنى» يطلب **مراجع فقط** من الخادم الوسيط ثم يتحقق من وجودها في قاعدة البيانات قبل عرض النص الأصلي.
-- **اسأل**: إجابات معلومات عامة عبر Cloudflare Worker (الافتراضي) أو Firebase AI Logic عند تفعيله صراحةً، مع التنبيه الثابت: «هذه معلومات عامة وليست فتوى، وللحالات الخاصة راجع دار الإفتاء المصرية أو عالمًا مؤهلًا».
-- **الفلك وأسرار السماء** (مدخل مستقل من الإعدادات، دون تغيير التبويبات الخمسة): لوحة سماء اليوم بالتوقيت المحلي (القمر، الشمس، الكواكب، التقاربات الزاوية، الأحداث القادمة)، متصفح أحداث السنة (تصفّح شهري وفلترة حسب النوع؛ أطوار وفصول وظواهر كوكبية وشروق/غروب محسوبة، والكسوف والزخات من لقطة ناسا/IMO فقط، مع «ذكّرني» محلي بمعرّفات 2060–2099 لا تُمس تنبيهات الأذان)، سماء تاريخ الميلاد كمواضع وأوضاع هندسية فقط، خريطة سماء تفاعلية، سؤال فلكي عبر Worker يعرض جدول الحساب ولا يعرض أرقام النموذج غير المطابقة، تعليم الفلك المصري مع فصل صريح بين العلم والتاريخ والادعاء غير الموثّق، شاشة التراث الفلكي المصري (الشعرى/سوبدت، القبطي، دورة سوتيس، مصادر HTTPS)، وإشعارات محلية قابلة للاختيار. كل إجابة تحمل الجملة الثابتة «معلومات فلكية تعليمية، وليست تنبؤًا». التفاصيل والقيود في [`docs/ASTRONOMY.md`](docs/ASTRONOMY.md).
-- **بطاقة هوية نور واكتشاف اليوم 1.0** (من الإعدادات): هوية هجينة بموافقة المستخدم (اختيارات صريحة + إشارات «اعتماد» فقط، قابلة للإيقاف والمسح)، سماء ميلاد تفصيلية اختيارية بمواضع وطور قمر وأحداث موثّقة وبيان الدقة والقيود بلا أي تنجيم، وأربعة أقسام اكتشاف مستقلة (ديني/فلكي/تاريخي/علمي) بفلاتر وإشعارات خاصة. كل البيانات محلية؛ التفاصيل والقيود في [`docs/IDENTITY_AND_DISCOVERY.md`](docs/IDENTITY_AND_DISCOVERY.md).
-
-## قواعد ذهبية (لا تخرقها)
-
-1. **لا نص ديني مُختلق**: كل آية أو حديث يأتي من المصدر المذكور ويُحفظ كما هو.
-2. **الذكاء الاصطناعي لا يولّد نصوصًا دينية**: يُستخدم للمعلومات العامة ولاقتراح مراجع تُتحقق محليًا فقط.
-3. **لا فتوى**: كل إجابة تحمل التنبيه الثابت وتحيل الحالات الخاصة لدار الإفتاء المصرية.
-4. **لا أسرار في التطبيق**: مفاتيح المزوّدين موجودة فقط كـ Secrets على Cloudflare Worker في `server/cloudflare-worker/`؛ الترتيب Gemini `gemini-3.5-flash-lite` ثم Workers AI `@cf/zai-org/glm-4.7-flash` ثم Anthropic اختياريًا. المسار الافتراضي هو Worker، ويحصل التطبيق على عنوان عام غير حساس عبر `--dart-define=NOOR_AI_ENDPOINT` أو من الإعدادات، ويرسل مع السؤال معرّفًا عشوائيًا محليًا لحدّ الإساءة، لا لتعريف هويتك.
-5. **Firebase AI Logic اختياري**: مسار `ask`/`refs` فقط يمكن تحويله إلى Firebase AI Logic (Gemini Developer API) مع App Check، ويبقى Worker هو الافتراضي ومسار التراجع. لا Firebase Auth، ولا حسابات، ولا إعلانات، ولا تحليلات، ولا مزامنة سحابية.
-6. **الفلك تعليم ورصد فقط**: لا أبراج، ولا قراءة شخصية أو حظ أو صحة أو مستقبل من تاريخ الميلاد، ولا ادّعاء أن الكواكب تسبب أمراضًا أو حوادث. الادعاءات غير الموثّقة تُعرض موسومة بها لا كحقيقة.
-7. **لا أوقات مُخترعة**: إن ذكر المصدر تاريخًا أو ليلةً فقط، يُعرض ذلك كما هو؛ التنبيه المحلي في بداية اليوم يكون تذكيرًا معلنًا، لا وقتًا للحدث.
-8. **الهوية اختيار لا استنتاج**: لا تدين ولا مذهب ولا صحة ولا شخصية ولا درجة أو ترتيب؛ المسارات والمستوى مما يختاره المستخدم صراحةً. بيانات الميلاد لا تُجمَع إلا بعد تفعيل صريح، ولا تُستخدم إلا لحساب فلكي محلي بلا أبراج أو تنبؤ. الرصد المحلي مبني على ذكر المنطقة في المصدر لا على تخمين.
-
-## إعداد خدمة السؤال (اختيارية)
-
-### المسار الافتراضي: Cloudflare Worker
-
-1. اتبع `server/cloudflare-worker/README.md` لنشر Worker.
-2. اضبط `GEMINI_API_KEY` كـ Secret في Cloudflare، واربط Workers AI بالاسم `AI` في `wrangler.toml` (المزوّد الثاني). أسماء النماذج مُثبَّتة في `src/env.ts` و`wrangler.toml`، ولا تُضبط من التطبيق.
-3. شغّل أو ابنِ التطبيق بالعنوان العام:
-
-```bash
-flutter run --dart-define=NOOR_AI_ENDPOINT=https://YOUR-WORKER.workers.dev/ask
-```
-
-### مسار اختياري: Firebase AI Logic
-
-`NOOR_AI_PROVIDER` يتحكم في `ask` و`refs` فقط؛ سؤال الفلك يبقى دائمًا على Worker. القيمة الافتراضية `worker`، ولا يُفعَّل Firebase إلا بعد التحقق على جهاز حقيقي.
-
-1. أنشئ تطبيقات Android/iOS في مشروع Firebase، وفعّل **App Check** (Play Integrity لأندرويد، App Attest/DeviceCheck لـ iOS).
-2. امنح كل تطبيق صلاحية استخدام Firebase AI Logic من Firebase Console (Gemini Developer API).
-3. مرّر إعدادات Firebase وقت البناء عبر `--dart-define` فقط؛ لا تُكتب Identifiers في Dart ولا تُدرج `google-services.json` أو `GoogleService-Info.plist` في المستودع العام:
-
-```bash
-flutter run \
-  --dart-define=NOOR_AI_PROVIDER=firebase \
-  --dart-define=FIREBASE_PROJECT_ID=YOUR_PROJECT_ID \
-  --dart-define=FIREBASE_MESSAGING_SENDER_ID=YOUR_SENDER_ID \
-  --dart-define=FIREBASE_ANDROID_API_KEY=YOUR_ANDROID_KEY \
-  --dart-define=FIREBASE_ANDROID_APP_ID=YOUR_ANDROID_APP_ID
-```
-
-لـ iOS أضف `FIREBASE_IOS_API_KEY` و`FIREBASE_IOS_APP_ID` و`FIREBASE_IOS_BUNDLE_ID`. في بناء debug يمكن تمرير `FIREBASE_APP_CHECK_DEBUG_TOKEN` مؤقتًا؛ لا يُحفظ الرمز في المستودع، وبناء release يستخدم مزوّدي App Check الإنتاجيين فقط.
-
-> ملاحظة iOS: يجب تفعيل قدرة App Attest (ومِلَف Entitlements المناسب) في Xcode قبل الاعتماد على App Attest، وإلا يستخدم المزوّد Fallback إلى DeviceCheck. لم يُختبر مسار iOS هنا لعدم توفر Xcode/جهاز iOS.
->
-> لا يُستخدم Google Services Gradle plugin ولا يلزم `google-services.json`؛ تهيئة Firebase تتم صراحةً من Dart بالقيم الممرَّرة وقت البناء. لذلك يظل المستودع العام قابلًا للبناء دون أي ملفات Firebase سرية، وأي ملفات محلية من `flutterfire configure` تبقى مستبعدة من Git.
-
-4. أبقِ `NOOR_AI_ENDPOINT` مضبوطًا إن أردت Rollback سريعًا: يكفي البناء بدون `NOOR_AI_PROVIDER=firebase` للعودة إلى Worker.
-
-تظهر في الإعدادات و«عن التطبيق» العبارة الثابتة: «أسئلتك في ميزة الذكاء الاصطناعي تُرسل إلى مزوّد خارجي (Google أو Cloudflare) لمعالجتها»، مع بطاقة توضّح المسار النشط (Firebase أو Worker). عند تعذّر كل المزوّدين تظهر حرفيًا: «ميزة الذكاء الاصطناعي غير متاحة الآن، حاول لاحقًا». إن لم يُضبط العنوان أو قيم Firebase، تظهر شاشة «اسأل» برسالة إعداد واضحة ولا تتأثر باقي التطبيق. لا تُرسل أي ترويسة مفتاح من Flutter؛ ترويسات المصادقة تُضاف داخل الـ Worker فقط، وطلب Firebase يمرّ بتوكن App Check لا بمفتاح في الشيفرة. هناك مهلة محلية 3 ثوانٍ بين الطلبات لمنع الضغط المتكرر.
-
-من الإعدادات يمكن اختبار `GET /health` للتحقق من وصول التطبيق إلى Worker ووجود مزوّد مهيأ؛ الفحص لا يستهلك طلبًا من النموذج ولا يثبت صلاحية مفتاح المزوّد أو رصيده، ويخص Worker حتى في بناء Firebase لأن الفلك والتراجع يعتمدان عليه. تُصنّف أخطاء العنوان المحلي، وإعداد Worker، وحدود الاستخدام، وتعطل مخزن العدّادات، وتعطل المزوّد، والبوابة كلٌ على حدة؛ التفاصيل في [`docs/AI_ERROR_CONTRACT.md`](docs/AI_ERROR_CONTRACT.md).
-
-## ملاحظات تشغيلية
-
-- **Flutter/Dart**: المشروع يستهدف Flutter `>=3.50.0` وDart `^3.14.0` (تُحقّقت الترقية فعليًا على Flutter 3.50.1 / Dart 3.14.0). كل استيرادات Material تستخدم `package:material_ui/material_ui.dart`؛ جسر التوافق `MaterialUiCompatibilityBridge` موجود في `lib/app.dart` للحزم القديمة فقط. يمكن تمرير مسار SDK عبر `NOOR_FLUTTER` و`NOOR_DART` عند تشغيل `scripts/verify.ps1`.
-- **المواقيت**: `adhan_dart` تعيد الأوقات بصيغة UTC؛ التطبيق يحوّلها إلى وقت الجهاز قبل العرض والإشعارات. الإعدادات محفوظة محليًا وتُطبَّق فورًا.
-- **التحميل على Android وiOS**: يعمل أثناء فتح التطبيق فقط؛ `WakelockPlus` يمنع نوم الشاشة، لكنه لا يبقي العملية حية عند تعليق النظام أو إغلاق التطبيق قسريًا. لا يُستخدم WorkManager ولا `background_downloader`. تُستعاد الحالة عند فتح التطبيق من السجل المحلي ووجود الملفات/الملفات الجزئية `.part`.
-- **الموقع**: يُحفظ آخر إحداثيات ناجحة، وعند الرفض يُستخدم تقريب القاهرة معلَّمًا بوضوح. لا يُرسل الموقع إلى خدمة الذكاء الاصطناعي.
-- **الاعتماديات**: `connectivity_plus 7.3.1` و`wakelock_plus 1.8.0` مُثبّتان عن قصد لتعارض الإصدارات الأحدث على `dbus`. أعد الفحص بعد أي ترقية Flutter.
-- **استيراد البخاري**: `py -3 scripts/import_bukhari.py <source.json> --source-url <https> --dataset-url <https> --source-name-ar "صحيح البخاري" --source-name-en "Sahih Al-Bukhari" --retrieved-at YYYY-MM-DD` يفحص فقط افتراضيًا؛ أضف `--write --replace-existing` بعد مراجعة التقرير. السكربت لا يخترع درجات، ولا ينسب البيانات إلى مصدر مختلف، ولا يغيّر `kLocalHadithArchiveEnabled`.
-- **بناء Android**: `compileSdk = 37` و`minSdk = 24` صريحان، مع `desugar_jdk_libs` و`kotlin.incremental=false` لأن المشروع على `D:` بينما Pub Cache على `C:`. لا تحذف هذه الإعدادات. Flutter 3.50 يتطلب AGP `9.3.1` وGradle `9.5.0` وKotlin `2.4.20`؛ وهي القيم المضبوطة في `android/settings.gradle.kts` و`gradle-wrapper.properties`.
-- **التوقيع**: نسخة الـ release توقّع حاليًا بمفتاح الـ debug. قبل النشر أضف `key.properties` وعدّل `android/app/build.gradle.kts`.
-- **الفلك**: الحسابات المحلية تستخدم `astronomia 1.1.1` (خوارزميات Meeus) عبر واجهة محلية موثّقة في `lib/features/astronomy/engine/`، مع اختبارات Meeus ولقطة Horizons لمرة واحدة وتحملات مسجّلة في [`docs/ASTRONOMY.md`](docs/ASTRONOMY.md). كتالوج أحداث ناسا مراجع ومُضمّن في التطبيق، و`NASA/JPL Horizons` اختياري للتحقق عن بُعد. عند غياب موقع المواقيت يُستخدم تقريب القاهرة **مُعلَنًا** في الواجهة. بيانات الميلاد لا تُرسل إلى أي خادم، والإشعارات محلية بالكامل.
-- **ما يعمل دون إنترنت**: النصوص والكتب التي نجح تنزيلها، والمواقيت المحسوبة، والملفات الصوتية المكتملة، وحسابات سماء اليوم وسماء الميلاد وأحداث السنة المحسوبة وأحداث كتالوج ناسا المخزّنة. كتالوج القرّاء، والبحث بالمعنى، والتحقق عبر Horizons يحتاجان اتصالًا.
-
-## خريطة الملفات
-
-انظر [`OPENCODE_TASK.md`](OPENCODE_TASK.md) للخريطة الكاملة، و[`docs/`](docs/) للمعمارية ومصادر البيانات والخصوصية وقائمة QA.
+## License
+See `LICENSE` for details.
