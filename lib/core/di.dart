@@ -65,9 +65,13 @@ bool _prayerScheduleListenerAttached = false;
 
 final DownloadService downloadService = DownloadService(db: database);
 
-/// handler الصوتي النشط (يعمل حتى إذا تعذّرت خدمة الخلفية).
-/// يسقط إلى SilentAudioHandler فقط لو تعذّرت التهيئة في البداية، ولا يُستبدل أبدا خلال تشغيل التطبيق.
-NoorAudioHandler audioHandler = NoorAudioHandler();
+/// نسخة واحدة ثابتة من handler الصوت.
+///
+/// شاشة الاستماع تربط Streams بها في أول إطار، و`AudioService.init` يُستدعى
+/// بعد ذلك. لذلك يجب أن يعيد المُنشئ **نفس** النسخة؛ استبدال المتغير العام
+/// بنسخة جديدة كان يترك الواجهة على مشغّل منفصل عن خدمة الخلفية والإشعار.
+final NoorAudioHandler _audioHandlerInstance = NoorAudioHandler();
+NoorAudioHandler audioHandler = _audioHandlerInstance;
 
 Future<void> _reschedulePrayer() async {
   await prayerNotificationCoordinator.sync();
@@ -75,16 +79,17 @@ Future<void> _reschedulePrayer() async {
 
 Future<void> initServices() async {
   try {
-    audioHandler = await initAudioHandler();
+    await initAudioHandler(handler: _audioHandlerInstance);
   } catch (error, stack) {
+    // نُبقي النسخة نفسها حتى تظل الواجهة قادرة على تشغيل الملفات المحلية
+    // دون خدمة الخلفية، بدل استبدالها بمشغّل لا تعرفه الشاشة المفتوحة.
     log(
-      'AudioService.init failed; continuing with SilentAudioHandler',
+      'AudioService.init failed; continuing with local playback only',
       name: 'NoorStartup',
       error: error,
       stackTrace: stack,
-      level: 800,
+      level: 900,
     );
-    audioHandler = SilentAudioHandler();
   }
   await _safeInit('prayer', prayerService.loadSettings);
   if (!_prayerScheduleListenerAttached) {
@@ -109,8 +114,14 @@ Future<void> initServices() async {
 Future<void> _safeInit(String name, Future<void> Function() task) async {
   try {
     await task().timeout(const Duration(seconds: 5));
-  } catch (_) {
-    // Startup diagnostics are intentionally silent; failing features report
-    // their own errors when opened. Never let one plugin block the app.
+  } catch (error) {
+    // لا نُسقط التطبيق بسبب خدمة واحدة، لكن نسجّل سبب الفشل ليظهر في
+    // logcat بدل أن تظهر الشاشة فارغة بلا تفسير.
+    log(
+      'startup task "$name" failed',
+      name: 'NoorStartup',
+      error: error,
+      level: 900,
+    );
   }
 }

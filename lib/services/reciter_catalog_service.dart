@@ -93,7 +93,7 @@ class ReciterCatalogService {
       final file = await _cacheFile();
       if (await file.exists()) {
         final raw = await file.readAsString();
-        // Purge corrupted cached UTF-8 (e.g. legacy ????? names) and fall back to bundled asset.
+        // Purge corrupted cached UTF-8 (e.g. legacy replacement-character names) and fall back to bundled asset.
         if (raw.contains('?')) {
           try { await file.delete(); } catch (_) {}
         } else {

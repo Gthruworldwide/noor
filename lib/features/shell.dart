@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 
@@ -33,6 +33,10 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _tab = 4; // الصلاة tab by default (matches requested order).
+
+  /// لا نبني كل التبويبات في أول إطار: تبويب المصحف وحده يفكّ JSON بحجم ~2MB.
+  /// نبني التبويب عند أول زيارة ثم نُبقيه حيًّا للحفاظ على حالته.
+  final Set<int> _visitedTabs = <int>{4};
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
 
@@ -69,15 +73,10 @@ class _AppShellState extends State<AppShell> {
         ? IndexedStack(
             index: _tab,
             children: [
-              QuranScreen(),
-              AudioScreen(),
-              AthkarScreen(),
-              HadithScreen(),
-              const PrayerScreen(),
-              AstronomyHubScreen(
-                repository: astronomyRepository,
-                scheduler: astronomyNotificationScheduler,
-              ),
+              for (var i = 0; i < _destinations.length; i++)
+                _visitedTabs.contains(i)
+                    ? _buildTab(i)
+                    : const SizedBox.shrink(),
             ],
           )
         : SearchView(query: _query.trim());
@@ -87,6 +86,35 @@ class _AppShellState extends State<AppShell> {
         child: content,
       ),
     );
+  }
+
+  Widget _buildTab(int index) {
+    switch (index) {
+      case 0:
+        return QuranScreen();
+      case 1:
+        return AudioScreen();
+      case 2:
+        return AthkarScreen();
+      case 3:
+        return HadithScreen();
+      case 4:
+        return const PrayerScreen();
+      case 5:
+        return AstronomyHubScreen(
+          repository: astronomyRepository,
+          scheduler: astronomyNotificationScheduler,
+        );
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  void _selectTab(int index) {
+    setState(() {
+      _tab = index;
+      _visitedTabs.add(index);
+    });
   }
 
   @override
@@ -161,7 +189,7 @@ class _AppShellState extends State<AppShell> {
                 SafeArea(
                   child: NavigationRail(
                     selectedIndex: _tab,
-                    onDestinationSelected: (i) => setState(() => _tab = i),
+                    onDestinationSelected: _selectTab,
                     extended: extendedRail,
                     labelType: extendedRail
                         ? NavigationRailLabelType.none
@@ -184,7 +212,7 @@ class _AppShellState extends State<AppShell> {
           ? null
           : NavigationBar(
               selectedIndex: _tab,
-              onDestinationSelected: (i) => setState(() => _tab = i),
+              onDestinationSelected: _selectTab,
               labelTextStyle: WidgetStateProperty.all(
                 const TextStyle(fontSize: 11, overflow: TextOverflow.ellipsis),
               ),

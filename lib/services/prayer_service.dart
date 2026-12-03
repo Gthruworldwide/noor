@@ -149,8 +149,11 @@ class PrayerService {
         throw const PermissionFailure(what: 'الموقع');
       }
       final pos = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.high),
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          // بدون حد زمني قد يبقى الطلب معلّقًا داخل مبنى بلا GPS.
+          timeLimit: Duration(seconds: 15),
+        ),
       );
       final loc = (lat: pos.latitude, lng: pos.longitude);
       await AppPrefs.saveLocation(loc.lat, loc.lng);

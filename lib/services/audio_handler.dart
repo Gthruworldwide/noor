@@ -221,12 +221,13 @@ class SilentAudioHandler extends NoorAudioHandler {
   Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) async {}
 }
 
-Future<NoorAudioHandler> initAudioHandler() => AudioService.init(
-  builder: () => NoorAudioHandler(),
-  config: AudioServiceConfig(
-    androidNotificationChannelId: 'com.noorapp.noor.audio',
-    androidNotificationChannelName: 'تلاوة نور',
-    androidNotificationOngoing: true,
-    androidStopForegroundOnPause: false,
-  ),
-);
+Future<NoorAudioHandler> initAudioHandler({NoorAudioHandler? handler}) =>
+    AudioService.init(
+      builder: () => handler ?? NoorAudioHandler(),
+      config: AudioServiceConfig(
+        androidNotificationChannelId: 'com.noorapp.noor.audio',
+        androidNotificationChannelName: 'تلاوة نور',
+        androidNotificationOngoing: true,
+        androidStopForegroundOnPause: false,
+      ),
+    );
