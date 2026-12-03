@@ -139,4 +139,6 @@ dependency_overrides:
     path: packages/audio_session
   flutter_compass:
     path: packages/flutter_compass
+  flutter_local_notifications_windows:
+    path: packages/flutter_local_notifications_windows
 
