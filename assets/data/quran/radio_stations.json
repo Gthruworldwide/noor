@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-03",
+  "stations": [
+    {
+      "id": "cairo_quran",
+      "nameAr": "إذاعة القرآن الكريم — القاهرة",
+      "descriptionAr": "البث المباشر لإذاعة القرآن الكريم من القاهرة",
+      "url": "https://n0e.radiojar.com/8s5u5tpdtwzuv",
+      "featured": true
+    },
+    {
+      "id": "abdulbasit_murattal",
+      "nameAr": "عبد الباسط عبد الصمد — مرتل",
+      "descriptionAr": "إذاعة تلاوات الشيخ عبد الباسط عبد الصمد (مرتل)",
+      "url": "https://qurango.net/radio/abdulbasit_abdulsamad_murattal",
+      "featured": false
+    },
+    {
+      "id": "abdulbasit_mojawwad",
+      "nameAr": "عبد الباسط عبد الصمد — مجود",
+      "descriptionAr": "إذاعة تلاوات الشيخ عبد الباسط عبد الصمد (مجود)",
+      "url": "https://qurango.net/radio/abdulbasit_abdulsamad_mojawwad",
+      "featured": false
+    },
+    {
+      "id": "alafasy",
+      "nameAr": "مشاري راشد العفاسي",
+      "descriptionAr": "إذاعة تلاوات الشيخ مشاري راشد العفاسي",
+      "url": "https://qurango.net/radio/mishary_alafasi",
+      "featured": false
+    }
+  ]
+}

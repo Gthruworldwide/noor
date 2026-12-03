@@ -20,6 +20,7 @@ import '../services/notification_service.dart';
 import '../services/prayer_notification_coordinator.dart';
 import '../services/prayer_service.dart';
 import '../services/quran_service.dart';
+import '../services/radio_catalog_service.dart';
 import '../services/reciter_catalog_service.dart';
 import '../services/remote_config_service.dart';
 import '../services/search_service.dart';
@@ -32,6 +33,7 @@ final AppDatabase database = AppDatabase.instance;
 
 final QuranService quranService = QuranService();
 final ReciterCatalogService reciterCatalogService = ReciterCatalogService();
+final RadioCatalogService radioCatalogService = RadioCatalogService();
 final HadithService hadithService = HadithService(api: api, db: database);
 final SearchService searchService = SearchService(
   db: database,
