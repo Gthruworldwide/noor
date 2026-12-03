@@ -764,6 +764,44 @@ class DownloadService {
 
   String moshafDir(int id) => id.toString();
 
+  Future<void> deleteDownloadedSurah(DownloadItem item) async {
+    await cancel(item.id);
+  }
+
+  Future<void> deleteReciterDownloads(String reciterKey) async {
+    final items = (await _db.downloads())
+        .where((i) => i.reciterKey == reciterKey)
+        .toList(growable: false);
+    for (final item in items) {
+      await cancel(item.id);
+    }
+    // Also remove any orphan files in the reciter dir.
+    try {
+      final dir = await _reciterDir(reciterKey);
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> deleteAllDownloads() async {
+    final items = await _db.downloads();
+    for (final item in items) {
+      await cancel(item.id);
+    }
+    try {
+      final base = await getApplicationDocumentsDirectory();
+      final dir = Directory('${base.path}${Platform.pathSeparator}recitations');
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    } catch (_) {}
+    await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
+    await _notifications.cancelDownloadProgress(
+      NotificationService.downloadSummaryId,
+    );
+  }
+
   void dispose() {
     _connSub?.cancel();
     detailsRequested.close();

@@ -4,9 +4,8 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart' as audio_service;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../core/di.dart';
 import '../../core/failures.dart';
@@ -97,6 +96,7 @@ class _AudioScreenState extends State<AudioScreen> {
   List<RadioStation> _radioStations = const [];
   String? _selectedRadioId;
   bool _isLiveRadio = false;
+  bool _buffering = false;
 
   void _onRemoteConfig() {
     if (!mounted) return;
@@ -131,6 +131,8 @@ class _AudioScreenState extends State<AudioScreen> {
       setState(() {
         _mediaItem = item;
         final id = item?.id ?? '';
+        _isLiveRadio = id.startsWith('radio_');
+        if (!_isLiveRadio) _buffering = false;
         if (id.startsWith('hifz_')) {
           final parts = id.split('_'); // hifz_{surah}_{ayah}_{repeatIdx}
           if (parts.length >= 4) {
@@ -237,7 +239,7 @@ class _AudioScreenState extends State<AudioScreen> {
         final missing = item
           ..status = DownloadStatus.failed
           ..localPath = ''
-          ..error = '??? ??????? ??? ?????. ??? ????????.';
+          ..error = 'الملف المحمّل غير موجود. أعد التحميل.';
         await downloadService.database.saveDownload(missing);
         verified.add(missing);
       } else {
@@ -332,27 +334,51 @@ class _AudioScreenState extends State<AudioScreen> {
         );
         return;
       }
-    } catch (_) {
-      // If connectivity check is unavailable, attempt playback and let player report errors.
-    }
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _isLiveRadio = true;
       _selectedRadioId = station.id;
       _hifzActive = false;
+      _buffering = true;
     });
-    await audioHandler.playTracks(
-      [
-        AudioTrack(
-          id: 'radio_${station.id}',
-          title: station.nameAr,
-          subtitle: 'بث مباشر',
-          url: station.url,
-        ),
-      ],
-      index: 0,
+
+    final urls = <String>[
+      station.url,
+      if (station.id == 'cairo_quran') 'https://stream.radiojar.com/8s5u5tpdtwzuv',
+    ].where((u) => u.trim().isNotEmpty).toSet().toList(growable: false);
+
+    Object? lastError;
+    for (final url in urls) {
+      try {
+        await audioHandler.playTracks(
+          [
+            AudioTrack(
+              id: 'radio_${station.id}',
+              title: station.nameAr,
+              subtitle: 'بث مباشر',
+              url: url,
+            ),
+          ],
+          index: 0,
+        );
+        if (mounted) setState(() => _buffering = false);
+        return;
+      } catch (e) {
+        lastError = e;
+      }
+    }
+
+    if (!mounted) return;
+    setState(() => _buffering = false);
+    final msg = lastError == null
+        ? 'تعذّر الاتصال بالبث المباشر. تحقق من الإنترنت ثم أعد المحاولة.'
+        : 'تعذّر تشغيل البث المباشر حالياً. تحقق من الإنترنت ثم أعد المحاولة.';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
     );
   }
+
 
   Future<void> _downloadOneSurah(int n) async {
     final r = _selected;
@@ -399,17 +425,6 @@ class _AudioScreenState extends State<AudioScreen> {
         title: Text(l10n.downloadMushafTitle),
         content: Text(lines.join('\n\n')),
         actions: [
-          if (isAndroid)
-            TextButton(
-              onPressed: () => unawaited(() async {
-                try {
-                  await openAppSettings();
-                } on MissingPluginException {
-                  // Desktop/non-mobile: no-op.
-                } catch (_) {}
-              }()),
-              child: Text(l10n.downloadBatterySettings),
-            ),
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.downloadCancel)),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.downloadStart)),
         ],
@@ -429,7 +444,7 @@ class _AudioScreenState extends State<AudioScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const LoadingView('???? ????? ????? ????????');
+    if (_loading) return const LoadingView('جارٍ تحميل قائمة القرّاء');
     if (_error != null) return ErrorView(failure: _error!, onRetry: _load);
 
     final r = _selected;
@@ -510,8 +525,6 @@ class _AudioScreenState extends State<AudioScreen> {
               ],
             ),
           ),
-          if (_progress > 0 && _progress < 1) LinearProgressIndicator(value: _progress),
-          if (_hifzActive) _hifzPanel(),
           Expanded(
             child: r == null
                 ? const EmptyView('لم يتم العثور على قارئ متاح حالياً.')
@@ -522,54 +535,64 @@ class _AudioScreenState extends State<AudioScreen> {
                       }
                       return false;
                     },
-                    child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 180),
-                      itemCount: 114,
-                      itemBuilder: (context, i) {
-                        final n = i + 1;
-                        final downloaded = _isDownloaded(n);
-                        final item = _downloadFor(n);
-                        final active = _downloadingSurah.contains(n);
-                        final failed = !downloaded && !active && item?.status == DownloadStatus.failed;
-                        Widget? leading;
-                        Widget trailing;
-                        if (downloaded) {
-                          leading = Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary);
-                          trailing = const Icon(Icons.check_circle);
-                        } else if (active || item?.status == DownloadStatus.downloading) {
-                          leading = const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2));
-                          trailing = const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2));
-                        } else if (failed) {
-                          leading = Icon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error);
-                          trailing = ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 104),
-                            child: SizedBox(
-                              height: 48,
-                              child: TextButton.icon(
-                                onPressed: () => _downloadOneSurah(n),
-                                icon: const Icon(Icons.refresh, size: 18),
-                                label: Text(NoorL10n.of(context).surahRetry, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                            ),
-                          );
-                        } else {
-                          leading = const Icon(Icons.cloud_outlined);
-                          trailing = IconButton(
-                            tooltip: 'تنزيل ${surahNameAr(n)}',
-                            icon: const Icon(Icons.download_outlined),
-                            onPressed: () => _downloadOneSurah(n),
-                          );
-                        }
-                        return Card(
-                          child: ListTile(
-                            minTileHeight: 60,
-                            leading: leading,
-                            title: Text(surahNameAr(n), maxLines: 1, overflow: TextOverflow.ellipsis),
-                            onTap: () => _play(n),
-                            trailing: trailing,
+                    child: CustomScrollView(
+                      slivers: [
+                        if (_progress > 0 && _progress < 1)
+                          SliverToBoxAdapter(child: LinearProgressIndicator(value: _progress)),
+                        if (_hifzActive)
+                          SliverToBoxAdapter(child: _hifzPanel()),
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 180),
+                          sliver: SliverList.builder(
+                            itemCount: 114,
+                            itemBuilder: (context, i) {
+                              final n = i + 1;
+                              final downloaded = _isDownloaded(n);
+                              final item = _downloadFor(n);
+                              final active = _downloadingSurah.contains(n);
+                              final failed = !downloaded && !active && item?.status == DownloadStatus.failed;
+                              Widget? leading;
+                              Widget trailing;
+                              if (downloaded) {
+                                leading = Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary);
+                                trailing = const Icon(Icons.check_circle);
+                              } else if (active || item?.status == DownloadStatus.downloading) {
+                                leading = const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2));
+                                trailing = const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2));
+                              } else if (failed) {
+                                leading = Icon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error);
+                                trailing = ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 104),
+                                  child: SizedBox(
+                                    height: 48,
+                                    child: TextButton.icon(
+                                      onPressed: () => _downloadOneSurah(n),
+                                      icon: const Icon(Icons.refresh, size: 18),
+                                      label: Text(NoorL10n.of(context).surahRetry, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    ),
+                                  ),
+                                );
+                              } else {
+                                leading = const Icon(Icons.cloud_outlined);
+                                trailing = IconButton(
+                                  tooltip: 'تنزيل ${surahNameAr(n)}',
+                                  icon: const Icon(Icons.download_outlined),
+                                  onPressed: () => _downloadOneSurah(n),
+                                );
+                              }
+                              return Card(
+                                child: ListTile(
+                                  minTileHeight: 60,
+                                  leading: leading,
+                                  title: Text(surahNameAr(n), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  onTap: () => _play(n),
+                                  trailing: trailing,
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
+                        ),
+                      ],
                     ),
                   ),
           ),
@@ -585,7 +608,7 @@ class _AudioScreenState extends State<AudioScreen> {
     if (r == null) return;
     if (r.verseBaseUrl.trim().isEmpty) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('??? ????? ??? ???? ???? ?????? ??????')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('هذا القارئ لا يدعم وضع الحفظ بالآيات')));
       return;
     }
     int surah = 1;
@@ -606,7 +629,7 @@ class _AudioScreenState extends State<AudioScreen> {
             toAyah = toAyah.clamp(1, maxAyah);
             if (toAyah < fromAyah) toAyah = fromAyah;
             List<DropdownMenuItem<int>> ayahItems(int max) =>
-                List.generate(max, (i) => DropdownMenuItem(value: i + 1, child: Text('??? ${i + 1}')));
+                List.generate(max, (i) => DropdownMenuItem(value: i + 1, child: Text('آية ${i + 1}')));
             return Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
               child: SingleChildScrollView(
@@ -614,14 +637,14 @@ class _AudioScreenState extends State<AudioScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('??? ??????? ????????', style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                    Text('وضع التحفيظ والتكرار', style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
-                    Text('???? ???? ?????? ???? ???? ??????? ??????? ????? ????.', style: Theme.of(ctx).textTheme.bodyMedium),
+                    Text('اختر السورة والنطاق وكرر التلاوة للمراجعة والحفظ.', style: Theme.of(ctx).textTheme.bodyMedium),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<int>(
                       key: ValueKey('surah-$surah'),
                       initialValue: surah,
-                      decoration: const InputDecoration(labelText: '??????', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: 'السورة', border: OutlineInputBorder()),
                       items: List.generate(114, (i) {
                         final n = i + 1;
                         return DropdownMenuItem(value: n, child: Text('$n. ${surahNameAr(n)}'));
@@ -643,7 +666,7 @@ class _AudioScreenState extends State<AudioScreen> {
                           child: DropdownButtonFormField<int>(
                             key: ValueKey('from-$surah-$fromAyah-$maxAyah'),
                             initialValue: fromAyah,
-                            decoration: const InputDecoration(labelText: '?? ?????', border: OutlineInputBorder()),
+                            decoration: const InputDecoration(labelText: 'من آية', border: OutlineInputBorder()),
                             items: ayahItems(maxAyah),
                             onChanged: (v) => setSheet(() {
                               fromAyah = v ?? 1;
@@ -656,7 +679,7 @@ class _AudioScreenState extends State<AudioScreen> {
                           child: DropdownButtonFormField<int>(
                             key: ValueKey('to-$surah-$toAyah-$maxAyah'),
                             initialValue: toAyah,
-                            decoration: const InputDecoration(labelText: '??? ?????', border: OutlineInputBorder()),
+                            decoration: const InputDecoration(labelText: 'إلى آية', border: OutlineInputBorder()),
                             items: ayahItems(maxAyah),
                             onChanged: (v) => setSheet(() => toAyah = v ?? fromAyah),
                           ),
@@ -667,13 +690,13 @@ class _AudioScreenState extends State<AudioScreen> {
                     DropdownButtonFormField<int>(
                       key: ValueKey('repeat-$repeat'),
                       initialValue: repeat,
-                      decoration: const InputDecoration(labelText: '??? ???? ???????', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: 'عدد التكرار', border: OutlineInputBorder()),
                       items: const [
-                        DropdownMenuItem(value: 1, child: Text('1 ???')),
-                        DropdownMenuItem(value: 3, child: Text('3 ????')),
-                        DropdownMenuItem(value: 5, child: Text('5 ????')),
-                        DropdownMenuItem(value: 10, child: Text('10 ????')),
-                        DropdownMenuItem(value: 0, child: Text('? ???? ????')),
+                        DropdownMenuItem(value: 1, child: Text('مرة واحدة')),
+                        DropdownMenuItem(value: 3, child: Text('3 مرات')),
+                        DropdownMenuItem(value: 5, child: Text('5 مرات')),
+                        DropdownMenuItem(value: 10, child: Text('10 مرات')),
+                        DropdownMenuItem(value: 0, child: Text('∞ بدون توقف')),
                       ],
                       onChanged: (v) => setSheet(() => repeat = v ?? 3),
                     ),
@@ -690,7 +713,7 @@ class _AudioScreenState extends State<AudioScreen> {
                         );
                       },
                       icon: const Icon(Icons.play_arrow),
-                      label: const Text('??? ???????'),
+                      label: const Text('بدء التحفيظ'),
                     ),
                   ],
                 ),
@@ -720,8 +743,8 @@ class _AudioScreenState extends State<AudioScreen> {
         if (url.isEmpty) continue;
         tracks.add(AudioTrack(
           id: 'hifz_${surah}_${a}_$rp',
-          title: '${surahNameAr(surah)} ? ????? $a',
-          subtitle: infinite ? '${reciter.nameAr} ? ????? ?????' : '${reciter.nameAr} ? ????? ${rp + 1}/$repeat',
+          title: '${surahNameAr(surah)} — الآية $a',
+          subtitle: infinite ? '${reciter.nameAr} • تكرار مستمر' : '${reciter.nameAr} • التكرار ${rp + 1}/$repeat',
           url: url,
         ));
       }
@@ -756,7 +779,7 @@ class _AudioScreenState extends State<AudioScreen> {
     if (!mounted) return;
     final repLabel = infinite ? '?' : '$repeat';
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('??? ???? ?????: ${surahNameAr(surah)} ?????? $start-$end ($repLabel)')),
+      SnackBar(content: Text('بدأ وضع الحفظ: ${surahNameAr(surah)} الآيات $start-$end (التكرار: $repLabel)')),
     );
   }
 
@@ -780,10 +803,10 @@ class _AudioScreenState extends State<AudioScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Text('??? ??????? ????????', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                    child: Text('وضع التحفيظ والتكرار', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                   ),
                   IconButton(
-                    tooltip: '????? ??? ?????',
+                    tooltip: 'إيقاف وضع الحفظ',
                     onPressed: () async {
                       await audioHandler.stop();
                       await audioHandler.setLoopMode(LoopMode.off);
@@ -797,7 +820,7 @@ class _AudioScreenState extends State<AudioScreen> {
                   ),
                 ],
               ),
-              Text('$surahName ? ?? ????? $_hifzFrom ??? $_hifzTo ? ???????: $rep'),
+              Text('$surahName • من الآية $_hifzFrom إلى $_hifzTo • التكرار: $rep'),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(10),
@@ -809,10 +832,10 @@ class _AudioScreenState extends State<AudioScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('????? ???????: $current', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
+                    Text('الآية الحالية: $current', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 6),
                     Text(
-                      ayahText.isNotEmpty ? ayahText : '???? ????? ?? ??????',
+                      ayahText.isNotEmpty ? ayahText : 'جارٍ تحميل نص الآية...',
                       style: NoorText.quran(context, size: 20),
                       textAlign: TextAlign.right,
                       maxLines: 4,
@@ -968,7 +991,7 @@ class _AudioScreenState extends State<AudioScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_mediaItem?.title ?? '?? ??????? ??? ???', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
+                          Text(_mediaItem?.title ?? 'لا يوجد مقطع مشغّل', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
                           if (_mediaItem?.artist != null && _mediaItem!.artist!.isNotEmpty)
                             Text(_mediaItem!.artist!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
                         ],
@@ -997,8 +1020,12 @@ class _AudioScreenState extends State<AudioScreen> {
                       ),
                     const SizedBox(width: 8),
                     IconButton.filledTonal(
-                      onPressed: () => _playing ? audioHandler.pause() : audioHandler.play(),
-                      icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                      onPressed: _buffering && !_playing
+                          ? null
+                          : () => _playing ? audioHandler.pause() : audioHandler.play(),
+                      icon: _buffering
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                          : Icon(_playing ? Icons.pause : Icons.play_arrow),
                     ),
                   ],
                 ),
@@ -1007,18 +1034,19 @@ class _AudioScreenState extends State<AudioScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      IconButton(tooltip: '?????? ???????', onPressed: audioHandler.skipToPrevious, icon: const Icon(Icons.skip_previous, size: 20)),
-                      IconButton(tooltip: '?????? ???????', onPressed: audioHandler.skipToNext, icon: const Icon(Icons.skip_next, size: 20)),
-                      IconButton(
-                        tooltip: '???? ???????',
+                      IconButton(tooltip: 'السابق', onPressed: audioHandler.skipToPrevious, icon: const Icon(Icons.skip_previous, size: 20)),
+                      IconButton(tooltip: 'التالي', onPressed: audioHandler.skipToNext, icon: const Icon(Icons.skip_next, size: 20)),
+                      if (!_isLiveRadio)
+                        IconButton(
+                        tooltip: 'سرعة التشغيل',
                         onPressed: () {
                           final next = _speed >= 2 ? 0.75 : _speed + 0.25;
                           audioHandler.setSpeed(next);
                         },
-                        icon: Text('${_speed.toStringAsFixed(2)}?', style: const TextStyle(fontSize: 12)),
+                        icon: Text('${_speed.toStringAsFixed(2)}x', style: const TextStyle(fontSize: 12)),
                       ),
                       IconButton(
-                        tooltip: '?????: ${_loop == LoopMode.off ? '?????' : _loop == LoopMode.all ? '????' : '?????'}',
+                        tooltip: 'التكرار: ${_loop == LoopMode.off ? 'إيقاف' : _loop == LoopMode.all ? 'الكل' : 'واحد'}',
                         onPressed: () {
                           final next = _loop == LoopMode.off ? LoopMode.all : _loop == LoopMode.all ? LoopMode.one : LoopMode.off;
                           audioHandler.setLoopMode(next);
@@ -1044,203 +1072,272 @@ class DownloadsPage extends StatefulWidget {
   State<DownloadsPage> createState() => _DownloadsPageState();
 }
 
+class _ReciterDownloadsGroup {
+  _ReciterDownloadsGroup({
+    required this.reciterKey,
+    required this.reciterName,
+    required this.files,
+  });
+
+  final String reciterKey;
+  final String reciterName;
+  final List<_DownloadedSurahFile> files;
+
+  int get totalBytes => files.fold<int>(0, (a, f) => a + f.bytes);
+}
+
+class _DownloadedSurahFile {
+  const _DownloadedSurahFile({
+    required this.surahNumber,
+    required this.file,
+    required this.bytes,
+  });
+
+  final int surahNumber;
+  final File file;
+  final int bytes;
+}
+
 class _DownloadsPageState extends State<DownloadsPage> {
-  List<DownloadItem> _items = [];
-  int _used = 0;
-  bool _developerMode = false;
-  StreamSubscription<DownloadItem>? _sub;
+  bool _loading = true;
+  List<_ReciterDownloadsGroup> _groups = const [];
+  int _totalBytes = 0;
+  int _totalFiles = 0;
 
   @override
   void initState() {
     super.initState();
-    AppPrefs.developerMode().then((enabled) {
-      if (!mounted) return;
-      setState(() => _developerMode = enabled);
-    });
-    _sub = downloadService.changes.stream.listen((_) => _load());
     _load();
   }
 
-  Future<void> _showDiagnostics(DownloadItem item) async {
-    final rows = await downloadService.diagnosticsFor(item.id);
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'تشخيص ${surahNameAr(item.surahNumber)}',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: rows.isEmpty
-                    ? const Text('لا يوجد سجل لهذه المهمة.')
-                    : ListView.builder(
-                        itemCount: rows.length,
-                        itemBuilder: (context, index) => Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Text(
-                            rows[index].display,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                      ),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: () {
-                    unawaited(downloadService.clearDiagnostics());
-                    Navigator.pop(context);
-                  },
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('مسح السجل'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _sub?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _retryItem(DownloadItem item) async {
-    await downloadService.downloadSurah(
-      reciterKey: item.reciterKey,
-      reciterName: item.reciterName,
-      moshafId: item.moshafId,
-      surah: item.surahNumber,
-      url: item.url,
-    );
-    await _load();
+  String _formatBytes(int bytes) {
+    if (bytes >= 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} جيجابايت';
+    }
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} ميجابايت';
   }
 
   Future<void> _load() async {
-    final items = await downloadService.database.downloads();
-    final used = await downloadService.usedBytes();
+    setState(() => _loading = true);
+    try {
+      final base = await getApplicationDocumentsDirectory();
+      final recitationsDir = Directory('${base.path}${Platform.pathSeparator}recitations');
+      final catalog = await reciterCatalogService.load();
+      final nameByKey = <String, String>{
+        for (final r in catalog.reciters) r.id: '${r.nameAr} — ${r.styleAr}',
+      };
+
+      final groups = <_ReciterDownloadsGroup>[];
+      var totalBytes = 0;
+      var totalFiles = 0;
+
+      if (await recitationsDir.exists()) {
+        final entities = await recitationsDir.list(followLinks: false).toList();
+        final dirs = entities.whereType<Directory>().toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+        for (final dir in dirs) {
+          final reciterKey = dir.path.split(Platform.pathSeparator).last;
+          final files = <_DownloadedSurahFile>[];
+          await for (final ent in dir.list(followLinks: false)) {
+            if (ent is! File) continue;
+            final name = ent.path.split(Platform.pathSeparator).last.toLowerCase();
+            if (!name.endsWith('.mp3')) continue;
+            final surahNum = int.tryParse(name.replaceAll('.mp3', ''));
+            if (surahNum == null || surahNum < 1 || surahNum > 114) continue;
+            try {
+              final len = await ent.length();
+              if (len <= 10 * 1024) continue;
+              files.add(_DownloadedSurahFile(surahNumber: surahNum, file: ent, bytes: len));
+              totalBytes += len;
+              totalFiles++;
+            } catch (_) {}
+          }
+          if (files.isEmpty) continue;
+          files.sort((a, b) => a.surahNumber.compareTo(b.surahNumber));
+          final reciterName = nameByKey[reciterKey] ?? reciterKey;
+          groups.add(_ReciterDownloadsGroup(reciterKey: reciterKey, reciterName: reciterName, files: files));
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _groups = groups;
+        _totalBytes = totalBytes;
+        _totalFiles = totalFiles;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _groups = const [];
+        _totalBytes = 0;
+        _totalFiles = 0;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _playOffline(_ReciterDownloadsGroup group, _DownloadedSurahFile f) async {
+    final track = AudioTrack(
+      id: '${group.reciterKey}_${f.surahNumber}',
+      title: surahNameAr(f.surahNumber),
+      subtitle: group.reciterName,
+      url: '',
+      localPath: f.file.path,
+    );
+    await audioHandler.playTracks([track], index: 0);
     if (!mounted) return;
-    setState(() {
-      _items = items;
-      _used = used;
-    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('يتم تشغيل ${surahNameAr(f.surahNumber)} بدون إنترنت'), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  Future<void> _deleteSurah(_ReciterDownloadsGroup group, _DownloadedSurahFile f) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف السورة'),
+        content: Text('هل تريد حذف ${surahNameAr(f.surahNumber)} من تحميلات ${group.reciterName}؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      if (await f.file.exists()) await f.file.delete();
+    } catch (_) {}
+    try {
+      final items = await downloadService.database.downloads();
+      for (final i in items) {
+        if (i.reciterKey == group.reciterKey && i.surahNumber == f.surahNumber) {
+          await downloadService.database.deleteDownload(i.id);
+        }
+      }
+    } catch (_) {}
+    await _load();
+  }
+
+  Future<void> _deleteReciter(_ReciterDownloadsGroup group) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف تحميلات القارئ'),
+        content: Text('هل تريد حذف جميع تحميلات ${group.reciterName} (${group.files.length} سورة)؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await downloadService.deleteReciterDownloads(group.reciterKey);
+    await _load();
+  }
+
+  Future<void> _deleteAll() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف جميع التحميلات'),
+        content: Text('سيتم حذف جميع التلاوات المحمّلة (${_formatBytes(_totalBytes)}). هل تريد المتابعة؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف الكل')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await downloadService.deleteAllDownloads();
+    await _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    final done = _items.where((i) => i.status == DownloadStatus.done).length;
     return Scaffold(
-      appBar: AppBar(title: const Text('التحميلات')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('$done من ${_items.length} سورة'),
-                  LinearProgressIndicator(
-                    value: _items.isEmpty ? 0 : done / _items.length,
-                  ),
-                  const SizedBox(height: 8),
-                  Text('الحجم المستخدم: ${(_used / 1048576).round()} ميجابايت'),
-                ],
-              ),
+      appBar: AppBar(
+        title: const Text('التحميلات'),
+        actions: [
+          if (_groups.isNotEmpty)
+            IconButton(
+              tooltip: 'حذف جميع التحميلات',
+              onPressed: _deleteAll,
+              icon: const Icon(Icons.delete_sweep_outlined),
             ),
-          ),
-          ..._items.map(
-            (i) => ListTile(
-              leading: i.status == DownloadStatus.done
-                  ? const Icon(Icons.check_circle, semanticLabel: '✓')
-                  : i.status == DownloadStatus.failed
-                  ? Icon(
-                      Icons.warning_amber_rounded,
-                      color: Theme.of(context).colorScheme.error,
-                      semanticLabel: '⚠️',
-                    )
-                  : i.status == DownloadStatus.downloading
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.cloud_outlined),
-              title: Text(
-                '${i.reciterName} — ${surahNameAr(i.surahNumber)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LinearProgressIndicator(value: i.progress),
-                  if (i.error != null && i.error!.isNotEmpty)
-                    Text(
-                      i.error!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                ],
-              ),
-              onTap: _developerMode && i.status == DownloadStatus.failed
-                  ? () => _showDiagnostics(i)
-                  : null,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (i.status == DownloadStatus.failed)
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 104),
-                      child: SizedBox(
-                        height: 48,
-                        child: TextButton.icon(
-                          onPressed: () => _retryItem(i),
-                          icon: const Icon(Icons.refresh, size: 18),
-                          label: Text(
-                            NoorL10n.of(context).surahRetry,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                    ),
-                  PopupMenuButton<String>(
-                    onSelected: (action) async {
-                      if (action == 'pause') await downloadService.pause(i.id);
-                      if (action == 'resume') {
-                        await downloadService.resume(i.id);
-                      }
-                      if (action == 'cancel') {
-                        await downloadService.cancel(i.id);
-                      }
-                      await _load();
-                    },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'pause', child: Text('إيقاف مؤقت')),
-                      PopupMenuItem(value: 'resume', child: Text('استئناف')),
-                      PopupMenuItem(value: 'cancel', child: Text('إلغاء وحذف')),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('إجمالي التحميلات: $_totalFiles سورة', style: Theme.of(context).textTheme.titleMedium),
+                          const SizedBox(height: 4),
+                          Text('الحجم المستخدم: ${_formatBytes(_totalBytes)}'),
+                          if (_groups.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed: _deleteAll,
+                              icon: const Icon(Icons.delete_outline),
+                              label: const Text('حذف جميع التحميلات'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_groups.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 48),
+                      child: Center(child: Text('لا توجد تحميلات محفوظة حالياً.')),
+                    )
+                  else
+                    ..._groups.map((group) => Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: ExpansionTile(
+                            leading: const Icon(Icons.folder_outlined),
+                            title: Text(group.reciterName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: Text('${group.files.length} / 114 سورة • ${_formatBytes(group.totalBytes)}'),
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: TextButton.icon(
+                                    onPressed: () => _deleteReciter(group),
+                                    icon: const Icon(Icons.delete_outline),
+                                    label: const Text('حذف تحميلات القارئ'),
+                                  ),
+                                ),
+                              ),
+                              const Divider(height: 1),
+                              for (final f in group.files)
+                                ListTile(
+                                  leading: const Icon(Icons.audio_file_outlined),
+                                  title: Text(surahNameAr(f.surahNumber)),
+                                  subtitle: Text(_formatBytes(f.bytes)),
+                                  onTap: () => _playOffline(group, f),
+                                  trailing: IconButton(
+                                    tooltip: 'حذف',
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () => _deleteSurah(group, f),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        )),
+                ],
+              ),
+            ),
     );
   }
 }

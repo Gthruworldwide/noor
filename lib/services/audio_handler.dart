@@ -44,6 +44,7 @@ class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   Stream<int?> get currentIndexStream => _player.currentIndexStream;
   Stream<LoopMode> get loopModeStream => _player.loopModeStream;
   Stream<double> get speedStream => _player.speedStream;
+  Stream<PlayerState> get playerStateStream => _player.playerStateStream;
   bool get isPlaying => _player.playing;
 
   /// جلسة صوت مضبوطة صراحةً للتشغيل في الخلفية وبوضوح تام:

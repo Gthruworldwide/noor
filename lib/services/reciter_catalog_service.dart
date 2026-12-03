@@ -93,13 +93,18 @@ class ReciterCatalogService {
       final file = await _cacheFile();
       if (await file.exists()) {
         final raw = await file.readAsString();
-        final decoded = jsonDecode(raw);
-        if (decoded is Map<String, dynamic>) {
-          final catalog = ReciterCatalog.fromJson(decoded);
-          if (catalog.reciters.isNotEmpty) {
-            _memory = catalog;
-            _backgroundRemoteSync(localVersion: catalog.version, hasCache: true);
-            return catalog;
+        // Purge corrupted cached UTF-8 (e.g. legacy ????? names) and fall back to bundled asset.
+        if (raw.contains('?')) {
+          try { await file.delete(); } catch (_) {}
+        } else {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map<String, dynamic>) {
+            final catalog = ReciterCatalog.fromJson(decoded);
+            if (catalog.reciters.isNotEmpty) {
+              _memory = catalog;
+              _backgroundRemoteSync(localVersion: catalog.version, hasCache: true);
+              return catalog;
+            }
           }
         }
       }
