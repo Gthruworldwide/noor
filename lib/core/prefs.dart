@@ -69,7 +69,11 @@ class AppPrefs {
   static Future<void> setQuranFontSize(double v) async =>
       (await instance).setDouble(_fontSize, v);
 
-  static Future<void> saveLastPosition(int surah, int ayah, {int? updatedAtMs}) async {
+  static Future<void> saveLastPosition(
+    int surah,
+    int ayah, {
+    int? updatedAtMs,
+  }) async {
     final p = await instance;
     final ts = updatedAtMs ?? DateTime.now().millisecondsSinceEpoch;
     await p.setInt(_lastSurah, surah);
@@ -168,6 +172,7 @@ class AppPrefs {
     if (code != 'ar' && code != 'en') return;
     await (await instance).setString(_appLocale, code);
   }
+
   static const _athkarDate = 'athkar_progress_date';
   static const _athkarCounts = 'athkar_progress_counts';
 
@@ -218,7 +223,8 @@ class AppPrefs {
   }
 
   static Future<void> setAthkarFavorites(List<String> ids) async {
-    final clean = ids.where((e) => e.trim().isNotEmpty).toSet().toList()..sort();
+    final clean = ids.where((e) => e.trim().isNotEmpty).toSet().toList()
+      ..sort();
     await (await instance).setStringList(_athkarFavorites, clean);
   }
 
@@ -228,7 +234,10 @@ class AppPrefs {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const [];
-      return decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      return decoded
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
     } catch (_) {
       return const [];
     }

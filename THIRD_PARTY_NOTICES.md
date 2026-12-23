@@ -11,7 +11,7 @@
 | المنصة | الموقع | الاستخدام في هذا الإصدار |
 |---|---|---|
 | **QuranEnc.com** | https://quranenc.com | ترجمة معاني القرآن `english_saheeh` (v1.1.2) مضمّنة في `assets/data/quran/quranenc_english_saheeh.json` وتُعرض بجوار التفسير مع المصدر والإصدار والمترجم/الجهة المُصدِرة. API والتنزيلات الكاملة (XML/CSV/Excel): https://quranenc.com/en/home#devs_api |
-| **HadeethEnc.com** | https://hadeethenc.com | موسوعة الحديث النبوي المترجمة: أصلان محليان مولّدان في `assets/data/hadith/{ar,en}/hadeethenc.json` (3582 حديثًا عربيًا و2328 حديثًا إنجليزيًا) مع التخريج والدرجة كما وردت فقط. التحميل المحلي للأرشيف ما يزال معطّلًا في الواجهة (`kLocalHadithArchiveEnabled = false`) حتى مراجعة علمية منفصلة. التنزيلات الكاملة لكل لغة (Excel/CSV/SQLite/PDF): https://hadeethenc.com/en/home#downloads |
+| **HadeethEnc.com** | https://hadeethenc.com | موسوعة الحديث النبوي المترجمة: أصلان محليان مولّدان في `assets/data/hadith/{ar,en}/hadeethenc.json` (3582 حديثًا عربيًا و2328 حديثًا إنجليزيًا) مع التخريج والدرجة كما وردت فقط. الأرشيف المحلي **مفعّل** في الواجهة (`kLocalHadithArchiveEnabled = true`) بعد مطابقة عيّنة عشوائية للنص والدرجة والتخريج مع المصدر الرسمي. التنزيلات الكاملة لكل لغة (Excel/CSV/SQLite/PDF): https://hadeethenc.com/en/home#downloads |
 | **IslamHouse.com** | https://islamhouse.com | «الموقع الإسلامي بلغات العالم»: كتب ومقالات ومحتوى صوتي ومرئي بلغات متعددة. مذكور في شاشة «المصادر والتراخيص» كجهة نشر ومرجع متعدد اللغات. لا يُستورد منه أي نص ديني تلقائيًا في هذا الإصدار. |
 
 ### تفاصيل النسخة المضمّنة من QuranEnc.com

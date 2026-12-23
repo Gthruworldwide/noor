@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'surah_names_latin.dart';
 
 /// نماذج بيانات خفيفة بلا أي مكتبة خارجية. كل نموذج يعرف كيف يقرأ JSON
-/// من المصدر الفعلي ( alquran.cloud / mp3quran.net / hadith-api ).
+/// من المصدر الفعلي ( alquran.cloud / mp3quran.net / HadeethEnc.com ).
 
 class Surah {
   final int number;
@@ -84,19 +84,19 @@ class Ayah {
     Map<String, dynamic> j, {
     required String normalized,
     int? surahNumber,
-  }) =>
-      Ayah(
-        surahNumber: surahNumber ??
-            (j['surah']?['number'] as num?)?.toInt() ??
-            (j['surahNumber'] as num?)?.toInt() ??
-            0,
-        numberInSurah: (j['numberInSurah'] as num).toInt(),
-        text: j['text'] as String? ?? '',
-        page: (j['page'] as num?)?.toInt() ?? 0,
-        juz: (j['juz'] as num?)?.toInt() ?? 0,
-        hizbQuarter: (j['hizbQuarter'] as num?)?.toInt() ?? 0,
-        searchText: normalized,
-      );
+  }) => Ayah(
+    surahNumber:
+        surahNumber ??
+        (j['surah']?['number'] as num?)?.toInt() ??
+        (j['surahNumber'] as num?)?.toInt() ??
+        0,
+    numberInSurah: (j['numberInSurah'] as num).toInt(),
+    text: j['text'] as String? ?? '',
+    page: (j['page'] as num?)?.toInt() ?? 0,
+    juz: (j['juz'] as num?)?.toInt() ?? 0,
+    hizbQuarter: (j['hizbQuarter'] as num?)?.toInt() ?? 0,
+    searchText: normalized,
+  );
 
   Map<String, dynamic> toMap() => {
     'surah_number': surahNumber,

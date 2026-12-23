@@ -8,7 +8,7 @@ Offline-first Flutter app for prayer times, Quran, hadith, athkar, and astronomy
 - **Quran Reading**: Offline `uthmani` text from `api.alquran.cloud`, 114 surahs stored in SQLite, search, adjustable font size, last position, favorites
 - **Audio Player**: Compact reciter/riwayah selector, queue, seek bar, `x1.00` speed, repeat controls, background playback, lock screen controls
 - **Interactive Athkar**: 7 categories (Morning/Evening/After Prayer/Sleep/Waking/Duas/Ruqyah) with tap-to-decrement counters, `HapticFeedback`, reset button, daily reset from bundled offline JSON (`Hisn al-Muslim`), `SOURCE.md`
-- **Hadith**: 8 books with Arabic chapter/section titles from `sunnah.com` (`sections_ar.json`), Arabic-only chips (English titles hidden), download-before-navigate with progress. Verified HadeethEnc.com Arabic/English archives are generated under `assets/data/hadith/{ar,en}/hadeethenc.json` with verbatim text, attribution and grade only when present; the local archive remains disabled (`kLocalHadithArchiveEnabled = false`) until scholarly review.
+- **Hadith**: official local HadeethEnc.com archive under `assets/data/hadith/{ar,en}/hadeethenc.json` (3,582 Arabic / 2,328 English hadiths) with verbatim text, attribution and grade only when present. The archive is enabled (`kLocalHadithArchiveEnabled = true`) after a random sample was matched against the official source; the temporary `fawazahmed0/hadith-api` download path was retired and the Bukhari stub (0 chapters) is hidden. See `docs/DATA_SOURCES.md`.
 - **Astronomy**: Sky view, birth chart, events calendar, notification-aware, no AI required
 
 ## Package Status

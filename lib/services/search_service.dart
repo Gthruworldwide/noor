@@ -1,9 +1,11 @@
 import '../core/api.dart';
 import '../core/arabic.dart';
-import '../core/constants.dart';
 import '../core/db.dart';
 import '../core/models.dart';
 import '../core/surah_names.dart';
+import '../hadith/models/hadith_entry.dart';
+import '../hadith/services/hadith_service.dart';
+
 class SearchResults {
   final List<SearchHit> ayahs;
   final List<SearchHit> hadiths;
@@ -21,10 +23,12 @@ class SearchResults {
 /// بحث فوري في كل البيانات المخزّنة محليًا، مع بحث بالمعنى عبر Gemini
 /// يُستخدم فيه الذكاء الاصطناعي للمراجع فقط، ثم تُجلب النصوص من المصدر المحلي.
 class SearchService {
-  SearchService({AppDatabase? db, ApiClient? api})
-    : _db = db ?? AppDatabase.instance;
+  SearchService({AppDatabase? db, ApiClient? api, HadithService? hadith})
+    : _db = db ?? AppDatabase.instance,
+      _hadith = hadith ?? HadithService();
 
   final AppDatabase _db;
+  final HadithService _hadith;
 
   Map<int, String>? _surahNames;
 
@@ -43,7 +47,6 @@ class SearchService {
 
     final names = await _names();
     final ayahRows = await _db.searchAyahs(q);
-    final hadithRows = await _db.searchHadiths(q);
 
     final ayahs = <SearchHit>[];
     for (final row in ayahRows) {
@@ -61,22 +64,20 @@ class SearchService {
     }
 
     final hadiths = <SearchHit>[];
-    for (final row in hadithRows) {
-      final h = Hadith.fromMap(row);
-      final bookName =
-          kHadithBooks
-              .where((b) => b.key == h.bookKey)
-              .map((b) => b.arabicName)
-              .firstOrNull ??
-          h.bookKey;
+    // البحث في أرشيف HadeethEnc المحلي الرسمي (واجهة عربية).
+    final localHadiths = await _hadith.search(
+      q,
+      language: HadithLanguage.arabic,
+    );
+    for (final h in localHadiths) {
       hadiths.add(
         SearchHit(
           kind: SearchKind.hadith,
-          title: bookName,
+          title: 'الموسوعة الحديثية',
           snippet: h.text,
-          reference: '${h.sectionName} — حديث ${h.hadithNumber}',
-          bookKey: h.bookKey,
-          hadithNumber: h.hadithNumber,
+          reference: '${h.chapterTitle} — حديث ${h.number}',
+          bookKey: h.collectionId,
+          hadithNumber: h.number,
         ),
       );
     }

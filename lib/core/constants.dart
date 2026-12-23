@@ -22,8 +22,6 @@ class AppConstants {
   static const aladhanBase = 'https://api.aladhan.com/v1';
   static const mp3QuranReciters =
       'https://www.mp3quran.net/api/v3/reciters?language=ar';
-  static const hadithBase =
-      'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1';
 
   /// تُعرض من التطبيق تحت كل نتيجة فلكية، ولا يكتبها أي نموذج.
   static const astronomyDisclaimer = 'معلومات فلكية تعليمية، وليست تنبؤًا';
@@ -32,36 +30,6 @@ class AppConstants {
   static const int searchPageSize = 20;
   static const int maxDownloadRetries = 3;
 }
-
-/// تعريف ثابت لكتب الأحاديث. يُتحقَّق من اسم الإصدار فعليًا عبر editions.json
-/// قبل الاستخدام، حتى لا نعتمد على أسماء متخيّلة.
-class HadithBookDef {
-  final String key;
-  final String arabicName;
-  final String edition; // مثال: ara-bukhari
-  final String sourceName; // الاسم كما يظهر في metadata.name
-
-  const HadithBookDef(this.key, this.arabicName, this.edition, this.sourceName);
-
-  String get url => '${AppConstants.hadithBase}/editions/$edition.min.json';
-}
-
-const List<HadithBookDef> kHadithBooks = [
-  HadithBookDef('bukhari', 'صحيح البخاري', 'ara-bukhari', 'Sahih Bukhari'),
-  HadithBookDef('muslim', 'صحيح مسلم', 'ara-muslim', 'Sahih Muslim'),
-  HadithBookDef('abudawud', 'سنن أبي داود', 'ara-abudawud', 'Sunan Abu Dawud'),
-  HadithBookDef('tirmidhi', 'جامع الترمذي', 'ara-tirmidhi', 'Jami At Tirmidhi'),
-  HadithBookDef('nasai', 'سنن النسائي', 'ara-nasai', 'Sunan an Nasai'),
-  HadithBookDef('ibnmajah', 'سنن ابن ماجه', 'ara-ibnmajah', 'Sunan Ibn Majah'),
-  HadithBookDef('malik', 'موطأ مالك', 'ara-malik', 'Muwatta Malik'),
-  HadithBookDef(
-    'nawawi',
-    'الأربعون النووية',
-    'ara-nawawi',
-    'Forty Hadith of an-Nawawi',
-  ),
-  HadithBookDef('qudsi', 'الأحاديث القدسية', 'ara-qudsi', 'Forty Hadith Qudsi'),
-];
 
 /// نعرف القارئ بالاسم لا بالـ ID (كما طُلب). الـ IDs تتغير؛ الأسماء أثبت.
 /// كل التوكنات يجب أن توجد في اسم القارئ الذي يُرجعه API.

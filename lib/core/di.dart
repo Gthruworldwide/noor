@@ -15,7 +15,6 @@ import '../astronomy/services/astronomy_notification_scheduler.dart';
 import '../services/audio_handler.dart';
 import '../services/device_timezone.dart';
 import '../services/download_service.dart';
-import '../services/hadith_service.dart';
 import '../services/notification_service.dart';
 import '../services/prayer_notification_coordinator.dart';
 import '../services/prayer_service.dart';
@@ -34,7 +33,6 @@ final AppDatabase database = AppDatabase.instance;
 final QuranService quranService = QuranService(database: database);
 final ReciterCatalogService reciterCatalogService = ReciterCatalogService();
 final RadioCatalogService radioCatalogService = RadioCatalogService();
-final HadithService hadithService = HadithService(api: api, db: database);
 final SearchService searchService = SearchService(db: database, api: api);
 final PrayerService prayerService = PrayerService();
 final NotificationService notificationService = NotificationService(

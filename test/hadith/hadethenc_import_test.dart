@@ -1,5 +1,5 @@
 /// اختبارات وحدة لأصول HadeethEnc المولّدة، وعرض المصدر/التخريج/الدرجة
-/// الموثّقة فقط، وبقاء الأرشيف المحلي معطّلًا بأمان.
+/// الموثّقة فقط، وتفعيل الأرشيف المحلي الرسمي.
 library;
 
 import 'dart:convert';
@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:noor/features/settings/sources_screen.dart';
+import 'package:noor/hadith/data/hadeethenc_archive_decoder.dart';
 import 'package:noor/hadith/data/hadith_repository_impl.dart';
 import 'package:noor/hadith/models/hadith_entry.dart';
 import 'package:noor/hadith/presentation/hadith_card.dart';
@@ -64,6 +65,8 @@ HadithEntry _entry({
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('HadeethEnc generated archive integrity', () {
     test('manifest records the verified source and collection', () {
       final manifest = _readJson('assets/data/hadith/collections.json');
@@ -213,7 +216,7 @@ void main() {
     });
 
     test(
-      'repository manifest exposes HadeethEnc but loading stays disabled',
+      'repository manifest exposes HadeethEnc and loads the enabled archive',
       () async {
         final repo = HadithRepositoryImpl();
         final manifest = await repo.loadManifest();
@@ -229,11 +232,32 @@ void main() {
         expect(collection.chapterCount, 8);
         expect(collection.supports(HadithLanguage.arabic), isTrue);
         expect(collection.supports(HadithLanguage.english), isTrue);
+        // The unverified Bukhari stub (0 chapters) is not exposed.
+        expect(
+          manifest.collections.any((item) => item.id == 'bukhari'),
+          isFalse,
+        );
 
-        expect(kLocalHadithArchiveEnabled, isFalse);
+        expect(kLocalHadithArchiveEnabled, isTrue);
+        final ar = await repo.loadCollection(
+          'hadeethenc',
+          language: HadithLanguage.arabic,
+        );
+        expect(ar.language, HadithLanguage.arabic);
+        expect(ar.source.name, 'HadeethEnc.com');
+        expect(ar.collection.chapters, hasLength(8));
+        expect(ar.collection.hadithCount, 3582);
+
+        final en = await repo.loadCollection(
+          'hadeethenc',
+          language: HadithLanguage.english,
+        );
+        expect(en.language, HadithLanguage.english);
+        expect(en.collection.hadithCount, 2328);
+
         await expectLater(
-          repo.loadCollection('hadeethenc', language: HadithLanguage.arabic),
-          throwsStateError,
+          repo.loadCollection('bukhari', language: HadithLanguage.arabic),
+          throwsA(isA<HadeethEncDataException>()),
         );
       },
     );

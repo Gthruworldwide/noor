@@ -63,7 +63,7 @@
       ],
       "defaultLanguage": "ar",
       "sampleDataDisabled": true,
-      "note": "مصدر موثّق للبيانات، لكن المجموعة تبقى معطّلة في الواجهة (kLocalHadithArchiveEnabled=false) حتى مراجعة علمية منفصلة."
+      "note": "مصدر موثّق ومفعّل في الواجهة؛ النصوص والدرجات والتخريجات تُعرض حرفيًا كما وردت، والأرشيف المحلي مفعّل (kLocalHadithArchiveEnabled=true) بعد مطابقة عيّنة عشوائية مع المصدر الرسمي."
     }
   ],
   "gradeGlossary": {

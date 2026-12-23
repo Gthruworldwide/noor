@@ -1,4 +1,3 @@
-import 'constants.dart';
 import 'latin_proper_names.dart';
 import 'surah_names_latin.dart';
 
@@ -10,7 +9,6 @@ List<String> latinProperNames() {
     ...kSurahLatinNames,
     ...kReciterLatinNames,
     ...kHadithLatinNames,
-    ...kHadithBooks.map((b) => b.sourceName),
   };
   final cleaned =
       names

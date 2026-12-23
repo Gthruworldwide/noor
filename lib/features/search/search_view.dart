@@ -7,9 +7,11 @@ import '../../core/constants.dart';
 import '../../core/di.dart';
 import '../../core/failures.dart';
 import '../../core/models.dart';
+import '../../hadith/models/hadith_entry.dart';
+import '../../hadith/presentation/book_screen.dart';
+import '../../hadith/services/hadith_service.dart';
 import '../../services/search_service.dart';
 import '../../widgets/common.dart';
-import '../hadith/hadith_screen.dart';
 import '../quran/quran_screen.dart';
 
 class SearchView extends StatefulWidget {
@@ -83,7 +85,7 @@ class _SearchViewState extends State<SearchView> {
     }
   }
 
-  void _open(SearchHit hit) {
+  Future<void> _open(SearchHit hit) async {
     if (hit.kind == SearchKind.ayah || hit.kind == SearchKind.surah) {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -94,10 +96,13 @@ class _SearchViewState extends State<SearchView> {
         ),
       );
     } else if (hit.kind == SearchKind.hadith) {
-      final book = kHadithBooks.where((b) => b.key == hit.bookKey).firstOrNull;
-      if (book == null) return;
+      final collection = await HadithService().collection(
+        hit.bookKey,
+        language: HadithLanguage.arabic,
+      );
+      if (collection == null || !mounted) return;
       Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => HadithBookPage(book: book)),
+        MaterialPageRoute<void>(builder: (_) => BookScreen(book: collection)),
       );
     }
   }

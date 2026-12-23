@@ -27,7 +27,15 @@ class _BookScreenState extends State<BookScreen> {
   void initState() {
     super.initState();
     _hadithService = HadithService();
-    _loadBook();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // اللغة تحتاج Localizations، ولا يمكن قراءتها في initState.
+    if (_archive == null && _error == null && _loading) {
+      _loadBook();
+    }
   }
 
   /// لغة التحميل تتوافق مع لغة واجهة المستخدم الحالية:

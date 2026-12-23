@@ -18,7 +18,7 @@
   `"verified": true` صراحةً.
 - تُحفظ ملفات `collections.json` الحالية ومصادرها ومصطلحات الدرجات؛ يُضاف/
   يُحدَّث فقط مصدر ومجموعة `hadeethenc`.
-- لا يُفعَّل أرشيف الحديث المحلي؛ `kLocalHadithArchiveEnabled` لا يُمسّ.
+- لا يُغيَّر `kLocalHadithArchiveEnabled` من السكربت؛ التفعيل قرار واجهة موثّق في `lib/hadith/data/hadith_repository_impl.dart`.
 
 مثال فحص آمن (الافتراضي):
 
@@ -639,8 +639,8 @@ def update_manifest(
         "defaultLanguage": "ar",
         "sampleDataDisabled": True,
         "note": (
-            "مصدر موثّق للبيانات، لكن المجموعة تبقى معطّلة في الواجهة "
-            "(kLocalHadithArchiveEnabled=false) حتى مراجعة علمية منفصلة."
+            "مصدر موثّق ومفعّل في الواجهة؛ النصوص والتخريج والدرجة "
+            "منقولة حرفيًا، ولا يُعرض إلا ما ورد منها."
         ),
     }
     existing_collection_index = next(
@@ -902,8 +902,8 @@ def run(args: argparse.Namespace) -> int:
     print(f"  • {en_out} (SHA-256: {sha256_text(en_text)})")
     print(f"  • {manifest_path}")
     print(
-        "⚠️  kLocalHadithArchiveEnabled لم يُغيَّر (يبقى false)؛ "
-        "المجموعة موثّقة كبيانات لكنها غير مفعّلة في الواجهة."
+        "ℹ️  kLocalHadithArchiveEnabled يبقى كما هو في الكود؛ هذا السكربت "
+        "لا يغيّر قرار التفعيل في الواجهة."
     )
     return 0
 
