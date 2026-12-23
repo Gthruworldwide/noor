@@ -14,6 +14,7 @@ import '../../core/surah_names_latin.dart';
 import '../../core/theme/noor_theme.dart';
 import '../../services/quran_service.dart';
 import '../../widgets/common.dart';
+import 'quran_enc_card.dart';
 
 /// أسماء وعدد آيات الكتالوج متاحة من الأصل حتى لو فشلت مزامنة نص المصحف.
 List<Surah> catalogSurahs(BuildContext context) {
@@ -126,7 +127,9 @@ class _QuranScreenState extends State<QuranScreen> {
     return _surahs.where((s) {
       final name = ArabicText.normalize(surahNameAr(s.number));
       final plain = ArabicText.normalize(s.name);
-      return name.contains(q) || plain.contains(q) || s.number.toString() == _query.trim();
+      return name.contains(q) ||
+          plain.contains(q) ||
+          s.number.toString() == _query.trim();
     }).toList();
   }
 
@@ -189,7 +192,9 @@ class _QuranScreenState extends State<QuranScreen> {
                         _onSearchChanged('');
                       },
                     ),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
               isDense: true,
             ),
           ),
@@ -199,9 +204,21 @@ class _QuranScreenState extends State<QuranScreen> {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
             child: SegmentedButton<_QuranBrowseMode>(
               segments: const [
-                ButtonSegment(value: _QuranBrowseMode.surahs, label: Text('السور'), icon: Icon(Icons.menu_book_outlined)),
-                ButtonSegment(value: _QuranBrowseMode.juz, label: Text('الأجزاء'), icon: Icon(Icons.layers_outlined)),
-                ButtonSegment(value: _QuranBrowseMode.pages, label: Text('الصفحات'), icon: Icon(Icons.auto_stories_outlined)),
+                ButtonSegment(
+                  value: _QuranBrowseMode.surahs,
+                  label: Text('السور'),
+                  icon: Icon(Icons.menu_book_outlined),
+                ),
+                ButtonSegment(
+                  value: _QuranBrowseMode.juz,
+                  label: Text('الأجزاء'),
+                  icon: Icon(Icons.layers_outlined),
+                ),
+                ButtonSegment(
+                  value: _QuranBrowseMode.pages,
+                  label: Text('الصفحات'),
+                  icon: Icon(Icons.auto_stories_outlined),
+                ),
               ],
               selected: {_mode},
               showSelectedIcon: false,
@@ -228,9 +245,7 @@ class _QuranScreenState extends State<QuranScreen> {
             padding: EdgeInsets.all(16),
             child: LinearProgressIndicator(),
           ),
-        Expanded(
-          child: hasQuery ? _buildSearchResults() : _buildBrowseList(),
-        ),
+        Expanded(child: hasQuery ? _buildSearchResults() : _buildBrowseList()),
       ],
     );
   }
@@ -249,35 +264,42 @@ class _QuranScreenState extends State<QuranScreen> {
             padding: EdgeInsets.fromLTRB(4, 8, 4, 4),
             child: Text('السور', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
-          ...surahMatches.map((s) => Card(
-                child: ListTile(
-                  leading: CircleAvatar(child: Text('${s.number}')),
-                  title: Text(surahNameAr(s.number)),
-                  subtitle: Text('${s.ayahCount} آية'),
-                  onTap: () => _open(s.number),
-                ),
-              )),
+          ...surahMatches.map(
+            (s) => Card(
+              child: ListTile(
+                leading: CircleAvatar(child: Text('${s.number}')),
+                title: Text(surahNameAr(s.number)),
+                subtitle: Text('${s.ayahCount} آية'),
+                onTap: () => _open(s.number),
+              ),
+            ),
+          ),
         ],
         if (hits.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
-            child: Text('الآيات (${hits.length})', style: const TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(
+              'الآيات (${hits.length})',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
-          ...hits.map((h) => Card(
-                child: ListTile(
-                  title: Text(
-                    surahNameAr(h.surahNumber),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    '${h.text}\nالآية ${h.ayahNumber} • الصفحة ${h.page} • الجزء ${h.juz}',
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  isThreeLine: true,
-                  onTap: () => _open(h.surahNumber, ayah: h.ayahNumber),
+          ...hits.map(
+            (h) => Card(
+              child: ListTile(
+                title: Text(
+                  surahNameAr(h.surahNumber),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-              )),
+                subtitle: Text(
+                  '${h.text}\nالآية ${h.ayahNumber} • الصفحة ${h.page} • الجزء ${h.juz}',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                isThreeLine: true,
+                onTap: () => _open(h.surahNumber, ayah: h.ayahNumber),
+              ),
+            ),
+          ),
         ],
       ],
     );
@@ -300,7 +322,9 @@ class _QuranScreenState extends State<QuranScreen> {
                   isEn ? surahNameEnDisplay(s.number) : surahNameAr(s.number),
                   style: const TextStyle(fontSize: 18),
                 ),
-                subtitle: Text('${s.ayahCount} آية · ${_revelationAr(s.revelationType)}'),
+                subtitle: Text(
+                  '${s.ayahCount} آية · ${_revelationAr(s.revelationType)}',
+                ),
                 onTap: () => _open(s.number),
               ),
             );
@@ -314,9 +338,7 @@ class _QuranScreenState extends State<QuranScreen> {
           itemBuilder: (context, i) {
             final j = items[i];
             final start = _juzStarts[j];
-            final label = start == null
-                ? 'الجزء $j'
-                : 'الجزء $j';
+            final label = start == null ? 'الجزء $j' : 'الجزء $j';
             final sub = start == null
                 ? ''
                 : 'يبدأ من ${surahNameAr(start.surahNumber)} — الآية ${start.ayahNumber}';
@@ -326,7 +348,9 @@ class _QuranScreenState extends State<QuranScreen> {
                 leading: CircleAvatar(child: Text('$j')),
                 title: Text(label, style: const TextStyle(fontSize: 18)),
                 subtitle: sub.isEmpty ? null : Text(sub),
-                onTap: start == null ? null : () => _open(start.surahNumber, ayah: start.ayahNumber),
+                onTap: start == null
+                    ? null
+                    : () => _open(start.surahNumber, ayah: start.ayahNumber),
               ),
             );
           },
@@ -345,10 +369,14 @@ class _QuranScreenState extends State<QuranScreen> {
             return Card(
               child: ListTile(
                 minTileHeight: 56,
-                leading: CircleAvatar(child: Text('$p', style: const TextStyle(fontSize: 13))),
+                leading: CircleAvatar(
+                  child: Text('$p', style: const TextStyle(fontSize: 13)),
+                ),
                 title: Text('الصفحة $p', style: const TextStyle(fontSize: 17)),
                 subtitle: sub.isEmpty ? null : Text(sub),
-                onTap: start == null ? null : () => _open(start.surahNumber, ayah: start.ayahNumber),
+                onTap: start == null
+                    ? null
+                    : () => _open(start.surahNumber, ayah: start.ayahNumber),
               ),
             );
           },
@@ -411,7 +439,10 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
       final name = isEn
           ? surahNameEnDisplay(widget.surahNumber)
           : surahNameAr(widget.surahNumber);
-      final ayahs = await quranService.ayahsFromBundle(widget.surahNumber, normalized: true);
+      final ayahs = await quranService.ayahsFromBundle(
+        widget.surahNumber,
+        normalized: true,
+      );
       if (ayahs.isEmpty) {
         throw StateError('لا توجد آيات محفوظة لهذه السورة');
       }
@@ -444,7 +475,11 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _targetKey.currentContext;
       if (ctx != null) {
-        Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 300), alignment: 0.25);
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 300),
+          alignment: 0.25,
+        );
       }
     });
   }
@@ -491,7 +526,9 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: Text(_surahName.isEmpty ? surahNameAr(widget.surahNumber) : _surahName),
+          title: Text(
+            _surahName.isEmpty ? surahNameAr(widget.surahNumber) : _surahName,
+          ),
           content: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -502,9 +539,17 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
                 if (info != null && info.pageStart > 0)
                   _infoRow('الصفحات', '${info.pageStart} - ${info.pageEnd}'),
                 if (info != null && info.juzStart > 0)
-                  _infoRow('الأجزاء', info.juzStart == info.juzEnd ? '${info.juzStart}' : '${info.juzStart} - ${info.juzEnd}'),
+                  _infoRow(
+                    'الأجزاء',
+                    info.juzStart == info.juzEnd
+                        ? '${info.juzStart}'
+                        : '${info.juzStart} - ${info.juzEnd}',
+                  ),
                 const SizedBox(height: 12),
-                const Text('نبذة عن السورة', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'نبذة عن السورة',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   summary.isNotEmpty ? summary : 'النبذة التفصيلية غير متوفرة حاليًا في الحزمة المحلية، وتتوفر البيانات الأساسية للسورة أعلاه.',
@@ -512,13 +557,19 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
                 ),
                 if (info?.source.isNotEmpty == true) ...[
                   const SizedBox(height: 10),
-                  Text('المصدر: ${info!.source}', style: Theme.of(ctx).textTheme.bodySmall),
+                  Text(
+                    'المصدر: ${info!.source}',
+                    style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
                 ],
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إغلاق'),
+            ),
           ],
         ),
       ),
@@ -526,22 +577,41 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
   }
 
   Widget _infoRow(String label, String value) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Row(
-          children: [
-            SizedBox(width: 96, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600))),
-            Expanded(child: Text(value)),
-          ],
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 96,
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
         ),
-      );
+        Expanded(child: Text(value)),
+      ],
+    ),
+  );
 
   Future<void> _showTafsirSheet(Ayah a) async {
     await quranService.saveLastPosition(widget.surahNumber, a.numberInSurah);
-    final raw = await quranService.tafsirFor(widget.surahNumber, a.numberInSurah);
+    final raw = await quranService.tafsirFor(
+      widget.surahNumber,
+      a.numberInSurah,
+    );
     final tafsir = _stripHtml(raw ?? '');
+    final quranEncPassage = await quranService.quranEncPassage(
+      widget.surahNumber,
+      a.numberInSurah,
+    );
     if (!mounted) return;
-    final surahName = _surahName.isEmpty ? surahNameAr(widget.surahNumber) : _surahName;
+    final surahName = _surahName.isEmpty
+        ? surahNameAr(widget.surahNumber)
+        : _surahName;
     final ref = '$surahName — الآية ${a.numberInSurah}';
+    final quranEncCopy = quranEncPassage == null
+        ? ''
+        : '\n\n${quranEncPassage.info.attributionAr}\n${quranEncPassage.ayah.text}'
+              '${quranEncPassage.ayah.footnotes == null ? '' : '\n\nالحواشي:\n${quranEncPassage.ayah.footnotes}'}';
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -559,7 +629,11 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(ref, style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  ref,
+                  style: Theme.of(ctx).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 10),
                 Expanded(
                   child: ListView(
@@ -568,7 +642,10 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Theme.of(ctx).colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                          color: Theme.of(ctx)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
@@ -578,7 +655,11 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Text('التفسير الميسر', style: Theme.of(ctx).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                      Text(
+                        'التفسير الميسر',
+                        style: Theme.of(ctx).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         tafsir.isNotEmpty ? tafsir : 'التفسير غير متوفر لهذه الآية في الحزمة المحلية الحالية.',
@@ -591,6 +672,10 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
                           style: Theme.of(ctx).textTheme.bodySmall,
                         ),
                       ],
+                      if (quranEncPassage != null) ...[
+                        const SizedBox(height: 18),
+                        QuranEncTranslationCard(passage: quranEncPassage),
+                      ],
                     ],
                   ),
                 ),
@@ -600,10 +685,13 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {
-                          final text = '$ref\n\n${a.text}\n\nالتفسير الميسر:\n${tafsir.isNotEmpty ? tafsir : "غير متوفر"}';
+                          final text =
+                              '$ref\n\n${a.text}\n\nالتفسير الميسر:\n${tafsir.isNotEmpty ? tafsir : "غير متوفر"}$quranEncCopy';
                           await Clipboard.setData(ClipboardData(text: text));
                           if (ctx.mounted) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('تم النسخ')));
+                            ScaffoldMessenger.of(ctx).showSnackBar(
+                              const SnackBar(content: Text('تم النسخ')),
+                            );
                           }
                         },
                         icon: const Icon(Icons.copy_outlined),
@@ -614,8 +702,11 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () async {
-                          final text = '$ref\n\n${a.text}\n\nالتفسير الميسر:\n${tafsir.isNotEmpty ? tafsir : "غير متوفر"}';
-                          await SharePlus.instance.share(ShareParams(text: text));
+                          final text =
+                              '$ref\n\n${a.text}\n\nالتفسير الميسر:\n${tafsir.isNotEmpty ? tafsir : "غير متوفر"}$quranEncCopy';
+                          await SharePlus.instance.share(
+                            ShareParams(text: text),
+                          );
                         },
                         icon: const Icon(Icons.share_outlined),
                         label: const Text('مشاركة'),
@@ -660,82 +751,97 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
       body: _loading
           ? const LoadingView('جارٍ فتح السورة…')
           : _error != null
-              ? ErrorView(failure: _error!, onRetry: _load)
-              : ListView.builder(
-                  controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
-                  itemCount: _ayahs.length,
-                  itemBuilder: (context, i) {
-                    final a = _ayahs[i];
-                    final isTarget = a.numberInSurah == widget.jumpToAyah;
-                    final enText = isEn ? _englishText(a.numberInSurah) : null;
-                    return Container(
-                      key: isTarget ? _targetKey : null,
-                      margin: const EdgeInsets.only(bottom: 18),
-                      padding: isTarget ? const EdgeInsets.all(8) : EdgeInsets.zero,
-                      decoration: isTarget
-                          ? BoxDecoration(
-                              color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: .6),
-                              borderRadius: BorderRadius.circular(12),
-                            )
-                          : null,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => _showTafsirSheet(a),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Column(
-                            crossAxisAlignment: dir == TextDirection.rtl ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                            children: [
-                              Text.rich(
-                                TextSpan(
-                                  children: [
-                                    ...ArabicText.highlightSpans(
-                                      a.text,
-                                      '',
-                                      NoorText.quran(context, size: _fontSize),
-                                      NoorText.quran(context, size: _fontSize),
-                                    ),
-                                    WidgetSpan(
-                                      alignment: PlaceholderAlignment.middle,
-                                      child: Container(
-                                        margin: const EdgeInsets.symmetric(horizontal: 6),
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context).colorScheme.primaryContainer,
-                                          borderRadius: BorderRadius.circular(20),
-                                        ),
-                                        child: Text('${a.numberInSurah}'),
-                                      ),
-                                    ),
-                                  ],
+          ? ErrorView(failure: _error!, onRetry: _load)
+          : ListView.builder(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+              itemCount: _ayahs.length,
+              itemBuilder: (context, i) {
+                final a = _ayahs[i];
+                final isTarget = a.numberInSurah == widget.jumpToAyah;
+                final enText = isEn ? _englishText(a.numberInSurah) : null;
+                return Container(
+                  key: isTarget ? _targetKey : null,
+                  margin: const EdgeInsets.only(bottom: 18),
+                  padding: isTarget ? const EdgeInsets.all(8) : EdgeInsets.zero,
+                  decoration: isTarget
+                      ? BoxDecoration(
+                          color: Theme.of(context).colorScheme.primaryContainer
+                              .withValues(alpha: .6),
+                          borderRadius: BorderRadius.circular(12),
+                        )
+                      : null,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _showTafsirSheet(a),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        crossAxisAlignment: dir == TextDirection.rtl
+                            ? CrossAxisAlignment.end
+                            : CrossAxisAlignment.start,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                ...ArabicText.highlightSpans(
+                                  a.text,
+                                  '',
+                                  NoorText.quran(context, size: _fontSize),
+                                  NoorText.quran(context, size: _fontSize),
                                 ),
-                                textAlign: dir == TextDirection.rtl ? TextAlign.right : TextAlign.left,
-                              ),
-                              if (enText != null && enText.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                                  child: Text(
-                                    enText,
-                                    style: TextStyle(
-                                      fontFamily: 'Tajawal',
-                                      fontSize: _fontSize * 0.62,
-                                      height: 1.5,
-                                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                                      fontStyle: FontStyle.italic,
+                                WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: Container(
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 6,
                                     ),
-                                    textAlign: TextAlign.left,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primaryContainer,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text('${a.numberInSurah}'),
                                   ),
                                 ),
                               ],
-                            ],
+                            ),
+                            textAlign: dir == TextDirection.rtl
+                                ? TextAlign.right
+                                : TextAlign.left,
                           ),
-                        ),
+                          if (enText != null && enText.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                              ),
+                              child: Text(
+                                enText,
+                                style: TextStyle(
+                                  fontFamily: 'Tajawal',
+                                  fontSize: _fontSize * 0.62,
+                                  height: 1.5,
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.8),
+                                  fontStyle: FontStyle.italic,
+                                ),
+                                textAlign: TextAlign.left,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                );
+              },
+            ),
     );
   }
 }

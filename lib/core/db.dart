@@ -7,6 +7,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'arabic.dart';
 import 'download_diagnostics.dart';
 import 'models.dart';
+import 'quranenc_models.dart';
 
 /// قاعدة بيانات محلية واحدة لكل شيء: القرآن، الأحاديث، التحميلات، والإعدادات الخفيفة.
 /// كل البيانات تُخزَّن على الجهاز؛ لا يوجد أي سيرفر خاص بالتطبيق.
@@ -33,7 +34,7 @@ class AppDatabase {
     final dir = await getApplicationDocumentsDirectory();
     final opened = await openDatabase(
       '${dir.path}/noor.db',
-      version: 2,
+      version: 3,
       onConfigure: (d) async => d.execute('PRAGMA foreign_keys = ON'),
       onCreate: _create,
       onUpgrade: _upgrade,
@@ -118,12 +119,20 @@ class AppDatabase {
     b.execute('CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT)');
     b.execute(_hadithCollectionsDdl);
     b.execute(_hadithSourcesDdl);
+    b.execute(_quranTranslationsDdl);
+    b.execute(_quranTranslationAyahsDdl);
+    b.execute(_quranTranslationAyahIndexDdl);
     await b.commit(noResult: true);
     await _createDiagnostics(d);
   }
 
   Future<void> _upgrade(Database d, int oldVersion, int newVersion) async {
     if (oldVersion < 2) await _createDiagnostics(d);
+    if (oldVersion < 3) {
+      await d.execute(_quranTranslationsDdl);
+      await d.execute(_quranTranslationAyahsDdl);
+      await d.execute(_quranTranslationAyahIndexDdl);
+    }
   }
 
   Future<void> _createDiagnostics(Database d) async {
@@ -212,6 +221,117 @@ class AppDatabase {
       limit: 1,
     );
     return rows.isEmpty ? null : Ayah.fromMap(rows.first);
+  }
+
+  // ---------- ترجمة QuranEnc.com ----------
+  /// يحفظ بيانات النسخة الوصفية وآيات الترجمة حرفيًا في معاملة واحدة.
+  ///
+  /// `version` و`translation_key` جزء من المفتاح/الوصف؛ إعادة الحفظ بنسخة
+  /// أحدث تستبدل بيانات النسخة القديمة لنفس المفتاح وتحدّث رقم الإصدار.
+  Future<void> saveQuranEncTranslation(
+    QuranEncTranslationInfo info,
+    List<QuranEncAyah> ayahs,
+  ) async {
+    if (!info.isDocumented) {
+      throw ArgumentError('QuranEnc translation metadata is incomplete');
+    }
+    for (final ayah in ayahs) {
+      if (ayah.translationKey != info.translationKey) {
+        throw ArgumentError(
+          'ayah ${ayah.reference} belongs to ${ayah.translationKey}, '
+          'expected ${info.translationKey}',
+        );
+      }
+    }
+    final d = await db;
+    await d.transaction((txn) async {
+      await txn.insert(
+        'quran_translations',
+        info.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await txn.delete(
+        'quran_translation_ayahs',
+        where: 'translation_key = ?',
+        whereArgs: [info.translationKey],
+      );
+      const chunkSize = 500;
+      for (var start = 0; start < ayahs.length; start += chunkSize) {
+        final end = start + chunkSize < ayahs.length
+            ? start + chunkSize
+            : ayahs.length;
+        final batch = txn.batch();
+        for (var i = start; i < end; i++) {
+          batch.insert(
+            'quran_translation_ayahs',
+            ayahs[i].toRow(),
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+        await batch.commit(noResult: true);
+      }
+      await txn.insert('kv', <String, Object?>{
+        'key': 'quranenc_version_${info.translationKey}',
+        'value': info.version,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
+  Future<String?> savedQuranEncVersion(String translationKey) =>
+      getKv('quranenc_version_$translationKey');
+
+  Future<QuranEncTranslationInfo?> quranEncTranslation(
+    String translationKey,
+  ) async {
+    final rows = await (await db).query(
+      'quran_translations',
+      where: 'translation_key = ?',
+      whereArgs: [translationKey],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : QuranEncTranslationInfo.fromMap(rows.first);
+  }
+
+  Future<QuranEncAyah?> quranEncAyah(
+    String translationKey,
+    int surahNumber,
+    int numberInSurah,
+  ) async {
+    final rows = await (await db).query(
+      'quran_translation_ayahs',
+      where: 'translation_key = ? AND surah_number = ? AND number_in_surah = ?',
+      whereArgs: [translationKey, surahNumber, numberInSurah],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : QuranEncAyah.fromRow(rows.first);
+  }
+
+  Future<List<QuranEncAyah>> quranEncAyahs(
+    String translationKey, {
+    int? surahNumber,
+  }) async {
+    final where = surahNumber == null
+        ? 'translation_key = ?'
+        : 'translation_key = ? AND surah_number = ?';
+    final args = surahNumber == null
+        ? <Object?>[translationKey]
+        : <Object?>[translationKey, surahNumber];
+    final rows = await (await db).query(
+      'quran_translation_ayahs',
+      where: where,
+      whereArgs: args,
+      orderBy: 'surah_number ASC, number_in_surah ASC',
+    );
+    return rows.map(QuranEncAyah.fromRow).toList();
+  }
+
+  Future<int> quranEncAyahCount(String translationKey) async {
+    final rows = await (await db).rawQuery(
+      'SELECT COUNT(*) AS c FROM quran_translation_ayahs '
+      'WHERE translation_key = ?',
+      [translationKey],
+    );
+    return (rows.first['c'] as num?)?.toInt() ?? 0;
   }
 
   Future<Hadith?> hadithBy(String bookKey, int hadithNumber) async {
@@ -489,4 +609,40 @@ const String _hadithSourcesDdl = '''
     name TEXT,
     url TEXT
   )
+''';
+
+const String _quranTranslationsDdl = '''
+  CREATE TABLE IF NOT EXISTS quran_translations (
+    translation_key TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    version TEXT NOT NULL,
+    description TEXT,
+    translator_name TEXT,
+    language_code TEXT,
+    direction TEXT,
+    last_update INTEGER,
+    audio_path TEXT,
+    fetched_at TEXT,
+    ayah_count INTEGER DEFAULT 0,
+    source_name TEXT NOT NULL,
+    source_url TEXT NOT NULL
+  )
+''';
+
+const String _quranTranslationAyahsDdl = '''
+  CREATE TABLE IF NOT EXISTS quran_translation_ayahs (
+    translation_key TEXT NOT NULL,
+    surah_number INTEGER NOT NULL,
+    number_in_surah INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    search_text TEXT NOT NULL,
+    footnotes TEXT,
+    arabic_text TEXT,
+    PRIMARY KEY (translation_key, surah_number, number_in_surah)
+  )
+''';
+
+const String _quranTranslationAyahIndexDdl = '''
+  CREATE INDEX IF NOT EXISTS idx_quranenc_translation_ayah
+  ON quran_translation_ayahs(translation_key, surah_number, number_in_surah)
 ''';

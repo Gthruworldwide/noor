@@ -8,7 +8,7 @@ Offline-first Flutter app for prayer times, Quran, hadith, athkar, and astronomy
 - **Quran Reading**: Offline `uthmani` text from `api.alquran.cloud`, 114 surahs stored in SQLite, search, adjustable font size, last position, favorites
 - **Audio Player**: Compact reciter/riwayah selector, queue, seek bar, `x1.00` speed, repeat controls, background playback, lock screen controls
 - **Interactive Athkar**: 7 categories (Morning/Evening/After Prayer/Sleep/Waking/Duas/Ruqyah) with tap-to-decrement counters, `HapticFeedback`, reset button, daily reset from bundled offline JSON (`Hisn al-Muslim`), `SOURCE.md`
-- **Hadith**: 8 books with Arabic chapter/section titles from `sunnah.com` (`sections_ar.json`), Arabic-only chips (English titles hidden), download-before-navigate with progress
+- **Hadith**: 8 books with Arabic chapter/section titles from `sunnah.com` (`sections_ar.json`), Arabic-only chips (English titles hidden), download-before-navigate with progress. Verified HadeethEnc.com Arabic/English archives are generated under `assets/data/hadith/{ar,en}/hadeethenc.json` with verbatim text, attribution and grade only when present; the local archive remains disabled (`kLocalHadithArchiveEnabled = false`) until scholarly review.
 - **Astronomy**: Sky view, birth chart, events calendar, notification-aware, no AI required
 
 ## Package Status
@@ -32,6 +32,19 @@ C:\src\flutter350\bin\flutter.bat test
 C:\src\flutter350\bin\flutter.bat build apk --debug
 adb install -r build\app\outputs\flutter-apk\app-debug.apk
 ```
+
+## Importing HadeethEnc data
+
+`scripts/import_hadeethenc.py` validates the Arabic and English `HadeethEnc` SQLite files and generates `assets/data/hadith/{ar,en}/hadeethenc.json` plus the `hadeethenc` entries in `assets/data/hadith/collections.json`. It is **dry-run by default** (no files are written):
+
+```bash
+py -3 scripts/import_hadeethenc.py --ar-db "C:\Users\nader\Downloads\ar.sqlite\ar.sqlite" --en-db "C:\Users\nader\Downloads\en.sqlite\en.sqlite"
+# after reviewing the report:
+py -3 scripts/import_hadeethenc.py --ar-db "..." --en-db "..." --write --replace-existing
+py -3 -m unittest discover -s scripts -p "test_import_hadeethenc.py"
+```
+
+`grade`, `attribution` and `explanation` are copied verbatim and never inferred; missing fields stay `null`. Existing `sunnah.com`-sourced books are untouched. See `docs/DATA_SOURCES.md` for the source notes, counts and the four preserved mixed-script English fields.
 
 ## License
 

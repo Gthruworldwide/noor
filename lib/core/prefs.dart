@@ -29,6 +29,7 @@ class AppPrefs {
   static const _astronomyArabicDigits = 'astronomy_arabic_digits';
   static const _developerMode = 'developer_mode';
   static const _appLocale = 'app_locale';
+  static const _radioDataSaver = 'radio_data_saver';
 
   /// إشعارات الفلك اختيارية وافتراضها مغلق؛ لا تُطلب أذونات إشعارات جديدة هنا.
   static const List<String> astroNotificationCategories = [
@@ -55,6 +56,13 @@ class AppPrefs {
       (await instance).getBool(_wifiOnly) ?? true;
   static Future<void> setWifiOnly(bool v) async =>
       (await instance).setBool(_wifiOnly, v);
+
+  /// وضع توفير بيانات البث المباشر مفعّل افتراضيًا.
+  /// يختار البث المنخفض عند توفره، ويُغلق تدفق الصوت عند الإيقاف المؤقت.
+  static Future<bool> radioDataSaver() async =>
+      (await instance).getBool(_radioDataSaver) ?? true;
+  static Future<void> setRadioDataSaver(bool v) async =>
+      (await instance).setBool(_radioDataSaver, v);
 
   static Future<double> quranFontSize() async =>
       (await instance).getDouble(_fontSize) ?? 26;

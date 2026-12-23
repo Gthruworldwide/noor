@@ -440,18 +440,6 @@ abstract class AppLocalizations {
   /// **'المصدر: ترجمة معتمدة من alquran.cloud (en.sahih)'**
   String get sahihBadge;
 
-  /// No description provided for @hadithSourceBadge.
-  ///
-  /// In ar, this message translates to:
-  /// **'المصدر: صحيح البخاري — Sunnah.com'**
-  String get hadithSourceBadge;
-
-  /// No description provided for @hadithEnglishBadge.
-  ///
-  /// In ar, this message translates to:
-  /// **'ترجمة إنجليزية معتمدة من Sunnah.com'**
-  String get hadithEnglishBadge;
-
   /// No description provided for @gradeDocumented.
   ///
   /// In ar, this message translates to:

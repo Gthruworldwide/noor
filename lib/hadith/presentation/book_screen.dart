@@ -31,7 +31,7 @@ class _BookScreenState extends State<BookScreen> {
   }
 
   /// لغة التحميل تتوافق مع لغة واجهة المستخدم الحالية:
-  /// العربية من ملفات `ar/`، الإنجليزية من ملفات `en/` (مصدر موثق: Sunnah.com).
+  /// العربية من ملفات `ar/`، والإنجليزية من ملفات `en/`.
   HadithLanguage _language(BuildContext context) {
     return Localizations.localeOf(context).languageCode == 'en'
         ? HadithLanguage.english

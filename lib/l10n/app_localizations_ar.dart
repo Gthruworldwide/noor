@@ -202,12 +202,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sahihBadge => 'المصدر: ترجمة معتمدة من alquran.cloud (en.sahih)';
 
   @override
-  String get hadithSourceBadge => 'المصدر: صحيح البخاري — Sunnah.com';
-
-  @override
-  String get hadithEnglishBadge => 'ترجمة إنجليزية معتمدة من Sunnah.com';
-
-  @override
   String get gradeDocumented => 'درجة موثقة';
 
   @override

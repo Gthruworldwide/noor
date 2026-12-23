@@ -34,9 +34,21 @@ class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     }
   }
 
-  final AudioPlayer _player = AudioPlayer();
+  final AudioPlayer _player = AudioPlayer(
+    // بث مباشر مقتصد: مخزن صغير حتى لا يستهلك البث بيانات لا تُسمع.
+    audioLoadConfiguration: const AudioLoadConfiguration(
+      androidLoadControl: AndroidLoadControl(
+        minBufferDuration: Duration(seconds: 5),
+        maxBufferDuration: Duration(seconds: 12),
+        bufferForPlaybackDuration: Duration(seconds: 2),
+      ),
+    ),
+  );
   Future<void>? _sessionReady;
   List<AudioTrack> _tracks = const [];
+  bool _liveRadioActive = false;
+  bool _liveRadioPaused = false;
+  int _liveRadioPausedIndex = 0;
 
   Stream<Duration> get positionStream => _player.positionStream;
   Stream<Duration?> get durationStream => _player.durationStream;
@@ -46,6 +58,9 @@ class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   Stream<double> get speedStream => _player.speedStream;
   Stream<PlayerState> get playerStateStream => _player.playerStateStream;
   bool get isPlaying => _player.playing;
+
+  /// صحيح بعد إيقاف بث مباشر مؤقتًا مع إغلاق الاتصال؛ play() يعيد فتحه.
+  bool get isLiveRadioPaused => _liveRadioPaused;
 
   /// جلسة صوت مضبوطة صراحةً للتشغيل في الخلفية وبوضوح تام:
   /// - iOS: `playback` (تشغيل في الخلفية دون ميكروفون) + `spokenAudio`
@@ -117,27 +132,54 @@ class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   Future<void> playTracks(List<AudioTrack> tracks, {int index = 0}) async {
     await _sessionReady;
     _tracks = tracks;
+    _liveRadioPaused = false;
+    final startIndex = index < 0 ? 0 : (index < tracks.length ? index : 0);
+    _liveRadioActive =
+        tracks.isNotEmpty && tracks[startIndex].id.startsWith('radio_');
     final sources = tracks.map((t) {
       final local = t.localPath;
       final useLocal = local.isNotEmpty && File(local).existsSync();
       final uri = useLocal ? Uri.file(local) : Uri.parse(t.url);
       return AudioSource.uri(uri, tag: _item(t));
     }).toList();
-    await _player.setAudioSources(
-      sources,
-      initialIndex: index < sources.length ? index : 0,
-    );
+    await _player.setAudioSources(sources, initialIndex: startIndex);
     await _player.play();
   }
 
   @override
-  Future<void> play() => _player.play();
+  Future<void> play() async {
+    // بث مباشر أُوقف مؤقتًا: نُغلق الاتصال كليًا (0 بايت)، ثم نعيد الاتصال
+    // فورًا عند الضغط على تشغيل بدل إبقاء المخزن مفتوحًا.
+    if (_liveRadioPaused) {
+      final tracks = _tracks;
+      if (tracks.isNotEmpty) {
+        var index = _liveRadioPausedIndex;
+        if (index < 0 || index >= tracks.length) index = 0;
+        await playTracks(tracks, index: index);
+        return;
+      }
+    }
+    await _player.play();
+  }
 
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> pause() async {
+    if (_liveRadioActive) {
+      _liveRadioPausedIndex = _player.currentIndex ?? 0;
+      _liveRadioPaused = true;
+      // stop وليس pause: يغلق تدفق HTTP بالكامل فلا يُنزَّل أي بايت.
+      await _player.stop();
+      return;
+    }
+    await _player.pause();
+  }
 
   @override
-  Future<void> stop() => _player.stop();
+  Future<void> stop() async {
+    _liveRadioActive = false;
+    _liveRadioPaused = false;
+    await _player.stop();
+  }
 
   @override
   Future<void> seek(Duration position) => _player.seek(position);

@@ -302,6 +302,26 @@ final class HadithArchiveCodec {
       }
     }
 
+    String? sourceId;
+    final sourceIdRaw = json['source_id'];
+    if (sourceIdRaw is String && sourceIdRaw.trim().isNotEmpty) {
+      sourceId = sourceIdRaw;
+    } else if (sourceIdRaw is num) {
+      sourceId = sourceIdRaw.toString();
+    }
+
+    String? sourceName;
+    final sourceNameRaw = json['source_name'];
+    if (sourceNameRaw is String && sourceNameRaw.trim().isNotEmpty) {
+      sourceName = sourceNameRaw;
+    }
+
+    String? attribution;
+    final attributionRaw = json['attribution'];
+    if (attributionRaw is String && attributionRaw.trim().isNotEmpty) {
+      attribution = attributionRaw;
+    }
+
     return HadithEntry(
       collectionId: collectionId,
       chapterNumber: chapterNumber,
@@ -315,6 +335,9 @@ final class HadithArchiveCodec {
           : _string(json['arabic_number'], 'hadith.arabic_number'),
       narrator: narrator,
       grade: grade,
+      sourceName: sourceName,
+      attribution: attribution,
+      sourceId: sourceId,
     );
   }
 

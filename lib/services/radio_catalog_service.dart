@@ -15,12 +15,24 @@ class RadioStation {
   final String url;
   final bool featured;
 
+  /// معدل البت الفعلي للبث الرئيسي بالكيلوبت/ثانية (من probed icy-br).
+  final int bitrateKbps;
+
+  /// بث بديل منخفض الجودة، ويُستخدم فقط عند التحقق منه (HTTPS + 200/206).
+  final String? lowBitrateUrl;
+
+  /// معدل بت البث المنخفض بالكيلوبت/ثانية.
+  final int lowBitrateKbps;
+
   const RadioStation({
     required this.id,
     required this.nameAr,
     required this.descriptionAr,
     required this.url,
     required this.featured,
+    this.bitrateKbps = 0,
+    this.lowBitrateUrl,
+    this.lowBitrateKbps = 0,
   });
 
   factory RadioStation.fromJson(Map<String, dynamic> j) => RadioStation(
@@ -29,10 +41,59 @@ class RadioStation {
         descriptionAr: j['descriptionAr'] as String? ?? '',
         url: j['url'] as String? ?? '',
         featured: j['featured'] == true,
+        bitrateKbps: (j['bitrateKbps'] as num?)?.toInt() ?? 0,
+        lowBitrateUrl: _httpsOrNull(j['lowBitrateUrl'] as String?),
+        lowBitrateKbps: (j['lowBitrateKbps'] as num?)?.toInt() ?? 0,
       );
+
+  static String? _httpsOrNull(String? value) {
+    final v = value?.trim() ?? '';
+    return v.startsWith('https://') ? v : null;
+  }
 
   bool get isValid =>
       id.isNotEmpty && nameAr.isNotEmpty && url.startsWith('https://');
+
+  bool get hasLowBitrate => _httpsOrNull(lowBitrateUrl) != null;
+
+  /// الرابط النشط: البث المنخفض عند توفره وتفعيل توفير البيانات.
+  String urlFor({required bool dataSaver}) =>
+      dataSaver && hasLowBitrate ? lowBitrateUrl!.trim() : url;
+
+  /// معدل البت المتوقع للرابط النشط، لتقدير الاستهلاك.
+  int bitrateFor({required bool dataSaver}) {
+    if (dataSaver && hasLowBitrate) {
+      return lowBitrateKbps > 0 ? lowBitrateKbps : bitrateKbps;
+    }
+    return bitrateKbps;
+  }
+}
+
+/// تقدير البايتات المستهلكة = الثواني × معدل البت ÷ 8.
+double estimatedDataBytes({
+  required int bitrateKbps,
+  required Duration elapsed,
+}) {
+  if (bitrateKbps <= 0 || elapsed <= Duration.zero) return 0;
+  return elapsed.inMilliseconds / 1000.0 * bitrateKbps * 1000 / 8;
+}
+
+/// صياغة عربية مختصرة للاستهلاك التقديري أثناء البث.
+String formatEstimatedData({
+  required int bitrateKbps,
+  required Duration elapsed,
+}) {
+  final bytes = estimatedDataBytes(bitrateKbps: bitrateKbps, elapsed: elapsed);
+  if (bytes >= 1024 * 1024 * 1024) {
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} ج.ب';
+  }
+  if (bytes >= 1024 * 1024) {
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} م.ب';
+  }
+  if (bytes >= 1024) {
+    return '${(bytes / 1024).toStringAsFixed(0)} ك.ب';
+  }
+  return '${bytes.round()} بايت';
 }
 
 class RadioCatalog {

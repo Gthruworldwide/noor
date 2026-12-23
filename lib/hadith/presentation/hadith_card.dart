@@ -27,8 +27,12 @@ class HadithCard extends StatelessWidget {
             Text(reference, style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
 
-            // Source badge when English: translation from a documented source (Sunnah.com)
-            if (_isEnglish) _sourceBadge(context),
+            // Source badge only when the data explicitly names a source.
+            if (hadith.hasSource) ...[
+              _sourceBadge(context),
+              if (hadith.hasSourceId) _sourceIdRow(theme),
+              const SizedBox(height: 8),
+            ],
 
             // Hadith text - displayed adaptively to prevent cutoff
             ConstrainedBox(
@@ -49,10 +53,13 @@ class HadithCard extends StatelessWidget {
             const SizedBox(height: 8),
 
             // Grade line (only if documented)
-            if (hadith.hasGrade) _gradeRow(context, theme),
+            if (hadith.hasGrade) _gradeRow(theme),
+
+            // Attribution line (only when present verbatim in the data)
+            if (hadith.hasAttribution) _attributionRow(theme),
 
             // Narrator (only if available)
-            if (hadith.hasNarrator) _narratorRow(context, theme),
+            if (hadith.hasNarrator) _narratorRow(theme),
 
             const Divider(),
 
@@ -112,32 +119,32 @@ class HadithCard extends StatelessWidget {
     );
   }
 
-  /// شارة توضح أن الترجمة الإنجليزية من مصدر موثق (Sunnah.com).
+  /// شارة تعرض المصدر فقط عندما يوفّره الحديث صراحةً في بياناته.
   Widget _sourceBadge(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final label = _isEnglish
+        ? 'Source: ${hadith.sourceName}'
+        : 'المصدر: ${hadith.sourceName}';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer
-            .withValues(alpha: 0.5),
+        color: scheme.primaryContainer.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.4)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.verified_outlined, size: 14, color: Colors.teal),
+          Icon(Icons.verified_outlined, size: 14, color: scheme.primary),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              'المصدر: صحيح البخاري — Sunnah.com',
+              label,
               style: TextStyle(
                 fontSize: 11,
-                color: Theme.of(context).colorScheme.onSurface
-                    .withValues(alpha: 0.7),
+                color: scheme.onSurface.withValues(alpha: 0.8),
               ),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -146,34 +153,106 @@ class HadithCard extends StatelessWidget {
     );
   }
 
-  Row _gradeRow(BuildContext context, ThemeData theme) => Row(
-    children: const [
-      Icon(Icons.star, size: 14, color: Colors.amber),
-      SizedBox(width: 4),
-      Expanded(
-        child: Text(
-          'Grade: documented',
-          style: TextStyle(fontSize: 12, color: Colors.amber),
-        ),
+  /// يعرض المعرّف الثابت للسجل في المصدر كما ورد، دون استنتاجه.
+  Widget _sourceIdRow(ThemeData theme) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Text(
+      _isEnglish
+          ? 'Source record ID: ${hadith.sourceId}'
+          : 'معرّف السجل في المصدر: ${hadith.sourceId}',
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
       ),
-      Text('(sourceLabel)', style: TextStyle(fontSize: 11, color: Colors.grey)),
-    ],
+    ),
   );
 
-  Row _narratorRow(BuildContext context, ThemeData theme) => Row(
-    children: [
-      const Icon(Icons.person, size: 14, color: Colors.grey),
-      const SizedBox(width: 4),
-      Expanded(
-        child: Text(
-          'Narrator: ${hadith.narrator}',
-          style: const TextStyle(
-            fontSize: 12,
-            color: Colors.grey,
-            fontStyle: FontStyle.italic,
+  /// تعرض نص الدرجة كما ورد مع مصدره، ولا تعرض شيئًا إن لم تكن موثقة.
+  Widget _gradeRow(ThemeData theme) {
+    final grade = hadith.grade!;
+    final label = _isEnglish
+        ? 'Grade: ${grade.label} — ${grade.sourceName}'
+        : 'الدرجة: ${grade.label} — ${grade.sourceName}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(Icons.star, size: 14, color: Colors.amber),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// تعرض التخريج كما ورد حرفيًا، دون استنتاجه أو إكماله.
+  Widget _attributionRow(ThemeData theme) {
+    final label = _isEnglish
+        ? 'Attribution: ${hadith.attribution}'
+        : 'التخريج: ${hadith.attribution}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              Icons.menu_book_outlined,
+              size: 14,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _narratorRow(ThemeData theme) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(
+            Icons.person,
+            size: 14,
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
           ),
         ),
-      ),
-    ],
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            _isEnglish
+                ? 'Narrator: ${hadith.narrator}'
+                : 'الراوي: ${hadith.narrator}',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontStyle: FontStyle.italic,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 }

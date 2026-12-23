@@ -31,14 +31,11 @@ import 'db.dart';
 final ApiClient api = ApiClient();
 final AppDatabase database = AppDatabase.instance;
 
-final QuranService quranService = QuranService();
+final QuranService quranService = QuranService(database: database);
 final ReciterCatalogService reciterCatalogService = ReciterCatalogService();
 final RadioCatalogService radioCatalogService = RadioCatalogService();
 final HadithService hadithService = HadithService(api: api, db: database);
-final SearchService searchService = SearchService(
-  db: database,
-  api: api,
-);
+final SearchService searchService = SearchService(db: database, api: api);
 final PrayerService prayerService = PrayerService();
 final NotificationService notificationService = NotificationService(
   timezoneReader: defaultDeviceTimezoneReader,
@@ -95,10 +92,7 @@ Future<void> initServices() async {
   if (!_prayerScheduleListenerAttached) {
     prayerSettingsRevision.addListener(() {
       unawaited(
-        _safeInit(
-          'prayer notifications after settings',
-          _reschedulePrayer,
-        ),
+        _safeInit('prayer notifications after settings', _reschedulePrayer),
       );
     });
     _prayerScheduleListenerAttached = true;

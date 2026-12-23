@@ -1,4 +1,4 @@
-﻿{
+{
   "schemaVersion": 1,
   "generatedAt": "2026-11-29T00:00:00Z",
   "sources": [
@@ -12,6 +12,19 @@
       "datasetVersion": "1.0",
       "retrievedAt": "2026-11-29",
       "note": "حُفظ من المصدر الرسمي، الدرجة موثقة في ملفات Json منفصلة لكل حديث"
+    },
+    {
+      "id": "hadeethenc",
+      "name": "HadeethEnc.com",
+      "arName": "الموسوعة الحديثية",
+      "enName": "HadeethEnc.com",
+      "url": "https://hadeethenc.com",
+      "datasetUrl": "https://hadeethenc.com",
+      "datasetVersion": "snapshot-2026-12-23",
+      "retrievedAt": "2026-12-23",
+      "verified": true,
+      "source": "HadeethEnc.com",
+      "note": "مستورد من قاعدة HadeethEnc.com المرفقة؛ النصوص والتخريج والدرجة منقولة حرفيًا، ولا يُعرض إلا ما ورد منها."
     }
   ],
   "collections": [
@@ -23,11 +36,34 @@
       "enAsset": "hadith/bukhari/en.json",
       "chapterCount": 0,
       "hadithCount": 0,
-      "languages": ["ar", "en"],
+      "languages": [
+        "ar",
+        "en"
+      ],
       "defaultLanguage": "ar",
       "sampleDataDisabled": true,
       "verified": false,
       "note": "P0: البيانات المحلية التجريبية معطّلة؛ لا تُعرض حتى استيراد مجموعة أصلية موثّقة. العدد الفعلي غير موثّق هنا."
+    },
+    {
+      "id": "hadeethenc",
+      "sourceId": "hadeethenc",
+      "titleAr": "الموسوعة الحديثية",
+      "titleEn": "HadeethEnc.com",
+      "source": "HadeethEnc.com",
+      "verified": true,
+      "arAsset": "assets/data/hadith/ar/hadeethenc.json",
+      "enAsset": "assets/data/hadith/en/hadeethenc.json",
+      "chapterCount": 8,
+      "hadithCount": 3582,
+      "enHadithCount": 2328,
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "defaultLanguage": "ar",
+      "sampleDataDisabled": true,
+      "note": "مصدر موثّق للبيانات، لكن المجموعة تبقى معطّلة في الواجهة (kLocalHadithArchiveEnabled=false) حتى مراجعة علمية منفصلة."
     }
   ],
   "gradeGlossary": {
@@ -39,4 +75,3 @@
     "unknown": "غير معروف"
   }
 }
-

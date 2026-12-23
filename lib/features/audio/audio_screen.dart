@@ -97,6 +97,31 @@ class _AudioScreenState extends State<AudioScreen> {
   String? _selectedRadioId;
   bool _isLiveRadio = false;
   bool _buffering = false;
+  // وضع توفير البيانات ومؤقت النوم وعدّاد استهلاك البث المباشر.
+  bool _dataSaver = true;
+  int _sleepMinutes = 0;
+  Timer? _sleepTimer;
+  Duration _radioListened = Duration.zero;
+  DateTime? _radioSegmentStart;
+  int _activeRadioKbps = 0;
+  // صحيح إذا تغيّرت جودة البث أثناء الإيقاف المؤقت؛ يلزم إعادة اتصال عند التشغيل.
+  bool _radioReconnect = false;
+
+  /// الزمن الفعلي للاستماع للبث (يتوقف عند الإيقاف المؤقت).
+  Duration get _radioElapsed {
+    final start = _radioSegmentStart;
+    if (start == null) return _radioListened;
+    return _radioListened + DateTime.now().difference(start);
+  }
+
+  RadioStation? get _selectedRadio {
+    final id = _selectedRadioId;
+    if (id == null) return null;
+    for (final station in _radioStations) {
+      if (station.id == id) return station;
+    }
+    return null;
+  }
 
   void _onRemoteConfig() {
     if (!mounted) return;
@@ -146,7 +171,20 @@ class _AudioScreenState extends State<AudioScreen> {
       });
     });
     audioHandler.playingStream.listen((v) {
-      if (mounted) setState(() => _playing = v);
+      if (!mounted) return;
+      final elapsed = _radioElapsed;
+      setState(() {
+        if (_isLiveRadio) {
+          if (v) {
+            _radioSegmentStart ??= DateTime.now();
+          } else {
+            // الإيقاف المؤقت يغلق التدفق؛ نجمّد العدّاد عند اللحظة الحالية.
+            _radioListened = elapsed;
+            _radioSegmentStart = null;
+          }
+        }
+        _playing = v;
+      });
     });
     audioHandler.positionStream.listen((v) {
       if (mounted) setState(() => _position = v);
@@ -159,6 +197,9 @@ class _AudioScreenState extends State<AudioScreen> {
     });
     audioHandler.speedStream.listen((v) {
       if (mounted) setState(() => _speed = v);
+    });
+    AppPrefs.radioDataSaver().then((v) {
+      if (mounted) setState(() => _dataSaver = v);
     });
     unawaited(
       _load().then((_) {
@@ -182,6 +223,7 @@ class _AudioScreenState extends State<AudioScreen> {
     _sub?.cancel();
     _detailsSub?.cancel();
     _mediaSub?.cancel();
+    _sleepTimer?.cancel();
     super.dispose();
   }
 
@@ -314,7 +356,13 @@ class _AudioScreenState extends State<AudioScreen> {
   Future<void> _play(int surah) async {
     final r = _selected;
     if (r == null) return;
-    if (_isLiveRadio) setState(() => _isLiveRadio = false);
+    _cancelSleepTimer();
+    setState(() {
+      _isLiveRadio = false;
+      _radioListened = Duration.zero;
+      _radioSegmentStart = null;
+      _activeRadioKbps = 0;
+    });
     final tracks = _tracks();
     final index = tracks.indexWhere((t) => t.id == '${r.id}_$surah');
     await audioHandler.playTracks(tracks, index: index < 0 ? 0 : index);
@@ -341,10 +389,16 @@ class _AudioScreenState extends State<AudioScreen> {
       _selectedRadioId = station.id;
       _hifzActive = false;
       _buffering = true;
+      _radioListened = Duration.zero;
+      _radioSegmentStart = null;
+      _radioReconnect = false;
     });
 
+    final primary = station.urlFor(dataSaver: _dataSaver);
     final urls = <String>[
-      station.url,
+      primary,
+      // لو فشل البث المنخفض نعود للجودة الكاملة بدل تعطيل الإذاعة.
+      if (primary != station.url) station.url,
       if (station.id == 'cairo_quran') 'https://stream.radiojar.com/8s5u5tpdtwzuv',
     ].where((u) => u.trim().isNotEmpty).toSet().toList(growable: false);
 
@@ -362,7 +416,14 @@ class _AudioScreenState extends State<AudioScreen> {
           ],
           index: 0,
         );
-        if (mounted) setState(() => _buffering = false);
+        if (mounted) {
+          setState(() {
+            _buffering = false;
+            _activeRadioKbps = url == primary
+                ? station.bitrateFor(dataSaver: _dataSaver)
+                : station.bitrateKbps;
+          });
+        }
         return;
       } catch (e) {
         lastError = e;
@@ -379,6 +440,68 @@ class _AudioScreenState extends State<AudioScreen> {
     );
   }
 
+  Future<void> _toggleRadioPlayback(RadioStation station) async {
+    final sameStation = _isLiveRadio && _selectedRadioId == station.id;
+    final hasLoaded = _mediaItem?.id == 'radio_${station.id}';
+    if (sameStation && _playing) {
+      await audioHandler.pause();
+      return;
+    }
+    if (sameStation && hasLoaded && audioHandler.isLiveRadioPaused &&
+        !_radioReconnect) {
+      // استئناف فوري: المشغّل يحتفظ بالإذاعة ويعيد فتح الاتصال عند play().
+      await audioHandler.play();
+      return;
+    }
+    await _playRadio(station);
+  }
+
+  Future<void> _setDataSaver(bool value) async {
+    if (_dataSaver == value) return;
+    setState(() => _dataSaver = value);
+    await AppPrefs.setRadioDataSaver(value);
+    final station = _selectedRadio;
+    if (!mounted) return;
+    if (_isLiveRadio && station != null) {
+      if (_playing) {
+        // إعادة الاتصال بالجودة المختارة أثناء التشغيل.
+        await _playRadio(station);
+      } else {
+        // البث مغلق الآن؛ أعِد الاتصال بالجودة الجديدة عند التشغيل التالي.
+        _radioReconnect = true;
+      }
+    }
+  }
+
+  void _cancelSleepTimer() {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    if (_sleepMinutes != 0) setState(() => _sleepMinutes = 0);
+  }
+
+  void _setSleepTimer(int minutes) {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    setState(() => _sleepMinutes = minutes);
+    if (minutes <= 0) return;
+    _sleepTimer = Timer(Duration(minutes: minutes), () async {
+      _sleepTimer = null;
+      // pause يغلق تدفق البث المباشر بالكامل (0 بايت بعد ذلك).
+      await audioHandler.pause();
+      if (!mounted) return;
+      setState(() {
+        _sleepMinutes = 0;
+        _radioListened = _radioElapsed;
+        _radioSegmentStart = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('أُوقف البث المباشر تلقائيًا بعد انتهاء المؤقت.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    });
+  }
 
   Future<void> _downloadOneSurah(int n) async {
     final r = _selected;
@@ -860,6 +983,18 @@ class _AudioScreenState extends State<AudioScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 180),
       children: [
+        Card(
+          child: SwitchListTile(
+            value: _dataSaver,
+            onChanged: _setDataSaver,
+            secondary: const Icon(Icons.data_saver_on),
+            title: const Text('توفير البيانات'),
+            subtitle: const Text(
+              'يستخدم بثًا منخفض الجودة عند توفره، ويوقف استهلاك البيانات تمامًا عند الإيقاف المؤقت.',
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
         for (final station in featured) _radioFeaturedCard(station),
         if (featured.isNotEmpty && others.isNotEmpty)
           const Padding(
@@ -918,9 +1053,39 @@ class _AudioScreenState extends State<AudioScreen> {
               ),
             const SizedBox(height: 12),
             FilledButton.icon(
-              onPressed: () => playingThis ? audioHandler.pause() : _playRadio(station),
+              onPressed: () => _toggleRadioPlayback(station),
               icon: Icon(playingThis ? Icons.pause_circle : Icons.play_circle),
               label: Text(playingThis ? 'إيقاف مؤقت' : 'استمع الآن'),
+            ),
+            if (selected && _isLiveRadio && _activeRadioKbps > 0) ...[
+              const SizedBox(height: 8),
+              _RadioDataCounter(
+                bitrateKbps: _activeRadioKbps,
+                base: _radioListened,
+                segmentStart: _radioSegmentStart,
+              ),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(Icons.bedtime_outlined,
+                    size: 18, color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 6),
+                Text('مؤقت النوم', style: Theme.of(context).textTheme.labelLarge),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final minutes in const [0, 15, 30, 60])
+                  ChoiceChip(
+                    label: Text(minutes == 0 ? 'إيقاف' : '$minutes د'),
+                    selected: _sleepMinutes == minutes,
+                    onSelected: (_) => _setSleepTimer(minutes),
+                  ),
+              ],
             ),
           ],
         ),
@@ -960,7 +1125,7 @@ class _AudioScreenState extends State<AudioScreen> {
                 ),
               )
             : const Icon(Icons.play_arrow),
-        onTap: () => playingThis ? audioHandler.pause() : _playRadio(station),
+        onTap: () => _toggleRadioPlayback(station),
       ),
     );
   }
@@ -976,7 +1141,7 @@ class _AudioScreenState extends State<AudioScreen> {
         child: SafeArea(
           top: false,
           child: Container(
-            constraints: BoxConstraints(minHeight: 66, maxHeight: _miniExpanded ? 66 + 75 : 66),
+            constraints: BoxConstraints(minHeight: 66, maxHeight: _miniExpanded ? 66 + 110 : 66),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -1022,7 +1187,16 @@ class _AudioScreenState extends State<AudioScreen> {
                     IconButton.filledTonal(
                       onPressed: _buffering && !_playing
                           ? null
-                          : () => _playing ? audioHandler.pause() : audioHandler.play(),
+                          : () {
+                              if (_isLiveRadio) {
+                                final station = _selectedRadio;
+                                if (station != null) {
+                                  _toggleRadioPlayback(station);
+                                  return;
+                                }
+                              }
+                              _playing ? audioHandler.pause() : audioHandler.play();
+                            },
                       icon: _buffering
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                           : Icon(_playing ? Icons.pause : Icons.play_arrow),
@@ -1030,6 +1204,15 @@ class _AudioScreenState extends State<AudioScreen> {
                   ],
                 ),
                 if (_miniExpanded) ...[
+                  if (_isLiveRadio && _activeRadioKbps > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: _RadioDataCounter(
+                        bitrateKbps: _activeRadioKbps,
+                        base: _radioListened,
+                        segmentStart: _radioSegmentStart,
+                      ),
+                    ),
                   const SizedBox(height: 4),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -1053,6 +1236,24 @@ class _AudioScreenState extends State<AudioScreen> {
                         },
                         icon: Icon(_loop == LoopMode.one ? Icons.repeat_one : Icons.repeat, size: 20, color: _loop == LoopMode.off ? Theme.of(context).colorScheme.outline : null),
                       ),
+                      if (_isLiveRadio)
+                        PopupMenuButton<int>(
+                          tooltip: 'مؤقت النوم',
+                          initialValue: _sleepMinutes,
+                          onSelected: _setSleepTimer,
+                          itemBuilder: (_) => [
+                            for (final m in const [0, 15, 30, 60])
+                              PopupMenuItem(
+                                value: m,
+                                child: Text(m == 0 ? 'إيقاف المؤقت' : '$m دقيقة'),
+                              ),
+                          ],
+                          icon: Icon(
+                            _sleepMinutes > 0 ? Icons.bedtime : Icons.bedtime_outlined,
+                            size: 20,
+                            color: _sleepMinutes > 0 ? Theme.of(context).colorScheme.primary : null,
+                          ),
+                        ),
                     ],
                   ),
                 ],
@@ -1061,6 +1262,78 @@ class _AudioScreenState extends State<AudioScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _RadioDataCounter extends StatefulWidget {
+  const _RadioDataCounter({
+    required this.bitrateKbps,
+    required this.base,
+    required this.segmentStart,
+  });
+
+  /// معدل البت الفعلي للبث النشط.
+  final int bitrateKbps;
+
+  /// الزمن المتراكم قبل المقطع الحالي.
+  final Duration base;
+
+  /// بداية المقطع الحالي، أو null إن كان البث متوقفًا مؤقتًا.
+  final DateTime? segmentStart;
+
+  @override
+  State<_RadioDataCounter> createState() => _RadioDataCounterState();
+}
+
+class _RadioDataCounterState extends State<_RadioDataCounter> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RadioDataCounter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.segmentStart != widget.segmentStart) _syncTicker();
+  }
+
+  void _syncTicker() {
+    _ticker?.cancel();
+    _ticker = null;
+    if (widget.segmentStart == null) return;
+    // تحديث العدّاد وحده دون إعادة بناء بقية الشاشة.
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  Duration get _elapsed {
+    final start = widget.segmentStart;
+    if (start == null) return widget.base;
+    return widget.base + DateTime.now().difference(start);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = formatEstimatedData(
+      bitrateKbps: widget.bitrateKbps,
+      elapsed: _elapsed,
+    );
+    return Text(
+      'الاستهلاك التقديري: $text',
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
     );
   }
 }

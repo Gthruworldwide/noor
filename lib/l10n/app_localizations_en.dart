@@ -203,13 +203,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Source: Certified translation from alquran.cloud (en.sahih)';
 
   @override
-  String get hadithSourceBadge => 'Source: Sahih Al-Bukhari — Sunnah.com';
-
-  @override
-  String get hadithEnglishBadge =>
-      'Certified English translation from Sunnah.com';
-
-  @override
   String get gradeDocumented => 'Documented grade';
 
   @override
