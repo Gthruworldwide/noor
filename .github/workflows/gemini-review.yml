@@ -40,13 +40,20 @@ jobs:
           ref: main
           persist-credentials: false
 
-      - name: Explain missing API key
-        if: ${{ secrets.GEMINI_API_KEY == '' }}
+      - name: Check Gemini API key configuration
+        id: gemini-key
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          echo "::warning::Gemini review was skipped because the GEMINI_API_KEY repository secret is not configured."
+          if [ -n "$GEMINI_API_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Gemini review was skipped because the GEMINI_API_KEY repository secret is not configured."
+          fi
 
       - name: Run Gemini review
-        if: ${{ secrets.GEMINI_API_KEY != '' }}
+        if: steps.gemini-key.outputs.configured == 'true'
         uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
