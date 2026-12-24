@@ -19,6 +19,48 @@ Noor is a native Flutter application for Android and iOS. The app is Arabic-firs
 | Global search | Local indexed data | Searches only data actually stored on device |
 | Astronomy | `astronomia 1.1.1` (Meeus), reviewed NASA event catalog, optional JPL Horizons | Local calculations and cached NASA events work offline; Horizons verification needs network |
 
+## Architecture flowchart
+
+```mermaid
+flowchart TB
+    User([المستخدم - Windows / Android / iOS]) --> Shell[الغلاف المتجاوب 5 تبويبات<br/>NavigationRail / NavigationBar]
+    Shell <--> LinkBus{{NoorLinkBus<br/>عصب الربط المركزي}}
+    Shell --- MiniPlayer[PersistentMiniPlayer<br/>المشغّل المصغّر العائم]
+
+    subgraph Core [النواة والتخزين المحلي Offline-First]
+        DB[(SQLite - db.dart)]
+        Prefs[(AppPrefs - prefs.dart)]
+        Backup[LocalBackupService]
+        Search[SearchService & parseCompoundRecitationQuery]
+    end
+
+    LinkBus --> Home[1. الرئيسية - اليوم<br/>HomeDashboardScreen]
+    LinkBus --> Quran[2. القرآن الكريم<br/>QuranScreen + التفسير والترجمة]
+    LinkBus --> HadithHub[3. الحديث والأذكار<br/>HadithAthkarHubScreen]
+    LinkBus --> Audio[4. الصوتيات والمشغّل<br/>AudioScreen + AudioArtworkCard]
+    LinkBus --> PrayerHub[5. المواقيت والكون<br/>PrayerAstronomyHubScreen]
+
+    Home --> Core
+    Quran --> DB
+    Quran --> Search
+    HadithHub --> Search
+    Audio <--> AudioHandler[NoorAudioHandler + DownloadService]
+    PrayerHub --> AstroEngine[SkyEngine & Astronomy Engine]
+    PrayerHub --> Notif[NotificationService]
+```
+
+Key file locations referenced above:
+
+- `lib/features/shell.dart` — responsive shell and five tabs (`NavigationRail` / `NavigationBar`).
+- `lib/core/navigation/noor_link_bus.dart` — central navigation/link bus.
+- `lib/widgets/persistent_mini_player.dart` — floating mini player.
+- `lib/core/db.dart` (`AppDatabase`) and `lib/core/prefs.dart` (`AppPrefs`) — local SQLite and preferences.
+- `lib/sync/services/local_backup_service.dart` — local backup service.
+- `lib/services/search_service.dart` and `lib/services/compound_recitation_parser.dart` — search and compound recitation query parsing.
+- `lib/features/home/home_dashboard_screen.dart`, `lib/features/quran/quran_screen.dart`, `lib/features/hadith/hadith_athkar_hub_screen.dart`, `lib/features/audio/audio_screen.dart`, `lib/widgets/audio_artwork_card.dart`, `lib/features/prayer/prayer_astronomy_hub_screen.dart` — the five main tabs and artwork card.
+- `lib/services/audio_handler.dart` (`NoorAudioHandler`) and `lib/services/download_service.dart` (`DownloadService`) — audio playback and downloads.
+- `lib/features/astronomy/engine/sky_engine.dart` (`SkyEngine`) and `lib/services/notification_service.dart` (`NotificationService`) — astronomy engine and notifications.
+
 ## Suggested folders
 
 - `lib/app`: app root, theme and navigation shell.
