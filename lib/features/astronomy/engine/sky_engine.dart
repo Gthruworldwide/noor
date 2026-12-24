@@ -75,20 +75,18 @@ abstract final class SkyEngine {
   /// JDE → UTC by iterating ΔT; post-2050 values remain uncertain estimates.
   static DateTime utcFromJulianEphemerisDay(double jde) => time.utcFromJde(jde);
 
-  /// Julian Day at 0h UT of the UTC date containing the user's local noon.
+  /// Julian Day of the exact local midnight that begins [localDate], in UT.
   ///
-  /// Using local noon prevents an accidental day shift in timezones far from
-  /// UTC. Example: `SkyEngine.julianDayAt0hForLocalDate(DateTime(2026, 6, 15))`.
+  /// Using local midnight (rather than the UTC date containing local noon)
+  /// lets callers define a true local civil-day window, including timezones
+  /// far from UTC and daylight-saving transitions.
   static double julianDayAt0hForLocalDate(DateTime localDate) {
-    final localNoon = DateTime(
+    final localMidnight = DateTime(
       localDate.year,
       localDate.month,
       localDate.day,
-      12,
-    ).toUtc();
-    return julianDay(
-      DateTime.utc(localNoon.year, localNoon.month, localNoon.day),
     );
+    return julianDay(localMidnight.toUtc());
   }
 
   /// ΔT = TT − UT in seconds (Espenak–Meeus, NASA ΔT polynomials).
@@ -252,27 +250,35 @@ abstract final class SkyEngine {
     longitudeEastDeg: longitudeEastDeg,
   );
 
-  /// Refined solar rise/culmination/set as Julian Dates for a known `jd0`.
-  /// Delegates to `astronomia/sunrise.dart`; the Sun's standard altitude is
-  /// −0°50′ and its culmination altitude is geometric (no refraction).
+  /// Solar rise/culmination/set within [jd0, jdEnd), in UT.
+  ///
+  /// The optional [jdEnd] defaults to 24 hours after [jd0]. Pass the next
+  /// local midnight converted to UT to cover a true local civil day, including
+  /// 23/25-hour daylight-saving days. The Sun's standard altitude is −0°50′.
   static rise_set.SolarDayJdTimes solarDayJdAt({
     required double jd0,
+    double? jdEnd,
     required double latitudeDeg,
     required double longitudeEastDeg,
   }) => rise_set.solarDayJdAt(
     jd0: jd0,
+    jdEnd: jdEnd,
     latitudeDeg: latitudeDeg,
     longitudeEastDeg: longitudeEastDeg,
   );
 
-  /// Lunar rise/transit/set as seconds of day for a known `jd0`.
-  /// Meeus eq. 15.4 with parallax-dependent `h₀`; `null` means no crossing.
+  /// Lunar rise/transit/set inside [jd0, jdEnd), as seconds since [jd0].
+  ///
+  /// [jdEnd] defaults to 24 hours after [jd0]; pass a local-day end instant
+  /// converted to UT when calculating local civil dates.
   static rise_set.LunarDaySeconds lunarDaySecondsAt({
     required double jd0,
+    double? jdEnd,
     required double latitudeDeg,
     required double longitudeEastDeg,
   }) => rise_set.lunarDaySecondsAt(
     jd0: jd0,
+    jdEnd: jdEnd,
     latitudeDeg: latitudeDeg,
     longitudeEastDeg: longitudeEastDeg,
   );
