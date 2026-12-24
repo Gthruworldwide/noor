@@ -54,8 +54,10 @@ class AstronomyNotificationScheduler {
       tzdata.initializeTimeZones();
       await applyDeviceTimezone();
 
-      final platformType =
-          FlutterLocalNotificationsPlatform.instance.runtimeType.toString();
+      final platformType = FlutterLocalNotificationsPlatform
+          .instance
+          .runtimeType
+          .toString();
       final isMockPlatform = !platformType.contains('MethodChannel');
       if (isMockPlatform) {
         _ready = true;

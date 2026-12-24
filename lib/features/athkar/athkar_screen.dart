@@ -1,11 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/navigation/noor_link_bus.dart';
 import '../../core/prefs.dart';
 import 'athkar_data.dart';
 import 'athkar_reader_page.dart';
 
 class AthkarScreen extends StatefulWidget {
-  const AthkarScreen({super.key});
+  const AthkarScreen({
+    super.key,
+    this.embedded = false,
+    this.initialCategoryId,
+  });
+
+  /// عند التضمين داخل «الحديث والأذكار» نعرض المحتوى بلا Scaffold إضافي.
+  final bool embedded;
+
+  /// فئة تُفتح تلقائيًا عند الدخول (من رابط أو ناقل التنقل).
+  final String? initialCategoryId;
 
   @override
   State<AthkarScreen> createState() => _AthkarScreenState();
@@ -14,15 +25,46 @@ class AthkarScreen extends StatefulWidget {
 class _AthkarScreenState extends State<AthkarScreen> {
   static const _repository = AthkarRepository();
 
+  late final NoorLinkBus _bus;
   List<AthkarCategoryData> _categories = const [];
   Map<String, int> _counts = const {};
   bool _loading = true;
   Object? _error;
+  String? _pendingCategoryId;
 
   @override
   void initState() {
     super.initState();
+    _bus = NoorLinkBus.instance;
+    _bus.addListener(_onLink);
+    _pendingCategoryId = widget.initialCategoryId;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _consumePending());
     _load();
+  }
+
+  @override
+  void dispose() {
+    _bus.removeListener(_onLink);
+    super.dispose();
+  }
+
+  void _onLink() => _consumePending();
+
+  /// يستهلك نية فتح فئة أذكار؛ إن لم تُحمَّل الفئات بعد تُحفظ للتنفيذ بعد التحميل.
+  void _consumePending() {
+    final intent = _bus.consume<OpenAthkarCategoryIntent>();
+    if (intent == null) return;
+    _openCategoryById(intent.categoryId);
+  }
+
+  void _openCategoryById(String id) {
+    for (final category in _categories) {
+      if (category.id == id) {
+        _open(category);
+        return;
+      }
+    }
+    _pendingCategoryId = id;
   }
 
   Future<void> _load() async {
@@ -39,6 +81,11 @@ class _AthkarScreenState extends State<AthkarScreen> {
         _counts = counts;
         _loading = false;
       });
+      final pending = _pendingCategoryId;
+      if (pending != null) {
+        _pendingCategoryId = null;
+        _openCategoryById(pending);
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -102,7 +149,32 @@ class _AthkarScreenState extends State<AthkarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final body = _body(context);
+    if (widget.embedded) {
+      return Column(
+        children: [
+          if (!_loading && _error == null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+              child: Row(
+                children: [
+                  Text(
+                    'الأذكار والأدعية',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'تصفير عدّادات اليوم',
+                    onPressed: _categories.isEmpty ? null : _resetAll,
+                    icon: const Icon(Icons.restart_alt),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(child: body),
+        ],
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('الأذكار'),
@@ -114,38 +186,41 @@ class _AthkarScreenState extends State<AthkarScreen> {
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-          ? _ErrorBody(onRetry: _load)
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              children: [
-                Text(
-                  'أذكار وأدعية من «حصن المسلم» ونصوص قرآنية محفوظة محليًا، '
-                  'تُقرأ دون إنترنت.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                for (final category in _categories)
-                  _CategoryCard(
-                    category: category,
-                    icon: _iconFor(category.id),
-                    completed: _completed(category),
-                    onTap: () => _open(category),
-                  ),
-                const SizedBox(height: 8),
-                Text(
-                  'اضغط أي ذكر لإنقاص عدّاده. يُصفَّر التقدّم تلقائيًا مع بداية '
-                  'يوم جديد.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
+      body: body,
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final theme = Theme.of(context);
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) return _ErrorBody(onRetry: _load);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        Text(
+          'أذكار وأدعية من «حصن المسلم» ونصوص قرآنية محفوظة محليًا، '
+          'تُقرأ دون إنترنت.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 14),
+        for (final category in _categories)
+          _CategoryCard(
+            category: category,
+            icon: _iconFor(category.id),
+            completed: _completed(category),
+            onTap: () => _open(category),
+          ),
+        const SizedBox(height: 8),
+        Text(
+          'اضغط أي ذكر لإنقاص عدّاده. يُصفَّر التقدّم تلقائيًا مع بداية '
+          'يوم جديد.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -247,7 +322,10 @@ class _ErrorBody extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
+            FilledButton(
+              onPressed: onRetry,
+              child: const Text('إعادة المحاولة'),
+            ),
           ],
         ),
       ),

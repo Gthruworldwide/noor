@@ -99,9 +99,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     prayerSettingsRevision.value++;
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.prayerSettingsSaved)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.prayerSettingsSaved)));
   }
 
   @override

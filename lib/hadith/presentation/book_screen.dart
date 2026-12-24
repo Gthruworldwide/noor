@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/failures.dart';
 import '../models/hadith_archive.dart';
+import '../models/hadith_chapter.dart';
 import '../models/hadith_collection_ref.dart';
 import '../models/hadith_entry.dart';
 import '../services/hadith_service.dart';
@@ -10,7 +11,19 @@ import 'hadith_card.dart';
 
 class BookScreen extends StatefulWidget {
   final HadithCollectionRef book;
-  const BookScreen({required this.book, super.key});
+
+  /// معرّف الحديث المطلوب إبرازه عند الفتح من رابط خارجي.
+  final String? initialHadithId;
+
+  /// قسم/تصنيف الحديث المطلوب عند الفتح من رابط خارجي.
+  final String? initialSectionId;
+
+  const BookScreen({
+    required this.book,
+    this.initialHadithId,
+    this.initialSectionId,
+    super.key,
+  });
 
   @override
   State<BookScreen> createState() => _BookScreenState();
@@ -22,18 +35,22 @@ class _BookScreenState extends State<BookScreen> {
   bool _loading = true;
   AppFailure? _error;
   String? _filterSection;
+  String? _focusHadithId;
+  bool _loadStarted = false;
 
   @override
   void initState() {
     super.initState();
     _hadithService = HadithService();
+    _focusHadithId = widget.initialHadithId;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // اللغة تحتاج Localizations، ولا يمكن قراءتها في initState.
-    if (_archive == null && _error == null && _loading) {
+    if (!_loadStarted) {
+      _loadStarted = true;
       _loadBook();
     }
   }
@@ -57,6 +74,11 @@ class _BookScreenState extends State<BookScreen> {
         language: _language(context),
       );
       setState(() {
+        final sectionId = widget.initialSectionId;
+        if (sectionId != null &&
+            _archive!.collection.chapters.any((c) => c.title == sectionId)) {
+          _filterSection = sectionId;
+        }
         _loading = false;
       });
     } catch (e) {
@@ -74,6 +96,9 @@ class _BookScreenState extends State<BookScreen> {
     }
     return 'تعذّر تحميل الكتاب';
   }
+
+  bool _matchesFocus(HadithEntry hadith) =>
+      hadith.sourceId == _focusHadithId || '${hadith.number}' == _focusHadithId;
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +123,19 @@ class _BookScreenState extends State<BookScreen> {
   }
 
   Widget _buildBody(AppLocalizations l10n) {
-    final chapters = _archive!.collection.chapters;
+    final focus = _focusHadithId;
+    final allChapters = _archive!.collection.chapters;
+    final chapters = focus == null
+        ? allChapters
+        : [
+            for (final chapter in allChapters)
+              if (chapter.hadiths.any(_matchesFocus))
+                HadithChapter(
+                  number: chapter.number,
+                  title: chapter.title,
+                  hadiths: chapter.hadiths.where(_matchesFocus).toList(),
+                ),
+          ];
     final searchSection = _filterSection ?? '';
 
     // Build horizontal section filters
@@ -108,6 +145,19 @@ class _BookScreenState extends State<BookScreen> {
 
     return Column(
       children: [
+        if (focus != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Row(
+              children: [
+                const Expanded(child: Text('عرض الحديث المطلوب فقط')),
+                TextButton(
+                  onPressed: () => setState(() => _focusHadithId = null),
+                  child: const Text('عرض الكل'),
+                ),
+              ],
+            ),
+          ),
         // Section filter chips
         if (sections.isNotEmpty) ...[
           SingleChildScrollView(

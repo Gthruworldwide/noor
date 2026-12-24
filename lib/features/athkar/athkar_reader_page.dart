@@ -183,7 +183,9 @@ class _AthkarItemCard extends StatelessWidget {
     final done = remaining <= 0;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: done ? theme.colorScheme.primaryContainer.withValues(alpha: 0.45) : null,
+      color: done
+          ? theme.colorScheme.primaryContainer.withValues(alpha: 0.45)
+          : null,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
         child: Column(
@@ -204,9 +206,13 @@ class _AthkarItemCard extends StatelessWidget {
                       : const SizedBox.shrink(),
                 ),
                 IconButton(
-                  tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة',
+                  tooltip: isFavorite
+                      ? 'إزالة من المفضلة'
+                      : 'إضافة إلى المفضلة',
                   onPressed: onToggleFavorite,
-                  icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
+                  icon: Icon(
+                    isFavorite ? Icons.favorite : Icons.favorite_border,
+                  ),
                   color: isFavorite ? theme.colorScheme.primary : null,
                 ),
               ],

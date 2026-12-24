@@ -26,6 +26,10 @@ import '../services/search_service.dart';
 import '../services/user_sync_service.dart';
 import 'api.dart';
 import 'db.dart';
+import 'navigation/noor_link_bus.dart';
+
+/// عصب الربط المركزي بين التبويبات ومسارات الفهرس.
+final NoorLinkBus noorLinkBus = NoorLinkBus.instance;
 
 final ApiClient api = ApiClient();
 final AppDatabase database = AppDatabase.instance;

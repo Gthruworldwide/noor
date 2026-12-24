@@ -1,9 +1,9 @@
 /// موجّه تنقل `noor://` فعلي للفهرس الشامل (المرحلة الأولى).
 ///
 /// روابط مستقرة: `noor://quran:<surah>`, `noor://quran:<surah>:<ayah>`,
-/// `noor://hadith`, `noor://hadith:<collection>`, `noor://astronomy`,
-/// `noor://event:<id>`, `noor://settings`, `noor://index`, `noor://prayer`,
-/// `noor://audio`, `noor://about`, `noor://sources`.
+/// `noor://hadith`, `noor://hadith:<collection>`, `noor://athkar:<category>`,
+/// `noor://astronomy`, `noor://event:<id>`, `noor://settings`, `noor://index`,
+/// `noor://prayer`, `noor://audio`, `noor://about`, `noor://sources`.
 /// لا `debugPrint`. يفتح الشاشة/السورة/القسم.
 library;
 
@@ -18,6 +18,7 @@ import '../../../features/quran/quran_screen.dart';
 import '../../../features/settings/about_screen.dart';
 import '../../../features/settings/settings_screen.dart';
 import '../../../features/settings/sources_screen.dart';
+import '../../../features/athkar/athkar_screen.dart';
 import '../presentation/global_index_screen.dart';
 
 /// يحلّ رابط `noor://` إلى Widget ويفتحه.
@@ -58,6 +59,10 @@ class NoorRouteHandler {
         return const QuranScreen();
       case 'hadith':
         return const HadithScreen();
+      case 'athkar':
+        return AthkarScreen(
+          initialCategoryId: parts.length >= 2 ? parts[1] : null,
+        );
       case 'astronomy':
       case 'event':
         return _astronomy();

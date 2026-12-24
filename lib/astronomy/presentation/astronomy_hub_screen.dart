@@ -27,7 +27,11 @@ class AstronomyHubScreen extends StatefulWidget {
     required this.repository,
     required this.scheduler,
     this.locationResolver = const AstronomyLocationResolver(),
+    this.embedded = false,
   });
+
+  /// عند التضمين داخل «المواقيت والكون» نعرض المحتوى بلا Scaffold إضافي.
+  final bool embedded;
 
   final AstronomyRepository repository;
   final AstronomyNotificationScheduler scheduler;
@@ -199,8 +203,11 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen>
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
             child: Row(
               children: [
-                const Icon(Icons.thumb_up_alt_outlined,
-                    color: Colors.blue, size: 24),
+                const Icon(
+                  Icons.thumb_up_alt_outlined,
+                  color: Colors.blue,
+                  size: 24,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -334,32 +341,35 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen>
     // --- LAYOUT ---
     // SkyDome hero at top, then secondary sections, then footer text.
     // We use a SingleChildScrollView to avoid RenderFlex overflow on small screens.
+    final content = SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          skyHero,
+          const SizedBox(height: 24),
+          ...secondarySections,
+          const SizedBox(height: 12),
+          const Text(
+            'الحسابات المحلية مبنية على خوارزميات Meeus عبر astronomia 1.1.1. '
+            'أحداث ناسا مراجعة من صفحاتها الرسمية، وكل حدث يحمل مصدرها.',
+            style: TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+        ],
+      ),
+    );
+    if (widget.embedded) return content;
     return Scaffold(
       appBar: AppBar(title: const Text('الفلك وأسرار السماء')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            skyHero,
-            const SizedBox(height: 24),
-            ...secondarySections,
-            const SizedBox(height: 12),
-            const Text(
-              'الحسابات المحلية مبنية على خوارزميات Meeus عبر astronomia 1.1.1. '
-              'أحداث ناسا مراجعة من صفحاتها الرسمية، وكل حدث يحمل مصدرها.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
-        ),
-      ),
+      body: content,
     );
   }
 
   Widget _statusBar() {
     final now = DateTime.now();
     final locLabel = _location?.labelAr ?? 'القاهرة';
-    final moonInfo = _snapshot?.moon ??
+    final moonInfo =
+        _snapshot?.moon ??
         MoonPhaseInfo(
           nameAr: '',
           illuminationPercent: 0,
@@ -372,10 +382,7 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen>
         children: [
           // location badge
           Chip(
-            label: Text(
-              locLabel,
-              style: const TextStyle(fontSize: 10),
-            ),
+            label: Text(locLabel, style: const TextStyle(fontSize: 10)),
             avatar: const Icon(Icons.location_on, size: 14),
             backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
           ),
@@ -413,10 +420,12 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen>
   /// Chips حية: مرحلة القمر ونسبة الإضاءة، الأجرام الظاهرة الآن.
   Widget _liveStatusChips() {
     final moonInfo = _snapshot?.moon;
-    final moonName =
-        moonInfo != null && moonInfo.nameAr.isNotEmpty ? moonInfo.nameAr : '—';
-    final moonIllum =
-        moonInfo != null ? moonInfo.illuminationPercent.toStringAsFixed(0) : '—';
+    final moonName = moonInfo != null && moonInfo.nameAr.isNotEmpty
+        ? moonInfo.nameAr
+        : '—';
+    final moonIllum = moonInfo != null
+        ? moonInfo.illuminationPercent.toStringAsFixed(0)
+        : '—';
     // جرّب إيجاد أقوى جرم ظاهر من الـ snapshot أو من الحساب الحالي.
     final bodies = <String>[];
     if (_snapshot != null) {
@@ -462,7 +471,9 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen>
                 const Icon(Icons.star, size: 14, color: Colors.amber),
                 const SizedBox(width: 6),
                 Text(
-                  bodies.isNotEmpty ? 'الأجرام الظاهرة: ${bodies.length}' : 'الأجرام الظاهرة: —',
+                  bodies.isNotEmpty
+                      ? 'الأجرام الظاهرة: ${bodies.length}'
+                      : 'الأجرام الظاهرة: —',
                   style: const TextStyle(fontSize: 11),
                 ),
               ],
@@ -481,7 +492,11 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen>
                 const Icon(Icons.schedule, size: 14, color: Colors.green),
                 const SizedBox(width: 6),
                 Text(
-                  'الوضع: ${_snapshot?.times.polarNight == true ? 'ليل قطبي' : _snapshot?.times.polarDay == true ? 'نهار قطبي' : 'عادي'}',
+                  'الوضع: ${_snapshot?.times.polarNight == true
+                      ? 'ليل قطبي'
+                      : _snapshot?.times.polarDay == true
+                      ? 'نهار قطبي'
+                      : 'عادي'}',
                   style: const TextStyle(fontSize: 11),
                 ),
               ],

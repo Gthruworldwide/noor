@@ -27,7 +27,7 @@ import '../../services/user_sync_service.dart';
 import '../../widgets/common.dart';
 import 'download_controls.dart';
 import 'labeled_dropdown.dart';
-import 'persistent_mini_player.dart';
+import '../../widgets/persistent_mini_player.dart';
 
 const Map<String, String> _everyAyahFolderByReciter = {
   'husary': 'Husary_128kbps',

@@ -1,17 +1,21 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../l10n/app_localizations.dart';
-
-import 'athkar/athkar_screen.dart';
-import 'audio/audio_screen.dart';
-import 'hadith/hadith_screen.dart';
-import 'prayer/prayer_screen.dart';
-import 'quran/quran_screen.dart';
-import 'search/search_view.dart';
-import 'settings/settings_screen.dart';
-
-import '../astronomy/presentation/astronomy_hub_screen.dart';
 import '../core/di.dart';
+import '../l10n/app_localizations.dart';
+import 'audio/audio_screen.dart';
+import '../widgets/persistent_mini_player.dart';
+import 'hadith/hadith_athkar_hub_screen.dart';
+import 'home/home_dashboard_screen.dart';
+import 'prayer/prayer_astronomy_hub_screen.dart';
+import 'quran/quran_screen.dart';
+import 'search/search_screen.dart';
+import 'settings/settings_screen.dart';
+import 'settings/sources_screen.dart';
+import 'shell/keyboard_shortcuts_dialog.dart';
+
+import '../core/navigation/noor_link_bus.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -20,6 +24,7 @@ class AppShell extends StatefulWidget {
     required this.isDark,
     required this.locale,
     required this.onSetLocale,
+    this.tabsForTesting,
   });
 
   final Future<void> Function() onToggleTheme;
@@ -27,32 +32,71 @@ class AppShell extends StatefulWidget {
   final Locale locale;
   final Future<void> Function(String code) onSetLocale;
 
+  /// تبويبات بديلة في اختبارات التنقل فقط؛ لا تُستخدم في التطبيق.
+  final List<Widget>? tabsForTesting;
+
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends State<AppShell> {
-  int _tab = 4; // الصلاة tab by default (matches requested order).
+  int _tab = 0;
+  bool _isSearchOpen = false;
+  bool _isShortcutsHelpOpen = false;
 
   /// لا نبني كل التبويبات في أول إطار: تبويب المصحف وحده يفكّ JSON بحجم ~2MB.
   /// نبني التبويب عند أول زيارة ثم نُبقيه حيًّا للحفاظ على حالته.
-  final Set<int> _visitedTabs = <int>{4};
-  final TextEditingController _searchController = TextEditingController();
-  String _query = '';
+  final Set<int> _visitedTabs = <int>{0};
+  late final NoorLinkBus _bus;
 
-  static const _destinations = <({IconData icon, IconData selected, String label})>[
-    (icon: Icons.menu_book_outlined, selected: Icons.menu_book, label: 'المصحف'),
-    (icon: Icons.headphones_outlined, selected: Icons.headphones, label: 'الاستماع'),
-    (icon: Icons.mosque_outlined, selected: Icons.mosque, label: 'الأذكار'),
-    (icon: Icons.library_books_outlined, selected: Icons.library_books, label: 'الحديث'),
-    (icon: Icons.access_time_outlined, selected: Icons.access_time_filled, label: 'الصلاة'),
-    (icon: Icons.explore_outlined, selected: Icons.explore, label: 'الفلك'),
-  ];
+  static const _destinations =
+      <({IconData icon, IconData selected, String label})>[
+        (icon: Icons.home_outlined, selected: Icons.home, label: 'الرئيسية'),
+        (
+          icon: Icons.menu_book_outlined,
+          selected: Icons.menu_book,
+          label: 'القرآن',
+        ),
+        (
+          icon: Icons.library_books_outlined,
+          selected: Icons.library_books,
+          label: 'الحديث والأذكار',
+        ),
+        (
+          icon: Icons.headphones_outlined,
+          selected: Icons.headphones,
+          label: 'الصوتيات',
+        ),
+        (
+          icon: Icons.explore_outlined,
+          selected: Icons.explore,
+          label: 'المواقيت والكون',
+        ),
+      ];
+
+  @override
+  void initState() {
+    super.initState();
+    _bus = NoorLinkBus.instance;
+    _bus.addListener(_onLinkIntent);
+  }
 
   @override
   void dispose() {
-    _searchController.dispose();
+    _bus.removeListener(_onLinkIntent);
     super.dispose();
+  }
+
+  /// ينتقل إلى التبويب المستهدف؛ التبويب نفسه يستهلك النية بعد بنائه.
+  void _onLinkIntent() {
+    final intent = _bus.pending;
+    if (intent == null || !mounted) return;
+    final index = intent.targetTab.index;
+    if (index == _tab && _visitedTabs.contains(index)) return;
+    setState(() {
+      _tab = index;
+      _visitedTabs.add(index);
+    });
   }
 
   void _openSettings() {
@@ -68,54 +112,93 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Widget _buildBodyContent() {
-    final content = _query.trim().isEmpty
-        ? IndexedStack(
-            index: _tab,
-            children: [
-              for (var i = 0; i < _destinations.length; i++)
-                _visitedTabs.contains(i)
-                    ? _buildTab(i)
-                    : const SizedBox.shrink(),
-            ],
-          )
-        : SearchView(query: _query.trim());
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 960),
-        child: content,
-      ),
-    );
+  void _openSources() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const AppSourcesScreen()));
   }
 
   Widget _buildTab(int index) {
+    final overrides = widget.tabsForTesting;
+    if (overrides != null) return overrides[index];
     switch (index) {
       case 0:
-        return QuranScreen();
+        return const HomeDashboardScreen();
       case 1:
-        return AudioScreen();
+        return const QuranScreen();
       case 2:
-        return AthkarScreen();
+        return const HadithAthkarHubScreen();
       case 3:
-        return HadithScreen();
+        return const AudioScreen();
       case 4:
-        return const PrayerScreen();
-      case 5:
-        return AstronomyHubScreen(
-          repository: astronomyRepository,
-          scheduler: astronomyNotificationScheduler,
-        );
+        return const PrayerAstronomyHubScreen();
       default:
         return const SizedBox.shrink();
     }
   }
 
   void _selectTab(int index) {
+    if (index < 0 || index >= _destinations.length) return;
     setState(() {
       _tab = index;
       _visitedTabs.add(index);
     });
   }
+
+  bool _isTypingInTextField() {
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    if (focusContext == null) return false;
+    final widget = focusContext.widget;
+    if (widget is EditableText) return true;
+    return focusContext.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  Future<void> _openUnifiedSearch() async {
+    if (_isSearchOpen) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+    _isSearchOpen = true;
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
+      );
+    } finally {
+      _isSearchOpen = false;
+    }
+  }
+
+  Future<void> _openShortcutsHelpDialog() async {
+    if (_isShortcutsHelpOpen) return;
+    _isShortcutsHelpOpen = true;
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => const KeyboardShortcutsDialog(),
+      );
+    } finally {
+      _isShortcutsHelpOpen = false;
+    }
+  }
+
+  void _togglePlayPauseFromKeyboard() {
+    if (_isTypingInTextField()) return;
+    if (audioHandler.isPlaying) {
+      audioHandler.pause();
+    } else {
+      audioHandler.play();
+    }
+  }
+
+  void _nextTrackFromKeyboard() {
+    if (_isTypingInTextField()) return;
+    audioHandler.skipToNext();
+  }
+
+  void _previousTrackFromKeyboard() {
+    if (_isTypingInTextField()) return;
+    audioHandler.skipToPrevious();
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -123,36 +206,19 @@ class _AppShellState extends State<AppShell> {
     final useRail = width >= 800;
     final extendedRail = width >= 1150;
 
-    final body = SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              textAlign: TextAlign.right,
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: 'ابحث بكلمة، جزء آية، أو حديث…',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
-              ),
-            ),
-          ),
-          Expanded(child: _buildBodyContent()),
-        ],
-      ),
+    final body = IndexedStack(
+      index: _tab,
+      children: [
+        for (var i = 0; i < _destinations.length; i++)
+          _visitedTabs.contains(i) ? _buildTab(i) : const SizedBox.shrink(),
+      ],
     );
 
-    return Scaffold(
+    final miniPlayer = PersistentMiniPlayer(
+      onOpenAudioTab: () => _selectTab(3),
+    );
+
+    final shellScaffold = Scaffold(
       appBar: AppBar(
         title: Row(
           mainAxisSize: MainAxisSize.min,
@@ -165,10 +231,15 @@ class _AppShellState extends State<AppShell> {
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(width: 8),
-            Text(_query.trim().isEmpty ? 'نور' : 'البحث'),
+            const Text('نور'),
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'المصادر والتراخيص',
+            icon: const Icon(Icons.info_outline),
+            onPressed: _openSources,
+          ),
           IconButton(
             tooltip:
                 AppLocalizations.of(context)?.changeTheme ?? 'تغيير المظهر',
@@ -204,27 +275,109 @@ class _AppShellState extends State<AppShell> {
                     ],
                   ),
                 ),
-                Expanded(child: body),
+                Expanded(
+                  child: SafeArea(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 960),
+                        child: body,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             )
-          : body,
+          : SafeArea(child: body),
       bottomNavigationBar: useRail
-          ? null
-          : NavigationBar(
-              selectedIndex: _tab,
-              onDestinationSelected: _selectTab,
-              labelTextStyle: WidgetStateProperty.all(
-                const TextStyle(fontSize: 11, overflow: TextOverflow.ellipsis),
-              ),
-              destinations: [
-                for (final d in _destinations)
-                  NavigationDestination(
-                    icon: Icon(d.icon),
-                    selectedIcon: Icon(d.selected),
-                    label: d.label,
+          ? SafeArea(top: false, child: miniPlayer)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                miniPlayer,
+                NavigationBar(
+                  selectedIndex: _tab,
+                  onDestinationSelected: _selectTab,
+                  labelTextStyle: WidgetStateProperty.all(
+                    const TextStyle(
+                      fontSize: 10,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
+                  destinations: [
+                    for (final d in _destinations)
+                      NavigationDestination(
+                        icon: Icon(d.icon),
+                        selectedIcon: Icon(d.selected),
+                        label: d.label,
+                      ),
+                  ],
+                ),
               ],
             ),
+    );
+
+    final isDesktop =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.macOS ||
+            defaultTargetPlatform == TargetPlatform.linux);
+    if (!isDesktop) return shellScaffold;
+
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        // فتح البحث الموحّد
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            _openUnifiedSearch,
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            _openUnifiedSearch,
+
+        // التبويبات الخمسة
+        const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
+            _selectTab(0),
+        const SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
+            _selectTab(1),
+        const SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
+            _selectTab(2),
+        const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
+            _selectTab(3),
+        const SingleActivator(LogicalKeyboardKey.digit5, control: true): () =>
+            _selectTab(4),
+        const SingleActivator(LogicalKeyboardKey.numpad1, control: true): () =>
+            _selectTab(0),
+        const SingleActivator(LogicalKeyboardKey.numpad2, control: true): () =>
+            _selectTab(1),
+        const SingleActivator(LogicalKeyboardKey.numpad3, control: true): () =>
+            _selectTab(2),
+        const SingleActivator(LogicalKeyboardKey.numpad4, control: true): () =>
+            _selectTab(3),
+        const SingleActivator(LogicalKeyboardKey.numpad5, control: true): () =>
+            _selectTab(4),
+
+        // المشغل
+        const SingleActivator(LogicalKeyboardKey.space):
+            _togglePlayPauseFromKeyboard,
+        const SingleActivator(LogicalKeyboardKey.mediaPlayPause): () {
+          if (audioHandler.isPlaying) {
+            audioHandler.pause();
+          } else {
+            audioHandler.play();
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.mediaTrackNext):
+            audioHandler.skipToNext,
+        const SingleActivator(LogicalKeyboardKey.mediaTrackPrevious):
+            audioHandler.skipToPrevious,
+        const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true):
+            _nextTrackFromKeyboard,
+        const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true):
+            _previousTrackFromKeyboard,
+
+        // دليل الاختصارات
+        const SingleActivator(LogicalKeyboardKey.f1): _openShortcutsHelpDialog,
+        const SingleActivator(LogicalKeyboardKey.slash, control: true):
+            _openShortcutsHelpDialog,
+      },
+      child: Focus(autofocus: true, child: shellScaffold),
     );
   }
 }

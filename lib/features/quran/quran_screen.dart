@@ -7,6 +7,7 @@ import '../../core/arabic.dart';
 import '../../core/di.dart';
 import '../../core/failures.dart';
 import '../../core/models.dart';
+import '../../core/navigation/noor_link_bus.dart';
 import '../../core/prefs.dart';
 import '../../core/surah_names.dart';
 import '../../core/surah_names_en.dart';
@@ -52,17 +53,32 @@ class _QuranScreenState extends State<QuranScreen> {
   String _query = '';
   List<QuranAyahHit> _ayahHits = const [];
   bool _searching = false;
+  late final NoorLinkBus _bus;
 
   @override
   void initState() {
     super.initState();
+    _bus = NoorLinkBus.instance;
+    _bus.addListener(_onLink);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _consumeLink());
     _load();
   }
 
   @override
   void dispose() {
+    _bus.removeListener(_onLink);
     _search.dispose();
     super.dispose();
+  }
+
+  void _onLink() => _consumeLink();
+
+  /// يستهلك نية فتح آية ويذهب إلى قارئ السورة.
+  void _consumeLink() {
+    if (!mounted) return;
+    final intent = _bus.consume<OpenQuranAyahIntent>();
+    if (intent == null) return;
+    _open(intent.surahId.clamp(1, 114), ayah: intent.ayahNumber);
   }
 
   Future<void> _load() async {
@@ -498,6 +514,48 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
     }
   }
 
+  static const Set<String> _searchStopwords = {
+    'الله',
+    'في',
+    'من',
+    'على',
+    'الى',
+    'إلى',
+    'الذين',
+    'التي',
+    'الذي',
+    'ما',
+    'لا',
+    'هو',
+    'هم',
+    'عن',
+    'ان',
+    'أن',
+    'إن',
+    'كان',
+    'كانوا',
+    'يا',
+  };
+
+  /// كلمة مفتاحية من نص الآية لبحث HadeethEnc؛ لا تُعدّل النص المعروض.
+  String _relatedKeyword(Ayah ayah) {
+    final words = ArabicText.normalize(ayah.text)
+        .split(RegExp(r'\s+'))
+        .where((w) => w.length >= 3 && !_searchStopwords.contains(w))
+        .toList();
+    if (words.isEmpty) return surahNameAr(widget.surahNumber);
+    words.sort((a, b) => b.length.compareTo(a.length));
+    return words.first;
+  }
+
+  void _listenToSurah() {
+    NoorLinkBus.instance.playSurahAudio(widget.surahNumber);
+  }
+
+  void _openRelatedHadiths(String keyword) {
+    NoorLinkBus.instance.searchHadith(keyword);
+  }
+
   static String _stripHtml(String input) {
     var t = input.replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n');
     t = t.replaceAll(RegExp(r'</p\s*>', caseSensitive: false), '\n');
@@ -683,6 +741,30 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
                 Row(
                   children: [
                     Expanded(
+                      child: TextButton.icon(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _listenToSurah();
+                        },
+                        icon: const Icon(Icons.headphones_outlined),
+                        label: const Text('استماع للسورة'),
+                      ),
+                    ),
+                    Expanded(
+                      child: TextButton.icon(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _openRelatedHadiths(_relatedKeyword(a));
+                        },
+                        icon: const Icon(Icons.library_books_outlined),
+                        label: const Text('أحاديث ذات صلة'),
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {
                           final text =
@@ -731,6 +813,17 @@ class _SurahReaderPageState extends State<SurahReaderPage> {
       appBar: AppBar(
         title: Text(_surahName),
         actions: [
+          IconButton(
+            tooltip: 'استماع للسورة',
+            onPressed: _listenToSurah,
+            icon: const Icon(Icons.headphones_outlined),
+          ),
+          IconButton(
+            tooltip: 'أحاديث ذات صلة',
+            onPressed: () =>
+                _openRelatedHadiths(surahNameAr(widget.surahNumber)),
+            icon: const Icon(Icons.library_books_outlined),
+          ),
           IconButton(
             tooltip: 'نبذة عن السورة',
             onPressed: _loading ? null : _showSurahInfo,
