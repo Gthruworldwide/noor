@@ -59,11 +59,10 @@ server/cloudflare-worker/dist/
 /scripts/audio_qa/.tmp/
 **/__pycache__/
 
-# Concurrent-session drafts still pending their own reviewed stage: excluded
-# until sources and code are reviewed. assets/data/ is intentionally tracked:
-# it holds the offline, source-documented Quran/hadith/adhkar data used by the
-# master index (see ARCHITECTURE.md and PROJECT_INDEX.md).
-# تم إزالته من الاستبعاد ليستخدم الفهرس المحلي 100% بدون إنترنت.
+# The general assets/data tree contains app-owned offline indexes and metadata.
+# Complete QuranEnc/HadeethEnc datasets are fetched into these ignored paths
+# during CI/release builds and bundled into the app package only; never commit them.
+# External source content remains under its providers' terms, not the code license.
 /lib/features/islamic_events/
 /lib/reminders/
 
