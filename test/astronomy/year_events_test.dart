@@ -45,15 +45,17 @@ void main() {
         longitude: longitude,
       );
 
-      DateTime? timelineTime(String name) => events
-          .where((event) =>
+      DateTime? timelineTime(String name) {
+        final matches = events.where(
+          (event) =>
               event.category == SkyEventCategory.riseSet &&
               event.nameAr == name &&
               event.startsAtLocal.year == localDate.year &&
               event.startsAtLocal.month == localDate.month &&
-              event.startsAtLocal.day == localDate.day)
-          .firstOrNull
-          ?.startsAtLocal;
+              event.startsAtLocal.day == localDate.day,
+        );
+        return matches.isEmpty ? null : matches.first.startsAtLocal;
+      }
 
       expect(expected.sunrise, isNotNull);
       expect(expected.sunset, isNotNull);
