@@ -25,11 +25,6 @@ final class QuranEncTranslationInfo {
 
   /// القيمة المطابقة لأصل `assets/data/quran/quranenc_english_saheeh.json`.
   static const String bundledEnglishKey = 'english_saheeh';
-  static const String bundledEnglishTitle =
-      'English Translation - Noor International Center';
-  static const String bundledEnglishVersion = '1.1.2';
-  static const String bundledEnglishTranslator =
-      'Issued by Noor International Center.';
   static const String sourceNameDefault = 'QuranEnc.com';
   static const String sourceUrlDefault = 'https://quranenc.com';
 
