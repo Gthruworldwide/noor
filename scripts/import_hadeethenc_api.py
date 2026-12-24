@@ -207,8 +207,21 @@ def fetch_category_hadith_ids(language: str, root_id: int, per_page: int) -> set
     if not isinstance(first, dict):
         raise ImportErrorWithContext(f"{language}: list response for root {root_id} is not an object")
     meta = require_object(first.get("meta"), f"{language}.list.meta")
-    last_page = positive_int(meta.get("last_page", 1), f"{language}.list.meta.last_page")
+    first_records = unwrap_list(first, f"{language} list root={root_id} page=1")
+    try:
+        last_page = int(meta.get("last_page", 1))
+    except (TypeError, ValueError) as exc:
+        raise ImportErrorWithContext(
+            f"{language}.list.meta.last_page: invalid value {meta.get('last_page')!r}"
+        ) from exc
+    if last_page == 0 and not first_records:
+        return set()
+    if last_page < 1:
+        raise ImportErrorWithContext(
+            f"{language}.list.meta.last_page: must be positive for a non-empty result"
+        )
     ids: set[int] = set()
+    listed_rows = 0
     for page in range(1, last_page + 1):
         payload = first if page == 1 else request_json("hadeeths/list/", {
             "language": language,
@@ -216,11 +229,18 @@ def fetch_category_hadith_ids(language: str, root_id: int, per_page: int) -> set
             "page": page,
             "per_page": per_page,
         })
-        records = unwrap_list(payload, f"{language} list root={root_id} page={page}")
+        records = first_records if page == 1 else unwrap_list(
+            payload, f"{language} list root={root_id} page={page}"
+        )
+        listed_rows += len(records)
         for index, row in enumerate(records):
             hadith_id = positive_int(
                 row.get("id"), f"{language}.list[{root_id}][{page}][{index}].id"
             )
+            if hadith_id in ids:
+                raise ImportErrorWithContext(
+                    f"{language}: duplicate hadith ID {hadith_id} within root {root_id}"
+                )
             ids.add(hadith_id)
         if page > 1:
             page_meta = require_object(payload.get("meta"), f"{language}.list.meta")
@@ -229,6 +249,19 @@ def fetch_category_hadith_ids(language: str, root_id: int, per_page: int) -> set
                 raise ImportErrorWithContext(
                     f"{language}: pagination changed while reading root {root_id}"
                 )
+    total_items = meta.get("total_items")
+    if total_items is not None:
+        try:
+            expected_rows = int(total_items)
+        except (TypeError, ValueError) as exc:
+            raise ImportErrorWithContext(
+                f"{language}.list.meta.total_items: invalid value {total_items!r}"
+            ) from exc
+        if listed_rows != expected_rows:
+            raise ImportErrorWithContext(
+                f"{language}: root {root_id} returned {listed_rows} rows, "
+                f"but API metadata reports {expected_rows}"
+            )
     return ids
 
 
