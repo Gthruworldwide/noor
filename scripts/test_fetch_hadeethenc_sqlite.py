@@ -52,7 +52,7 @@ class HadeethEncDownloadTests(unittest.TestCase):
             try:
                 connection.executescript(
                     """
-                    CREATE TABLE categories (id INTEGER, title TEXT, parent_id INTEGER);
+                    CREATE TABLE categories (id INTEGER, title TEXT, parent_id INTEGER, num INTEGER);
                     CREATE TABLE hadeeths (
                       id INTEGER, title TEXT, hadeeth TEXT, explanation TEXT,
                       grade TEXT, attribution TEXT
@@ -60,7 +60,7 @@ class HadeethEncDownloadTests(unittest.TestCase):
                     CREATE TABLE category_hadeeth (
                       id INTEGER, category_id INTEGER, hadeeth_id INTEGER
                     );
-                    INSERT INTO categories VALUES (1, 'باب', 0);
+                    INSERT INTO categories VALUES (1, 'باب', 0, 1);
                     INSERT INTO hadeeths VALUES (1, NULL, 'نص الحديث', NULL, NULL, NULL);
                     INSERT INTO category_hadeeth VALUES (1, 1, 1);
                     """
