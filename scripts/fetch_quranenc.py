@@ -171,27 +171,67 @@ def main() -> int:
         "--out",
         default="assets/data/quran/quranenc_english_saheeh.json",
     )
+    parser.add_argument(
+        "--metadata-out",
+        default=None,
+        help="ملف metadata صغير للواجهة؛ افتراضيًا بجوار أصل JSON الكامل",
+    )
     args = parser.parse_args()
 
     archive = fetch_translation(args.key)
     out_path = os.path.abspath(args.out)
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    fd, tmp_path = tempfile.mkstemp(
-        prefix="quranenc-", suffix=".json", dir=os.path.dirname(out_path)
+    metadata_out = os.path.abspath(
+        args.metadata_out
+        or os.path.join(
+            os.path.dirname(out_path),
+            os.path.splitext(os.path.basename(out_path))[0] + ".meta.json",
+        )
     )
+    metadata_keys = (
+        "schema_version",
+        "source",
+        "source_url",
+        "translation_key",
+        "title",
+        "version",
+        "description",
+        "translator_name",
+        "language_code",
+        "direction",
+        "last_update",
+        "audio_path",
+        "fetched_at",
+        "ayah_count",
+    )
+    metadata = {key: archive[key] for key in metadata_keys}
+
+    outputs = {
+        out_path: archive,
+        metadata_out: metadata,
+    }
+    temporary_paths = {}
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            json.dump(archive, handle, ensure_ascii=False, indent=1)
-            handle.write("\n")
-        os.replace(tmp_path, out_path)
+        for target, payload in outputs.items():
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            fd, tmp_path = tempfile.mkstemp(
+                prefix="quranenc-", suffix=".json", dir=os.path.dirname(target)
+            )
+            temporary_paths[target] = tmp_path
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+                json.dump(payload, handle, ensure_ascii=False, indent=1)
+                handle.write("\n")
+        for target, tmp_path in temporary_paths.items():
+            os.replace(tmp_path, target)
     finally:
-        if os.path.exists(tmp_path):
-            os.remove(tmp_path)
+        for tmp_path in temporary_paths.values():
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
     print(
         f"حُفظت الترجمة {archive['translation_key']} "
         f"v{archive['version']} في {out_path} "
         f"({archive['ayah_count']} آية)"
     )
+    print(f"حُفظت بيانات الواجهة المختصرة في {metadata_out}")
     return 0
 
 
