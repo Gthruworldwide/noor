@@ -6,6 +6,7 @@
 library;
 
 import '../../features/astronomy/engine/sky_engine.dart';
+import '../domain/sky_calculator.dart';
 import '../models/sky_models.dart';
 import 'nasa_event_catalog.dart';
 
@@ -73,7 +74,9 @@ class YearEventBuilder {
 
   List<SkyEvent> _moonPhases(int year, DateTime start, DateTime end) {
     final events = <SkyEvent>[];
-    for (final phase in SkyEngine.moonPhaseTimes(year)) {
+    // A local month may include a UTC phase from the preceding/following year.
+    for (final phaseYear in [year - 1, year, year + 1]) {
+      for (final phase in SkyEngine.moonPhaseTimes(phaseYear)) {
       if (!_inMonth(phase.utc, start, end)) continue;
       events.add(
         SkyEvent(
@@ -92,12 +95,14 @@ class YearEventBuilder {
         ),
       );
     }
+      }
     return events;
   }
 
   List<SkyEvent> _seasons(int year, DateTime start, DateTime end) {
     final events = <SkyEvent>[];
-    for (final season in SkyEngine.equinoxesAndSolstices(year)) {
+    for (final eventYear in [year - 1, year, year + 1]) {
+      for (final season in SkyEngine.equinoxesAndSolstices(eventYear)) {
       if (!_inMonth(season.utc, start, end)) continue;
       events.add(
         SkyEvent(
@@ -116,12 +121,14 @@ class YearEventBuilder {
         ),
       );
     }
+      }
     return events;
   }
 
   List<SkyEvent> _planetaryPhenomena(int year, DateTime start, DateTime end) {
     final events = <SkyEvent>[];
-    for (final phenomenon in SkyEngine.planetaryPhenomena(year)) {
+    for (final eventYear in [year - 1, year, year + 1]) {
+      for (final phenomenon in SkyEngine.planetaryPhenomena(eventYear)) {
       if (!_inMonth(phenomenon.utc, start, end)) continue;
       final elongation = phenomenon.elongationDeg;
       events.add(
@@ -145,6 +152,7 @@ class YearEventBuilder {
         ),
       );
     }
+      }
     return events;
   }
 
@@ -155,49 +163,45 @@ class YearEventBuilder {
     required double longitude,
   }) {
     final events = <SkyEvent>[];
-    // نحسب من UTC يوم إضافي قبل/بعد الشهر لأن التوقيت المحلي قد ينزلق.
-    final utcStart = DateTime.utc(
-      year,
-      month,
-      1,
-    ).subtract(const Duration(days: 1));
-    final days = DateTime(year, month + 1, 0).day + 2;
-    for (var i = 0; i < days; i++) {
-      final utcDate = utcStart.add(Duration(days: i));
-      for (final body in const <SkyBodyId>[SkyBodyId.sun, SkyBodyId.moon]) {
-        final times = SkyEngine.riseSetTransit(
-          utcDate: utcDate,
-          body: body,
-          latitudeDeg: latitude,
-          longitudeEastDeg: longitude,
+    const calculator = SkyCalculator();
+    final daysInMonth = DateTime(year, month + 1, 0).day;
+
+    // Calculate each local civil date explicitly. A UTC-day calculation can
+    // attach a moonrise/moonset close to midnight to the adjacent local date.
+    for (var day = 1; day <= daysInMonth; day++) {
+      final localDate = DateTime(year, month, day);
+      final times = calculator.timesForDate(
+        localDate: localDate,
+        latitude: latitude,
+        longitude: longitude,
+      );
+      final dailyEvents = <({SkyBodyId body, String kind, String name, DateTime? at})>[
+        (body: SkyBodyId.sun, kind: 'rise', name: 'شروق الشمس', at: times.sunrise),
+        (body: SkyBodyId.sun, kind: 'set', name: 'غروب الشمس', at: times.sunset),
+        (body: SkyBodyId.moon, kind: 'rise', name: 'طلوع القمر', at: times.moonrise),
+        (body: SkyBodyId.moon, kind: 'set', name: 'غروب القمر', at: times.moonSet),
+      ];
+
+      for (final entry in dailyEvents) {
+        final local = entry.at;
+        if (local == null) continue;
+        events.add(
+          SkyEvent(
+            id: 'year-$year-riseset-${entry.body.wireId}-${entry.kind}-${_key(local.toUtc())}',
+            category: SkyEventCategory.riseSet,
+            nameAr: entry.name,
+            startsAtLocal: local,
+            visibilityConditionsAr:
+                'محسوب عند أفق الموقع؛ الطقس والإضاءة المحلية مؤثرة.',
+            geographicVisibilityAr:
+                'محسوب لخط عرض ${latitude.toStringAsFixed(2)} وخط طول '
+                '${longitude.toStringAsFixed(2)} (شرقًا).',
+            sourceKind: SkyEventSourceKind.localCalculation,
+            sourceName: kLocalCalculationSource,
+            noteAr:
+                'Meeus ch. 15؛ حُسب الحدث ضمن اليوم المدني المحلي للموقع.',
+          ),
         );
-        final names = body == SkyBodyId.sun
-            ? const <String, String>{'rise': 'شروق الشمس', 'set': 'غروب الشمس'}
-            : const <String, String>{'rise': 'طلوع القمر', 'set': 'غروب القمر'};
-        for (final entry in names.entries) {
-          final utc = entry.key == 'rise' ? times.riseUtc : times.setUtc;
-          if (utc == null) continue;
-          final local = utc.toLocal();
-          if (local.year != year || local.month != month) continue;
-          events.add(
-            SkyEvent(
-              id: 'year-$year-riseset-${body.wireId}-${entry.key}-${_key(utc)}',
-              category: SkyEventCategory.riseSet,
-              nameAr: entry.value,
-              startsAtLocal: local,
-              visibilityConditionsAr:
-                  'محسوب عند أفق الموقع؛ الطقس والإضاءة المحلية مؤثرة.',
-              geographicVisibilityAr:
-                  'محسوب لخط عرض ${latitude.toStringAsFixed(2)} وخط طول '
-                  '${longitude.toStringAsFixed(2)} (شرقًا).',
-              sourceKind: SkyEventSourceKind.localCalculation,
-              sourceName: kLocalCalculationSource,
-              noteAr:
-                  'Meeus ch. 15؛ ارتفاع قياسي '
-                  '${times.standardAltitudeDeg.toStringAsFixed(2)}°.',
-            ),
-          );
-        }
       }
     }
     return events;
