@@ -98,3 +98,6 @@ assets/data/quran/quranenc_english_saheeh.json
 # Local release distribution archives (uploaded to GitHub Releases, not tracked)
 /dist/
 *.zip
+
+# Temporary official HadeethEnc databases used only during CI/release builds.
+build/hadeethenc/
