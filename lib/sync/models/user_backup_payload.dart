@@ -5,10 +5,14 @@ const int kBackupSchemaVersion = 1;
 
 /// نموذج payload JSON خفيف للنسخة الاحتياطية المحلية.
 /// يضم تفضيلات التطبيق، إعدادات التذكيرات، آخر موضع قراءة، والمفضلة،
-/// وسجل السور المحمّلة سابقاً. لا يتضمن أي ملفات صوتية.
+/// وسجل السور المحمّلة سابقاً. لا يتضمن أي ملفات صوتية؛ ملفات MP3 نفسها
+/// تبقى على جهاز المستخدم ولا تُرمَّز داخل JSON.
 class UserBackupPayload {
   /// إصدار بنية النسخة الاحتياطية؛ للتحقق من السلامة ورفض الإصدارات الأحدث.
   final int schemaVersion;
+
+  /// توضيح صريح داخل بيانات النسخة: ملفات الصوت غير مضمّنة في JSON.
+  final bool audioFilesIncluded;
 
   /// تفضيلات العرض
   final bool isDarkMode;
@@ -36,6 +40,7 @@ class UserBackupPayload {
 
   const UserBackupPayload({
     this.schemaVersion = kBackupSchemaVersion,
+    this.audioFilesIncluded = false,
     this.isDarkMode = false,
     this.selectedFontSize = 'medium',
     this.selectedCity = '',
@@ -53,6 +58,7 @@ class UserBackupPayload {
   /// تحويل إلى Map للسلسلة JSON
   Map<String, dynamic> toMap() => {
     'schemaVersion': schemaVersion,
+    'audioFilesIncluded': audioFilesIncluded,
     'isDarkMode': isDarkMode,
     'selectedFontSize': selectedFontSize,
     'selectedCity': selectedCity,
@@ -72,6 +78,7 @@ class UserBackupPayload {
       UserBackupPayload(
         schemaVersion:
             (map['schemaVersion'] as num?)?.toInt() ?? kBackupSchemaVersion,
+        audioFilesIncluded: map['audioFilesIncluded'] as bool? ?? false,
         isDarkMode: map['isDarkMode'] as bool? ?? false,
         selectedFontSize: map['selectedFontSize'] as String? ?? 'medium',
         selectedCity: map['selectedCity'] as String? ?? '',
@@ -90,6 +97,7 @@ class UserBackupPayload {
 
   UserBackupPayload copyWith({
     int? schemaVersion,
+    bool? audioFilesIncluded,
     bool? isDarkMode,
     String? selectedFontSize,
     String? selectedCity,
@@ -105,6 +113,7 @@ class UserBackupPayload {
   }) {
     return UserBackupPayload(
       schemaVersion: schemaVersion ?? this.schemaVersion,
+      audioFilesIncluded: audioFilesIncluded ?? this.audioFilesIncluded,
       isDarkMode: isDarkMode ?? this.isDarkMode,
       selectedFontSize: selectedFontSize ?? this.selectedFontSize,
       selectedCity: selectedCity ?? this.selectedCity,
