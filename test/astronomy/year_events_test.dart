@@ -29,6 +29,40 @@ void main() {
       expect(events.any((e) => e.nameAr == 'شروق الشمس'), isTrue);
     });
 
+    test('year timeline rise/set uses the exact local civil-day calculation', () {
+      const latitude = 40.7128;
+      const longitude = -74.0060;
+      final localDate = DateTime(2026, 3, 8);
+      final expected = const SkyCalculator().timesForDate(
+        localDate: localDate,
+        latitude: latitude,
+        longitude: longitude,
+      );
+      final events = const YearEventBuilder().buildMonth(
+        year: localDate.year,
+        month: localDate.month,
+        latitude: latitude,
+        longitude: longitude,
+      );
+
+      DateTime? timelineTime(String name) => events
+          .where((event) =>
+              event.category == SkyEventCategory.riseSet &&
+              event.nameAr == name &&
+              event.startsAtLocal.year == localDate.year &&
+              event.startsAtLocal.month == localDate.month &&
+              event.startsAtLocal.day == localDate.day)
+          .firstOrNull
+          ?.startsAtLocal;
+
+      expect(expected.sunrise, isNotNull);
+      expect(expected.sunset, isNotNull);
+      expect(timelineTime('شروق الشمس'), expected.sunrise);
+      expect(timelineTime('غروب الشمس'), expected.sunset);
+      expect(timelineTime('طلوع القمر'), expected.moonrise);
+      expect(timelineTime('غروب القمر'), expected.moonSet);
+    });
+
     test('كل حدث موثّق وفريد ومرتب زمنيًا', () {
       final events = const YearEventBuilder().buildMonth(
         year: 2027,
