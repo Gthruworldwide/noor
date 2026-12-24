@@ -20,10 +20,14 @@ UpdatePlatform currentUpdatePlatform() {
 }
 
 class AppUpdateException implements Exception {
-  const AppUpdateException(this.message, {this.cause});
+  const AppUpdateException(this.message, {this.cause, this.code});
+
+  /// يحتاج التطبيق إلى إذن تثبيت التطبيقات من إعدادات أندرويد.
+  static const String installPermissionRequired = 'permission_required';
 
   final String message;
   final Object? cause;
+  final String? code;
 
   @override
   String toString() => 'AppUpdateException: $message';

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -7,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:noor/core/prefs.dart';
 import 'package:noor/core/update/app_update_service.dart';
+import 'package:noor/core/update/app_updater_executor.dart';
 
 const _releaseAssets = [
   {
@@ -305,6 +307,130 @@ void main() {
         throwsA(isA<AppUpdateException>()),
       );
     });
+  });
+
+  group('Android installer flow', () {
+    test(
+      'downloads the APK into cache/updates with progress and installs it',
+      () async {
+        final temp = await Directory.systemTemp.createTemp('noor_android_upd_');
+        addTearDown(() async {
+          if (await temp.exists()) await temp.delete(recursive: true);
+        });
+        final apkBytes = utf8.encode('fake-apk-data');
+        var requests = 0;
+        final client = MockClient((request) async {
+          requests++;
+          return http.Response.bytes(
+            apkBytes,
+            200,
+            headers: {'content-length': '${apkBytes.length}'},
+          );
+        });
+        final calls = <(String, Object?)>[];
+        final executor = AppUpdaterExecutor(
+          client: client,
+          platformProvider: () => UpdatePlatform.android,
+          androidCacheDirProvider: () async => Directory(
+            '${temp.path}${Platform.pathSeparator}cache'
+            '${Platform.pathSeparator}updates',
+          ),
+          androidUpdaterInvoker: (method, arguments) async {
+            calls.add((method, arguments));
+            return 'started';
+          },
+        );
+        final update = AppUpdateInfo(
+          version: '1.1.1',
+          tagName: 'v1.1.1',
+          releaseNotes: 'notes',
+          releaseUrl:
+              'https://github.com/Gthruworldwide/noor/releases/tag/v1.1.1',
+          asset: UpdateAsset(
+            name: 'Noor-Android.apk',
+            downloadUrl: 'https://github.com/Gthruworldwide/noor/releases/download/v1.1.1/Noor-Android.apk',
+            sizeBytes: apkBytes.length,
+          ),
+        );
+
+        final progress = <double>[];
+        await executor.applyUpdate(update, onProgress: progress.add);
+
+        expect(requests, 1);
+        expect(progress, isNotEmpty);
+        expect(progress.first, 0);
+        expect(progress.last, 1.0);
+        final apk = File(
+          '${temp.path}${Platform.pathSeparator}cache'
+          '${Platform.pathSeparator}updates'
+          '${Platform.pathSeparator}Noor-Android.apk',
+        );
+        expect(await apk.exists(), isTrue);
+        expect(await apk.readAsBytes(), apkBytes);
+        expect(calls, hasLength(1));
+        expect(calls.single.$1, 'installApk');
+        final arguments = calls.single.$2! as Map;
+        expect(arguments['path'], apk.path);
+      },
+    );
+
+    test(
+      'permission requirement is surfaced and retry reuses the downloaded APK',
+      () async {
+        final temp = await Directory.systemTemp.createTemp(
+          'noor_android_perm_',
+        );
+        addTearDown(() async {
+          if (await temp.exists()) await temp.delete(recursive: true);
+        });
+        final apkBytes = utf8.encode('fake-apk-data');
+        var requests = 0;
+        var nativeResult = 'permission_required';
+        final client = MockClient((_) async {
+          requests++;
+          return http.Response.bytes(
+            apkBytes,
+            200,
+            headers: {'content-length': '${apkBytes.length}'},
+          );
+        });
+        final executor = AppUpdaterExecutor(
+          client: client,
+          platformProvider: () => UpdatePlatform.android,
+          androidCacheDirProvider: () async =>
+              Directory('${temp.path}${Platform.pathSeparator}updates'),
+          androidUpdaterInvoker: (_, _) async => nativeResult,
+        );
+        final update = AppUpdateInfo(
+          version: '1.1.1',
+          tagName: 'v1.1.1',
+          releaseNotes: '',
+          releaseUrl:
+              'https://github.com/Gthruworldwide/noor/releases/tag/v1.1.1',
+          asset: UpdateAsset(
+            name: 'Noor-Android.apk',
+            downloadUrl: 'https://github.com/Gthruworldwide/noor/releases/download/v1.1.1/Noor-Android.apk',
+            sizeBytes: apkBytes.length,
+          ),
+        );
+
+        await expectLater(
+          executor.applyUpdate(update, onProgress: (_) {}),
+          throwsA(
+            isA<AppUpdateException>().having(
+              (error) => error.code,
+              'code',
+              AppUpdateException.installPermissionRequired,
+            ),
+          ),
+        );
+        expect(requests, 1);
+
+        nativeResult = 'started';
+        await executor.applyUpdate(update, onProgress: (_) {});
+        expect(requests, 1);
+      },
+    );
   });
 
   test('last update check timestamp is persisted in preferences', () async {

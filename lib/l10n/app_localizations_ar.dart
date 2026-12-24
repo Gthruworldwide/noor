@@ -934,4 +934,15 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get appUpdatesDownloadFailed =>
       'تعذّر تحميل التحديث أو تجهيزه. حاول مرة أخرى.';
+
+  @override
+  String get appUpdatesAndroidInstallNote =>
+      'سيُنزَّل ملف التحديث داخل التطبيق ثم يُفتح مثبّت أندرويد. قد يلزم السماح لنور بتثبيت التطبيقات.';
+
+  @override
+  String get appUpdatesInstalling => 'جارٍ فتح مثبّت أندرويد…';
+
+  @override
+  String get appUpdatesInstallPermissionRequired =>
+      'اسمح لنور بتثبيت التطبيقات من إعدادات الجهاز، ثم اضغط «إعادة المحاولة».';
 }

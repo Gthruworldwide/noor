@@ -265,5 +265,8 @@
   "appUpdatesPreparing": "جارٍ فك الضغط وتجهيز التحديث…",
   "appUpdatesRestarting": "سيُغلق التطبيق لتطبيق التحديث ثم يُعاد تشغيله تلقائيًا.",
   "appUpdatesOpenBrowser": "سيُفتح رابط التحميل المباشر في المتصفح.",
-  "appUpdatesDownloadFailed": "تعذّر تحميل التحديث أو تجهيزه. حاول مرة أخرى."
+  "appUpdatesDownloadFailed": "تعذّر تحميل التحديث أو تجهيزه. حاول مرة أخرى.",
+  "appUpdatesAndroidInstallNote": "سيُنزَّل ملف التحديث داخل التطبيق ثم يُفتح مثبّت أندرويد. قد يلزم السماح لنور بتثبيت التطبيقات.",
+  "appUpdatesInstalling": "جارٍ فتح مثبّت أندرويد…",
+  "appUpdatesInstallPermissionRequired": "اسمح لنور بتثبيت التطبيقات من إعدادات الجهاز، ثم اضغط «إعادة المحاولة»."
 }

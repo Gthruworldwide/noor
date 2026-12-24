@@ -1687,6 +1687,24 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تعذّر تحميل التحديث أو تجهيزه. حاول مرة أخرى.'**
   String get appUpdatesDownloadFailed;
+
+  /// No description provided for @appUpdatesAndroidInstallNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيُنزَّل ملف التحديث داخل التطبيق ثم يُفتح مثبّت أندرويد. قد يلزم السماح لنور بتثبيت التطبيقات.'**
+  String get appUpdatesAndroidInstallNote;
+
+  /// No description provided for @appUpdatesInstalling.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ فتح مثبّت أندرويد…'**
+  String get appUpdatesInstalling;
+
+  /// No description provided for @appUpdatesInstallPermissionRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح لنور بتثبيت التطبيقات من إعدادات الجهاز، ثم اضغط «إعادة المحاولة».'**
+  String get appUpdatesInstallPermissionRequired;
 }
 
 class _AppLocalizationsDelegate

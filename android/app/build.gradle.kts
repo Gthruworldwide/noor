@@ -3,9 +3,16 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("com.google.gms.google-services")
+    id("com.google.gms.google-services") apply false
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// google-services.json مستبعد من Git؛ لا نطبّق Google Services plugin إلا عند
+// وجود الملف محليًا أو عند حقنه من GitHub Secrets في CI حتى لا يفشل بناء
+// Android في المستودع العام، بينما تبقى خيارات Firebase في Dart كما هي.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 // توقيع الإصدار: يُقرأ من android/key.properties (مستبعد من Git) عند وجوده فقط.

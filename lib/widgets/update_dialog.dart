@@ -44,18 +44,24 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
   bool _busy = false;
   bool _preparing = false;
   bool _failed = false;
+  String? _failureCode;
   double _progress = 0;
 
   Future<void> _startUpdate() async {
     if (_busy) return;
+    final platform = widget.executor.platform;
+    final downloadsInApp =
+        platform == UpdatePlatform.windows ||
+        platform == UpdatePlatform.android;
     setState(() {
       _busy = true;
       _failed = false;
+      _failureCode = null;
       _preparing = false;
       _progress = 0;
     });
     try {
-      if (widget.executor.platform == UpdatePlatform.windows) {
+      if (downloadsInApp) {
         await widget.executor.applyUpdate(
           widget.update,
           onProgress: (value) {
@@ -75,17 +81,22 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
           },
         );
         if (!mounted) return;
+        if (platform == UpdatePlatform.android) {
+          Navigator.of(context).pop();
+          return;
+        }
         setState(() => _busy = false);
       } else {
         await widget.executor.applyUpdate(widget.update, onProgress: (_) {});
         if (!mounted) return;
         Navigator.of(context).pop();
       }
-    } on AppUpdateException {
+    } on AppUpdateException catch (error) {
       if (!mounted) return;
       setState(() {
         _busy = false;
         _failed = true;
+        _failureCode = error.code;
         _preparing = false;
       });
     } catch (_) {
@@ -93,6 +104,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
       setState(() {
         _busy = false;
         _failed = true;
+        _failureCode = null;
         _preparing = false;
       });
     }
@@ -102,7 +114,13 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final isWindows = widget.executor.platform == UpdatePlatform.windows;
+    final platform = widget.executor.platform;
+    final isAndroid = platform == UpdatePlatform.android;
+    final instruction = switch (platform) {
+      UpdatePlatform.windows => l10n.appUpdatesRestarting,
+      UpdatePlatform.android => l10n.appUpdatesAndroidInstallNote,
+      _ => l10n.appUpdatesOpenBrowser,
+    };
     final sizeText = formatUpdateSize(widget.update.sizeBytes, l10n);
     final notes = widget.update.releaseNotes.trim();
 
@@ -136,12 +154,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  isWindows
-                      ? l10n.appUpdatesRestarting
-                      : l10n.appUpdatesOpenBrowser,
-                  style: theme.textTheme.bodySmall,
-                ),
+                Text(instruction, style: theme.textTheme.bodySmall),
                 if (notes.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Text(
@@ -172,7 +185,9 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
                   const SizedBox(height: 6),
                   Text(
                     _preparing
-                        ? l10n.appUpdatesPreparing
+                        ? isAndroid
+                              ? l10n.appUpdatesInstalling
+                              : l10n.appUpdatesPreparing
                         : _progress < 0
                         ? l10n.appUpdatesDownloadingUnknown
                         : l10n.appUpdatesDownloading(
@@ -185,7 +200,9 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
                 if (_failed) ...[
                   const SizedBox(height: 10),
                   Text(
-                    l10n.appUpdatesDownloadFailed,
+                    _failureCode == AppUpdateException.installPermissionRequired
+                        ? l10n.appUpdatesInstallPermissionRequired
+                        : l10n.appUpdatesDownloadFailed,
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ],

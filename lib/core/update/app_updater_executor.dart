@@ -3,18 +3,24 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_update_service.dart';
 
-/// ينفّذ تحميل التحديث وتطبيقه: تحديث ذاتي على Windows، وفتح رابط التحميل على غيرها.
+/// ينفّذ تحميل التحديث وتطبيقه: تثبيت ذاتي على Android، وتحديث ذاتي على
+/// Windows، وفتح رابط التحميل على macOS.
 class AppUpdaterExecutor {
   AppUpdaterExecutor({
     http.Client? client,
     UpdatePlatform Function()? platformProvider,
     Future<bool> Function(Uri uri)? urlOpener,
     Directory Function()? tempRootProvider,
+    Future<Directory> Function()? androidCacheDirProvider,
+    Future<Object?> Function(String method, Object? arguments)?
+    androidUpdaterInvoker,
     String? executablePath,
     int? currentProcessId,
     void Function(int exitCode)? exitApp,
@@ -22,14 +28,24 @@ class AppUpdaterExecutor {
        _platformProvider = platformProvider ?? currentUpdatePlatform,
        _urlOpener = urlOpener ?? _openExternal,
        _tempRootProvider = tempRootProvider ?? (() => Directory.systemTemp),
+       _androidCacheDirProvider =
+           androidCacheDirProvider ?? _defaultAndroidUpdatesDir,
+       _androidUpdaterInvoker = androidUpdaterInvoker ?? _invokeAndroidUpdater,
        _executablePath = executablePath ?? Platform.resolvedExecutable,
        _currentProcessId = currentProcessId ?? pid,
        _exitApp = exitApp ?? exit;
+
+  static const MethodChannel _updaterChannel = MethodChannel(
+    'com.noorapp.noor/updater',
+  );
 
   final http.Client _client;
   final UpdatePlatform Function() _platformProvider;
   final Future<bool> Function(Uri uri) _urlOpener;
   final Directory Function() _tempRootProvider;
+  final Future<Directory> Function() _androidCacheDirProvider;
+  final Future<Object?> Function(String method, Object? arguments)
+  _androidUpdaterInvoker;
   final String _executablePath;
   final int _currentProcessId;
   final void Function(int exitCode) _exitApp;
@@ -38,6 +54,17 @@ class AppUpdaterExecutor {
 
   static Future<bool> _openExternal(Uri uri) =>
       launchUrl(uri, mode: LaunchMode.externalApplication);
+
+  static Future<Object?> _invokeAndroidUpdater(
+    String method,
+    Object? arguments,
+  ) => _updaterChannel.invokeMethod<Object?>(method, arguments);
+
+  /// مجلد cache/updates على أندرويد حيث يشارك FileProvider ملف APK.
+  static Future<Directory> _defaultAndroidUpdatesDir() async {
+    final cache = await getTemporaryDirectory();
+    return Directory('${cache.path}${Platform.pathSeparator}updates');
+  }
 
   /// [onProgress] يعطي 0..1، أو قيمة سالبة عندما يكون الحجم غير معروف.
   Future<void> applyUpdate(
@@ -48,10 +75,76 @@ class AppUpdaterExecutor {
       case UpdatePlatform.windows:
         await _applyWindowsUpdate(update, onProgress);
       case UpdatePlatform.android:
+        await _applyAndroidUpdate(update, onProgress);
       case UpdatePlatform.macOS:
       case UpdatePlatform.unsupported:
         await _openDownloadInBrowser(update);
     }
+  }
+
+  Future<void> _applyAndroidUpdate(
+    AppUpdateInfo update,
+    void Function(double progress) onProgress,
+  ) async {
+    final asset = update.asset;
+    if (asset == null || !asset.name.toLowerCase().endsWith('.apk')) {
+      throw const AppUpdateException('No Android update package found');
+    }
+    final uri = Uri.tryParse(asset.downloadUrl);
+    if (uri == null || uri.scheme != 'https') {
+      throw const AppUpdateException('Update link must use HTTPS');
+    }
+
+    final updatesDir = await _androidCacheDirProvider();
+    await updatesDir.create(recursive: true);
+    final apkFile = File(
+      '${updatesDir.path}${Platform.pathSeparator}Noor-Android.apk',
+    );
+
+    // عند إعادة المحاولة بعد منح إذن التثبيت نعيد استخدام نفس الملف
+    // إذا طابق حجمه المعلن، فلا نعيد تنزيل الحزمة كاملة.
+    final expectedSize = asset.sizeBytes;
+    final alreadyDownloaded =
+        expectedSize != null &&
+        expectedSize > 0 &&
+        await apkFile.exists() &&
+        await apkFile.length() == expectedSize;
+
+    if (alreadyDownloaded) {
+      onProgress(1);
+    } else {
+      onProgress(0);
+      await for (final progress in downloadToFile(
+        url: uri,
+        destination: apkFile,
+        totalBytes: expectedSize,
+      )) {
+        onProgress(progress);
+      }
+    }
+
+    onProgress(1);
+    final Object? result;
+    try {
+      result = await _androidUpdaterInvoker('installApk', <String, Object>{
+        'path': apkFile.path,
+      });
+    } on PlatformException catch (error) {
+      throw AppUpdateException(
+        'Could not start the Android installer',
+        cause: error,
+      );
+    }
+    if (result == 'started') return;
+    if (result == AppUpdateException.installPermissionRequired) {
+      throw const AppUpdateException(
+        'Install permission required',
+        code: AppUpdateException.installPermissionRequired,
+      );
+    }
+    throw AppUpdateException(
+      'Unexpected Android installer result: ${result ?? 'null'}',
+    );
   }
 
   Future<void> _openDownloadInBrowser(AppUpdateInfo update) async {

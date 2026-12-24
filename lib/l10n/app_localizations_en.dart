@@ -941,4 +941,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appUpdatesDownloadFailed =>
       'Could not download or prepare the update. Try again.';
+
+  @override
+  String get appUpdatesAndroidInstallNote =>
+      'The update will be downloaded in the app and then the Android installer will open. You may need to allow Noor to install apps.';
+
+  @override
+  String get appUpdatesInstalling => 'Opening the Android installer…';
+
+  @override
+  String get appUpdatesInstallPermissionRequired =>
+      'Allow Noor to install apps in device settings, then tap Retry.';
 }
