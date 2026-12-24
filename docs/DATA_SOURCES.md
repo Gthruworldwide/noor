@@ -74,7 +74,7 @@ For a release that markets the app as a trusted hadith reference, add an indepen
 - API base: `https://hadeethenc.com/api/v1`. The category-based API remains useful for lookups and diagnostics, but it is not the canonical full-archive import path because listing by root categories does not guarantee inclusion of records with no category mapping.
 - Preserve source text, grade, attribution, explanation, reference and category IDs as returned. Missing fields remain missing; do not infer a grade, narrator, chain or reference. Search normalization is separate from displayed text.
 - The current app decoder displays only a subset of the imported source fields. Extra retained fields are not user-visible until the data model and UI explicitly support them.
-- The manifest uses `sourceId: hadeethenc`; source hashes and snapshot date are provenance metadata, not a replacement for visible attribution.
+- The manifest identifies the collection with `id: hadeethenc` and `source: HadeethEnc.com`; individual hadith records retain `sourceId` where applicable. Source hashes and snapshot date are provenance metadata, not a replacement for visible attribution.
 - No complete HadeethEnc data files are stored in the public repository. See `docs/CONTENT_SOURCES_AND_PERMISSIONS.md` for the complete conditions and release checklist.
 
 ### IslamHouse.com
