@@ -568,6 +568,40 @@ class AppDatabase {
     return rows.map((r) => r['ref_key'] as String).toList();
   }
 
+  /// استعادة ذرّية لبيانات المستخدم القادمة من نسخة احتياطية.
+  ///
+  /// تُجرى إعادة كتابة المفضلة (Quran) واستبدال سجل التنزيلات داخل معاملة
+  /// SQLite واحدة؛ أي خطأ داخل المعاملة يلغي كل التغييرات ولا يترك نصف استعادة.
+  Future<void> restoreUserData({
+    required List<String> favoriteSurahs,
+    List<DownloadItem>? downloads,
+  }) async {
+    final d = await db;
+    await d.transaction((txn) async {
+      final b = txn.batch();
+      b.delete('favorites', where: 'kind = ?', whereArgs: const ['quran']);
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (var i = 0; i < favoriteSurahs.length; i++) {
+        b.insert('favorites', <String, Object?>{
+          'kind': 'quran',
+          'ref_key': favoriteSurahs[i],
+          'created_at': now - i,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      if (downloads != null) {
+        b.delete('downloads');
+        for (final item in downloads) {
+          b.insert(
+            'downloads',
+            item.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+      }
+      await b.commit(noResult: true);
+    });
+  }
+
   /// P1: حفظ أرشيف الحديث محميّ من الكتابة في جداول غير منشأة.
   ///
   /// `hadith_collections`/`hadith_sources` تُنشأ صراحةً في `_create`، ونُنشئها
