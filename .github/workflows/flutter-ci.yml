@@ -34,6 +34,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.1'
           channel: stable
           cache: true
 
@@ -58,4 +59,8 @@ jobs:
         run: flutter analyze --fatal-infos
 
       - name: Run tests
+        env:
+          # The Cairo sunrise assertions intentionally verify Cairo civil time,
+          # not the UTC clock used by GitHub-hosted Ubuntu runners.
+          TZ: Africa/Cairo
         run: flutter test --reporter expanded
