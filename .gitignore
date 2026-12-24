@@ -90,3 +90,8 @@ app.*.map.json
 .env
 
 .env
+
+# External Islamic datasets (fetched via scripts, not redistributed in public repo)
+assets/data/hadith/ar/hadeethenc.json
+assets/data/hadith/en/hadeethenc.json
+assets/data/quran/quranenc_english_saheeh.json
