@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../core/failures.dart';
+import '../data/hadeethenc_archive_decoder.dart';
 import '../models/hadith_archive.dart';
 import '../models/hadith_chapter.dart';
 import '../models/hadith_collection_ref.dart';
@@ -89,7 +90,8 @@ class _BookScreenState extends State<BookScreen> {
         widget.book.id,
         language: language,
       );
-      if (!mounted) return;
+      // تجاهل نتيجة تحميل لغة قديمة إذا تغيّرت لغة الواجهة أثناء الانتظار.
+      if (!mounted || _loadedLanguage != language) return;
       final chapters = archive.collection.chapters;
       final resolvedInitial = _resolveSectionId(
         chapters,
@@ -106,7 +108,7 @@ class _BookScreenState extends State<BookScreen> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || _loadedLanguage != language) return;
       setState(() {
         _loading = false;
         _error = MessageFailure(_errorMessage(e, language));
@@ -115,13 +117,17 @@ class _BookScreenState extends State<BookScreen> {
   }
 
   String _errorMessage(dynamic e, HadithLanguage language) {
+    final isEn = language == HadithLanguage.english;
+    if (e is HadeethEncDataException) {
+      return isEn
+          ? 'Could not load the book'
+          : 'تعذّر تحميل الكتاب: ${e.message}';
+    }
     final s = e.toString();
     if (s.contains('Failed to load book') || s.contains('No chapters')) {
       return s;
     }
-    return language == HadithLanguage.english
-        ? 'Could not load the book'
-        : 'تعذّر تحميل الكتاب';
+    return isEn ? 'Could not load the book' : 'تعذّر تحميل الكتاب';
   }
 
   bool _matchesFocus(HadithEntry hadith) =>

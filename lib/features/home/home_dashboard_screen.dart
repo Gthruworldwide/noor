@@ -484,11 +484,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Text(
-                    '${withSurahPrefix(_ayahSurahName)} · الآية ${ayah.numberInSurah}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                  Expanded(
+                    child: Text(
+                      '${withSurahPrefix(_ayahSurahName)} · الآية ${ayah.numberInSurah}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   const Icon(Icons.open_in_new, size: 16),
                 ],
               ),
@@ -550,11 +554,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Text(
-                    'HadeethEnc.com · ${hadith.chapterTitle}',
-                    style: theme.textTheme.labelSmall,
+                  Expanded(
+                    child: Text(
+                      'HadeethEnc.com · ${hadith.chapterTitle}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall,
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   const Icon(Icons.open_in_new, size: 16),
                 ],
               ),

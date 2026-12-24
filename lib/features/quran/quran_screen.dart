@@ -406,36 +406,45 @@ class _QuranScreenState extends State<QuranScreen> {
       Localizations.localeOf(context).languageCode == 'en';
 
   String _surahTitle(int number) =>
-      _isEnglish(context) ? surahNameEnDisplay(number) : surahNameAr(number);
+      surahDisplayTitle(number, isEnglish: _isEnglish(context));
 
-  String _ayahCountLabel(Surah s) {
-    if (_isEnglish(context)) {
-      return s.ayahCount == 1 ? '1 verse' : '${s.ayahCount} verses';
-    }
-    if (s.ayahCount == 2) return '2 آيتان';
-    final isPlural = s.ayahCount >= 3 && s.ayahCount <= 10;
-    return '${s.ayahCount} ${isPlural ? 'آيات' : 'آية'}';
-  }
+  String _ayahCountLabel(Surah s) =>
+      surahAyahCountLabel(s.ayahCount, isEnglish: _isEnglish(context));
 
   /// مثال عربي: «7 آيات · مكية»، وبالإنجليزية: «7 verses · Meccan».
-  String _surahSubtitle(Surah s) {
-    final isEn = _isEnglish(context);
-    final countLabel = _ayahCountLabel(s);
-    final revelation = isEn
-        ? (s.revelationType == 'Meccan'
-              ? 'Meccan'
-              : s.revelationType == 'Medinan'
-              ? 'Medinan'
-              : s.revelationType)
-        : _revelationAr(s.revelationType);
-    return '$countLabel · $revelation';
-  }
+  String _surahSubtitle(Surah s) =>
+      surahSubtitleLabel(s, isEnglish: _isEnglish(context));
+}
 
-  String _revelationAr(String t) {
-    if (t == 'Meccan') return 'مكية';
-    if (t == 'Medinan') return 'مدنية';
-    return t;
-  }
+/// اسم السورة للعرض حسب لغة الواجهة: العربي من كتالوج المصحف، والإنجليزي
+/// من الأسماء الإنجليزية الرسمية.
+String surahDisplayTitle(int number, {required bool isEnglish}) =>
+    isEnglish ? surahNameEnDisplay(number) : surahNameAr(number);
+
+/// صياغة عدد الآيات بالعربية أو الإنجليزية مع مراعاة المفرد والمثنى والجمع.
+String surahAyahCountLabel(int count, {required bool isEnglish}) {
+  if (isEnglish) return count == 1 ? '1 verse' : '$count verses';
+  if (count == 2) return '2 آيتان';
+  final isPlural = count >= 3 && count <= 10;
+  return '$count ${isPlural ? 'آيات' : 'آية'}';
+}
+
+/// النص الفرعي لبطاقة السورة بالترتيب المناسب للعرض من اليمين لليسار:
+/// «7 آيات · مكية» بالعربية و«7 verses · Meccan» بالإنجليزية.
+String surahSubtitleLabel(Surah s, {required bool isEnglish}) {
+  final countLabel = surahAyahCountLabel(s.ayahCount, isEnglish: isEnglish);
+  final revelation = isEnglish
+      ? (s.revelationType == 'Meccan'
+            ? 'Meccan'
+            : s.revelationType == 'Medinan'
+            ? 'Medinan'
+            : s.revelationType)
+      : (s.revelationType == 'Meccan'
+            ? 'مكية'
+            : s.revelationType == 'Medinan'
+            ? 'مدنية'
+            : s.revelationType);
+  return '$countLabel · $revelation';
 }
 
 class SurahReaderPage extends StatefulWidget {
