@@ -179,7 +179,8 @@ class _AppSourcesScreenState extends State<AppSourcesScreen> {
                 subtitle: Text(
                   'الموقع الإسلامي بلغات العالم (كتب ومقالات وصوت وفيديو؛ '
                   'مرجع للنشر متعدد اللغات، ولا يُستورد منه نص ديني تلقائيًا '
-                  'في هذا الإصدار) — https://islamhouse.com',
+                  'في هذا الإصدار) — https://islamhouse.com — '
+                  'للتواصل العام: admin@islamhouse.com',
                 ),
               ),
             ],
