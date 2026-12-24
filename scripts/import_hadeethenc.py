@@ -26,13 +26,15 @@
       --ar-db D:\\Noor_Datasets\\hadeethenc\\ar.sqlite \
       --en-db D:\\Noor_Datasets\\hadeethenc\\en.sqlite
 
-ثم بعد مراجعة التقرير:
+في CI والإصدارات تُجلب الملفات مباشرةً من صفحة التنزيلات الرسمية:
 
-    py -3 scripts/import_hadeethenc.py ... --write
+    py -3 scripts/fetch_hadeethenc_sqlite.py --out-dir build/hadeethenc
+    py -3 scripts/import_hadeethenc.py --ar-db build/hadeethenc/ar.sqlite \
+      --en-db build/hadeethenc/en.sqlite --project-root . --write --replace-existing
 
-ولإعادة توليد ملفات موجودة بعد المراجعة:
-
-    py -3 scripts/import_hadeethenc.py ... --write --replace-existing
+يُرفض تغيّر عدد الأحاديث أو التصنيفات أو الأبواب مقارنةً بآخر بيان معتمد.
+بعد مراجعة اللقطة الرسمية فقط، يمكن قبول التغيير صراحةً باستخدام
+`--allow-count-change`.
 """
 
 from __future__ import annotations
@@ -864,18 +866,23 @@ def _check_source_counts(
     )
     if previous is None:
         return
-    old_ar = previous.get("hadithCount")
-    old_en = previous.get("enHadithCount")
-    new_ar = ar_archive["hadithCount"]
-    new_en = en_archive["hadithCount"]
+    checks = (
+        ("hadithCount", ar_archive["hadithCount"]),
+        ("enHadithCount", en_archive["hadithCount"]),
+        ("chapterCount", ar_archive["chapterCount"]),
+        ("enChapterCount", en_archive["chapterCount"]),
+        ("categoryCount", ar_archive["categoryCount"]),
+        ("enCategoryCount", en_archive["categoryCount"]),
+    )
     changes = []
-    if old_ar != new_ar:
-        changes.append(f"ar {old_ar!r} -> {new_ar}")
-    if old_en != new_en:
-        changes.append(f"en {old_en!r} -> {new_en}")
+    for field, new_value in checks:
+        old_value = previous.get(field)
+        if old_value is not None and old_value != new_value:
+            changes.append(f"{field} {old_value!r} -> {new_value}")
     if changes and not allow_count_change:
         raise ImportValidationError(
-            "تغيّر عدد سجلات المصدر مقارنة باللقطة المعتمدة: "
+            "تغيّرت أعداد الأحاديث أو التصنيفات أو الأبواب مقارنة باللقطة "
+            "المعتمدة: "
             + ", ".join(changes)
             + ". راجع ملفات المصدر الرسمية ثم أعد التشغيل مع "
             "--allow-count-change لقبول التغيير صراحةً."
