@@ -47,8 +47,8 @@ Before each release:
 
 1. Check the QuranEnc developer/download page and HadeethEnc download page for current content and terms.
 2. Fetch the current QuranEnc translation metadata and all 114 surahs using `scripts/fetch_quranenc.py`.
-3. Fetch Arabic and English HadeethEnc categories, IDs, and full records using `scripts/import_hadeethenc_api.py`.
-4. Validate response schemas, exact source IDs, complete coverage, category references, source version metadata, and all required app invariants.
+3. Download the latest Arabic and English SQLite files from the official HadeethEnc downloads page using `scripts/fetch_hadeethenc_sqlite.py`, then import them with `scripts/import_hadeethenc.py`.
+4. Validate SQLite integrity, required schema, complete hadith records, all category mappings (including unclassified records), source hashes, and app invariants. A changed record count is a release gate and requires explicit review with `--allow-count-change`.
 5. Compare changed counts/versions with the last accepted snapshot. A changed count is a review gate, not a reason to invent or drop records.
 6. Run content-integrity tests, Flutter analyze, and the full Flutter test suite.
 7. Bundle the freshly fetched files into the release package. Do not commit generated datasets.
@@ -73,9 +73,9 @@ Only add these resources after implementing source-specific import, version trac
 
 Preserve the full published text and available metadata verbatim. Keep source IDs, grades, attribution/references, explanations, and categories only as returned by the source. Missing fields remain missing; do not infer a grade, narrator, chain, attribution, or reference.
 
-The current Noor archive decoder displays only a subset of the available API data. Retaining extra JSON fields does not mean they are currently displayed. Any UI expansion must preserve the source text and identify the source clearly.
+The official HadeethEnc download page provides SQLite, CSV, Excel, and PDF formats. Noor uses the official Arabic and English SQLite downloads as its canonical complete dataset. The build-only downloader `scripts/fetch_hadeethenc_sqlite.py` follows the official download links, validates the SQLite header, integrity check, required tables and columns, and writes only to the ignored `build/hadeethenc/` directory. `scripts/import_hadeethenc.py` then preserves all hadith records and category mappings, including records without a category, and creates the local JSON assets for app packaging.
 
-The API importer is `scripts/import_hadeethenc_api.py`; the existing SQLite importer remains a separate legacy/local workflow. The release workflow must use the API importer so it fetches a fresh snapshot without requiring a maintainer to upload database files.
+The archive decoder currently displays only a subset of the available source fields. Retaining extra JSON fields does not mean they are currently displayed. Any UI expansion must preserve source text and identify the source clearly. The category-based API listing is not used as the canonical full archive because it does not guarantee inclusion of records without category mappings.
 
 ## 6. Audio rights boundary
 
