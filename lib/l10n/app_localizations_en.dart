@@ -855,4 +855,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get indexCategoryScreen => 'Screens';
+
+  @override
+  String get appUpdatesTitle => 'App updates';
+
+  @override
+  String appUpdatesCurrentVersion(Object version) {
+    return 'Current version: $version';
+  }
+
+  @override
+  String appUpdatesLastCheck(Object time) {
+    return 'Last checked: $time';
+  }
+
+  @override
+  String get appUpdatesNeverChecked => 'Not checked yet';
+
+  @override
+  String get appUpdatesAutoNote =>
+      'Updates are checked automatically when Data Saver is off (once every 12 hours).';
+
+  @override
+  String get appUpdatesCheckNow => 'Check for updates';
+
+  @override
+  String get appUpdatesChecking => 'Checking for updates…';
+
+  @override
+  String appUpdatesUpToDate(Object version) {
+    return 'You are on the latest version ($version).';
+  }
+
+  @override
+  String get appUpdatesCheckFailed =>
+      'Could not check for updates. Check your connection and try again.';
+
+  @override
+  String get appUpdatesAvailableTitle => 'Update available';
+
+  @override
+  String appUpdatesVersionLine(Object version) {
+    return 'Version $version';
+  }
+
+  @override
+  String appUpdatesSizeLabel(Object size) {
+    return 'File size: $size';
+  }
+
+  @override
+  String get appUpdatesSizeUnknown => 'Unknown';
+
+  @override
+  String get appUpdatesNotesTitle => 'Release notes';
+
+  @override
+  String get appUpdatesNow => 'Update now';
+
+  @override
+  String get appUpdatesLater => 'Later';
+
+  @override
+  String get appUpdatesRetry => 'Retry';
+
+  @override
+  String appUpdatesDownloading(Object percent) {
+    return 'Downloading update… $percent%';
+  }
+
+  @override
+  String get appUpdatesDownloadingUnknown => 'Downloading update…';
+
+  @override
+  String get appUpdatesPreparing => 'Extracting and preparing the update…';
+
+  @override
+  String get appUpdatesRestarting =>
+      'The app will close to apply the update and restart automatically.';
+
+  @override
+  String get appUpdatesOpenBrowser =>
+      'The direct download link will open in your browser.';
+
+  @override
+  String get appUpdatesDownloadFailed =>
+      'Could not download or prepare the update. Try again.';
 }

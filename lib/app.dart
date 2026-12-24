@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
+import 'core/di.dart';
 import 'core/locale/locale_controller.dart';
 import 'core/prefs.dart';
 import 'core/theme/noor_theme.dart';
 import 'features/shell.dart';
+import 'widgets/update_dialog.dart';
 
 class NoorApp extends StatefulWidget {
   const NoorApp({super.key});
@@ -16,10 +20,12 @@ class NoorApp extends StatefulWidget {
 class _NoorAppState extends State<NoorApp> {
   ThemeMode _mode = ThemeMode.system;
   Locale _locale = const Locale('ar');
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
+    appUpdateService.availableUpdate.addListener(_onUpdateAvailable);
     AppPrefs.darkMode().then((dark) {
       if (!mounted) return;
       setState(() => _mode = dark ? ThemeMode.dark : ThemeMode.light);
@@ -27,6 +33,30 @@ class _NoorAppState extends State<NoorApp> {
     LocaleController.locale().then((loc) {
       if (!mounted) return;
       setState(() => _locale = loc);
+    });
+  }
+
+  @override
+  void dispose() {
+    appUpdateService.availableUpdate.removeListener(_onUpdateAvailable);
+    super.dispose();
+  }
+
+  void _onUpdateAvailable() {
+    final update = appUpdateService.availableUpdate.value;
+    if (update == null || !mounted) return;
+    appUpdateService.consumeAvailableUpdate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final context = _navigatorKey.currentContext;
+      if (context == null) return;
+      unawaited(
+        showUpdateAvailableDialog(
+          context,
+          update: update,
+          executor: appUpdaterExecutor,
+        ),
+      );
     });
   }
 
@@ -48,6 +78,7 @@ class _NoorAppState extends State<NoorApp> {
     return MaterialApp(
       title: AppLocalizations.of(context)?.appName ?? 'نور',
       debugShowCheckedModeBanner: false,
+      navigatorKey: _navigatorKey,
       locale: _locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: [

@@ -849,4 +849,89 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get indexCategoryScreen => 'الشاشات';
+
+  @override
+  String get appUpdatesTitle => 'تحديثات التطبيق';
+
+  @override
+  String appUpdatesCurrentVersion(Object version) {
+    return 'الإصدار الحالي: $version';
+  }
+
+  @override
+  String appUpdatesLastCheck(Object time) {
+    return 'آخر فحص: $time';
+  }
+
+  @override
+  String get appUpdatesNeverChecked => 'لم يُجرَ فحص بعد';
+
+  @override
+  String get appUpdatesAutoNote =>
+      'يُفحص التحديث تلقائيًا عند تعطيل توفير البيانات (مرة كل 12 ساعة).';
+
+  @override
+  String get appUpdatesCheckNow => 'التحقق من وجود تحديثات';
+
+  @override
+  String get appUpdatesChecking => 'جارٍ التحقق من التحديثات…';
+
+  @override
+  String appUpdatesUpToDate(Object version) {
+    return 'أنت تستخدم أحدث إصدار ($version).';
+  }
+
+  @override
+  String get appUpdatesCheckFailed =>
+      'تعذّر التحقق من التحديثات. تحقق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String get appUpdatesAvailableTitle => 'تحديث جديد متاح';
+
+  @override
+  String appUpdatesVersionLine(Object version) {
+    return 'الإصدار $version';
+  }
+
+  @override
+  String appUpdatesSizeLabel(Object size) {
+    return 'حجم الملف: $size';
+  }
+
+  @override
+  String get appUpdatesSizeUnknown => 'غير معروف';
+
+  @override
+  String get appUpdatesNotesTitle => 'ملخص التحديثات';
+
+  @override
+  String get appUpdatesNow => 'تحديث الآن';
+
+  @override
+  String get appUpdatesLater => 'لاحقًا';
+
+  @override
+  String get appUpdatesRetry => 'إعادة المحاولة';
+
+  @override
+  String appUpdatesDownloading(Object percent) {
+    return 'جارٍ تحميل التحديث… $percent%';
+  }
+
+  @override
+  String get appUpdatesDownloadingUnknown => 'جارٍ تحميل التحديث…';
+
+  @override
+  String get appUpdatesPreparing => 'جارٍ فك الضغط وتجهيز التحديث…';
+
+  @override
+  String get appUpdatesRestarting =>
+      'سيُغلق التطبيق لتطبيق التحديث ثم يُعاد تشغيله تلقائيًا.';
+
+  @override
+  String get appUpdatesOpenBrowser => 'سيُفتح رابط التحميل المباشر في المتصفح.';
+
+  @override
+  String get appUpdatesDownloadFailed =>
+      'تعذّر تحميل التحديث أو تجهيزه. حاول مرة أخرى.';
 }

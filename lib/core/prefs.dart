@@ -30,6 +30,7 @@ class AppPrefs {
   static const _developerMode = 'developer_mode';
   static const _appLocale = 'app_locale';
   static const _radioDataSaver = 'radio_data_saver';
+  static const _lastUpdateCheckAt = 'update_last_check_at';
 
   /// إشعارات الفلك اختيارية وافتراضها مغلق؛ لا تُطلب أذونات إشعارات جديدة هنا.
   static const List<String> astroNotificationCategories = [
@@ -63,6 +64,12 @@ class AppPrefs {
       (await instance).getBool(_radioDataSaver) ?? true;
   static Future<void> setRadioDataSaver(bool v) async =>
       (await instance).setBool(_radioDataSaver, v);
+
+  /// توقيت آخر فحص لتحديثات التطبيق بالمللي ثانية (لحد مرة كل 12 ساعة).
+  static Future<int?> lastUpdateCheckAt() async =>
+      (await instance).getInt(_lastUpdateCheckAt);
+  static Future<void> setLastUpdateCheckAt(int milliseconds) async =>
+      (await instance).setInt(_lastUpdateCheckAt, milliseconds);
 
   static Future<double> quranFontSize() async =>
       (await instance).getDouble(_fontSize) ?? 26;

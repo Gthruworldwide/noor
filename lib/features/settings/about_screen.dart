@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_version.dart';
 import '../../core/prefs.dart';
 import 'request_diagnostics_screen.dart';
 import 'sources_screen.dart';
@@ -24,6 +25,7 @@ class AboutScreen extends StatefulWidget {
 class _AboutScreenState extends State<AboutScreen> {
   int _versionTaps = 0;
   bool _developerMode = false;
+  String _version = kFallbackAppVersion;
 
   @override
   void initState() {
@@ -31,6 +33,10 @@ class _AboutScreenState extends State<AboutScreen> {
     AppPrefs.developerMode().then((enabled) {
       if (!mounted) return;
       setState(() => _developerMode = enabled);
+    });
+    readAppVersion().then((version) {
+      if (!mounted) return;
+      setState(() => _version = version);
     });
   }
 
@@ -73,7 +79,7 @@ class _AboutScreenState extends State<AboutScreen> {
             child: GestureDetector(
               onTap: _onVersionTap,
               child: Text(
-                'نور 1.0.0',
+                'نور $_version',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),

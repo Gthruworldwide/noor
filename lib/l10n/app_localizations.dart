@@ -1549,6 +1549,144 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الشاشات'**
   String get indexCategoryScreen;
+
+  /// No description provided for @appUpdatesTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديثات التطبيق'**
+  String get appUpdatesTitle;
+
+  /// No description provided for @appUpdatesCurrentVersion.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإصدار الحالي: {version}'**
+  String appUpdatesCurrentVersion(Object version);
+
+  /// No description provided for @appUpdatesLastCheck.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر فحص: {time}'**
+  String appUpdatesLastCheck(Object time);
+
+  /// No description provided for @appUpdatesNeverChecked.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يُجرَ فحص بعد'**
+  String get appUpdatesNeverChecked;
+
+  /// No description provided for @appUpdatesAutoNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'يُفحص التحديث تلقائيًا عند تعطيل توفير البيانات (مرة كل 12 ساعة).'**
+  String get appUpdatesAutoNote;
+
+  /// No description provided for @appUpdatesCheckNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'التحقق من وجود تحديثات'**
+  String get appUpdatesCheckNow;
+
+  /// No description provided for @appUpdatesChecking.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ التحقق من التحديثات…'**
+  String get appUpdatesChecking;
+
+  /// No description provided for @appUpdatesUpToDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت تستخدم أحدث إصدار ({version}).'**
+  String appUpdatesUpToDate(Object version);
+
+  /// No description provided for @appUpdatesCheckFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر التحقق من التحديثات. تحقق من الاتصال وحاول مرة أخرى.'**
+  String get appUpdatesCheckFailed;
+
+  /// No description provided for @appUpdatesAvailableTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث جديد متاح'**
+  String get appUpdatesAvailableTitle;
+
+  /// No description provided for @appUpdatesVersionLine.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإصدار {version}'**
+  String appUpdatesVersionLine(Object version);
+
+  /// No description provided for @appUpdatesSizeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'حجم الملف: {size}'**
+  String appUpdatesSizeLabel(Object size);
+
+  /// No description provided for @appUpdatesSizeUnknown.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير معروف'**
+  String get appUpdatesSizeUnknown;
+
+  /// No description provided for @appUpdatesNotesTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملخص التحديثات'**
+  String get appUpdatesNotesTitle;
+
+  /// No description provided for @appUpdatesNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث الآن'**
+  String get appUpdatesNow;
+
+  /// No description provided for @appUpdatesLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'لاحقًا'**
+  String get appUpdatesLater;
+
+  /// No description provided for @appUpdatesRetry.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة المحاولة'**
+  String get appUpdatesRetry;
+
+  /// No description provided for @appUpdatesDownloading.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ تحميل التحديث… {percent}%'**
+  String appUpdatesDownloading(Object percent);
+
+  /// No description provided for @appUpdatesDownloadingUnknown.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ تحميل التحديث…'**
+  String get appUpdatesDownloadingUnknown;
+
+  /// No description provided for @appUpdatesPreparing.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ فك الضغط وتجهيز التحديث…'**
+  String get appUpdatesPreparing;
+
+  /// No description provided for @appUpdatesRestarting.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيُغلق التطبيق لتطبيق التحديث ثم يُعاد تشغيله تلقائيًا.'**
+  String get appUpdatesRestarting;
+
+  /// No description provided for @appUpdatesOpenBrowser.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيُفتح رابط التحميل المباشر في المتصفح.'**
+  String get appUpdatesOpenBrowser;
+
+  /// No description provided for @appUpdatesDownloadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل التحديث أو تجهيزه. حاول مرة أخرى.'**
+  String get appUpdatesDownloadFailed;
 }
 
 class _AppLocalizationsDelegate

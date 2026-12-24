@@ -27,6 +27,8 @@ import '../services/user_sync_service.dart';
 import 'api.dart';
 import 'db.dart';
 import 'navigation/noor_link_bus.dart';
+import 'update/app_update_service.dart';
+import 'update/app_updater_executor.dart';
 
 /// عصب الربط المركزي بين التبويبات ومسارات الفهرس.
 final NoorLinkBus noorLinkBus = NoorLinkBus.instance;
@@ -63,6 +65,10 @@ final ValueNotifier<int> prayerSettingsRevision = ValueNotifier<int>(0);
 bool _prayerScheduleListenerAttached = false;
 
 final DownloadService downloadService = DownloadService(db: database);
+
+/// فحص تحديثات GitHub Releases وتنفيذ التحديث حسب المنصة.
+final AppUpdateService appUpdateService = AppUpdateService();
+final AppUpdaterExecutor appUpdaterExecutor = AppUpdaterExecutor();
 
 /// نسخة واحدة ثابتة من handler الصوت.
 ///
@@ -105,11 +111,23 @@ Future<void> initServices() async {
   await _safeInit('downloads', downloadService.init);
   await _safeInit('remote config', RemoteConfigService.instance.start);
   await _safeInit('user sync', UserSyncService.instance.start);
+  // لا ننتظر فحص التحديثات حتى لا يتأخر الإقلاع عند ضعف الشبكة.
+  unawaited(
+    _safeInit(
+      'app updates',
+      appUpdateService.checkOnStartup,
+      timeout: const Duration(seconds: 10),
+    ),
+  );
 }
 
-Future<void> _safeInit(String name, Future<void> Function() task) async {
+Future<void> _safeInit(
+  String name,
+  Future<void> Function() task, {
+  Duration timeout = const Duration(seconds: 5),
+}) async {
   try {
-    await task().timeout(const Duration(seconds: 5));
+    await task().timeout(timeout);
   } catch (error) {
     // لا نُسقط التطبيق بسبب خدمة واحدة، لكن نسجّل سبب الفشل ليظهر في
     // logcat بدل أن تظهر الشاشة فارغة بلا تفسير.

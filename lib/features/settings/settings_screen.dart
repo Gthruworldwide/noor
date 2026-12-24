@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../astronomy/presentation/astronomy_hub_screen.dart';
 import '../../astronomy/presentation/design/sky_numbers.dart';
+import '../../core/app_version.dart';
 import '../../core/constants.dart';
 import '../../core/di.dart';
 import 'about_screen.dart';
 import 'sources_screen.dart';
 import '../../core/prefs.dart';
 import '../../widgets/common.dart';
+import '../../widgets/update_dialog.dart';
 
 import '../../core/index/presentation/global_index_screen.dart';
 import '../../core/locale/locale_controller.dart';
@@ -48,6 +50,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   int _usedBytes = 0;
   int _downloadCount = 0;
   String _localeCode = 'ar';
+  String _currentVersion = kFallbackAppVersion;
+  int? _lastUpdateCheckAt;
+  bool _checkingUpdate = false;
 
   @override
   void initState() {
@@ -71,6 +76,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final used = await downloadService.usedBytes();
     final items = await downloadService.database.downloads();
     final localeCode = await AppPrefs.appLocale();
+    final version = await appUpdateService.currentVersion();
+    final lastCheck = await AppPrefs.lastUpdateCheckAt();
     if (!mounted) return;
     setState(() {
       _asrSchool = school;
@@ -82,7 +89,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _usedBytes = used;
       _downloadCount = items.length;
       _localeCode = localeCode;
+      _currentVersion = version;
+      _lastUpdateCheckAt = lastCheck;
     });
+  }
+
+  String _formatLastCheck(int? milliseconds) {
+    if (milliseconds == null) return '';
+    final date = DateTime.fromMillisecondsSinceEpoch(milliseconds);
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${date.year}/${two(date.month)}/${two(date.day)} '
+        '${two(date.hour)}:${two(date.minute)}';
+  }
+
+  Future<void> _checkForUpdates() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final result = await appUpdateService.checkForUpdate(manual: true);
+      final checkedAt = await AppPrefs.lastUpdateCheckAt();
+      if (!mounted) return;
+      setState(() {
+        _checkingUpdate = false;
+        _currentVersion = result.currentVersion;
+        _lastUpdateCheckAt = checkedAt;
+      });
+      final update = result.update;
+      if (update == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.appUpdatesUpToDate(result.currentVersion)),
+          ),
+        );
+        return;
+      }
+      await showUpdateAvailableDialog(
+        context,
+        update: update,
+        executor: appUpdaterExecutor,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _checkingUpdate = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.appUpdatesCheckFailed)));
+    }
   }
 
   Future<void> _savePrayerSettings() async {
@@ -161,6 +213,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 MaterialPageRoute<void>(
                   builder: (_) => const AppSourcesScreen(),
                 ),
+              ),
+            ),
+          ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.system_update_alt_rounded,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          l10n.appUpdatesTitle,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(l10n.appUpdatesCurrentVersion(_currentVersion)),
+                  const SizedBox(height: 4),
+                  Text(
+                    _lastUpdateCheckAt == null
+                        ? l10n.appUpdatesNeverChecked
+                        : l10n.appUpdatesLastCheck(
+                            _formatLastCheck(_lastUpdateCheckAt),
+                          ),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.appUpdatesAutoNote,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.tonalIcon(
+                    onPressed: _checkingUpdate ? null : _checkForUpdates,
+                    icon: _checkingUpdate
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.refresh_rounded),
+                    label: Text(
+                      _checkingUpdate
+                          ? l10n.appUpdatesChecking
+                          : l10n.appUpdatesCheckNow,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -293,7 +402,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 24),
           Center(
             child: Text(
-              l10n.appVersion('1.0.0'),
+              l10n.appVersion(_currentVersion),
               style: const TextStyle(fontSize: 12),
             ),
           ),

@@ -1,7 +1,7 @@
 name: noor
 description: "نور — مواقيت الصلاة، المصحف، استماع القراء، الأحاديث، البحث، والسؤال الشرعي."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ">=3.13.0 <4.0.0"
@@ -31,6 +31,10 @@ dependencies:
   # REAL HTTP requests & file downloads with onReceiveProgress progress callback.
   dio: 5.4.0
   http: 1.6.0
+  # Updating from GitHub Releases: zip extraction, current version, release links.
+  archive: 4.8.0
+  package_info_plus: 10.2.2
+  url_launcher: 6.3.3
   intl: 0.20.3
   flutter_localizations:
     sdk: flutter
