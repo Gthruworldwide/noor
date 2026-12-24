@@ -197,12 +197,12 @@ def fetch_categories(language: str) -> tuple[dict[int, dict[str, Any]], list[int
     return categories, roots
 
 
-def fetch_category_hadith_ids(language: str, root_id: int) -> set[int]:
+def fetch_category_hadith_ids(language: str, root_id: int, per_page: int) -> set[int]:
     first = request_json("hadeeths/list/", {
         "language": language,
         "category_id": root_id,
         "page": 1,
-        "per_page": DEFAULT_PER_PAGE,
+        "per_page": per_page,
     })
     if not isinstance(first, dict):
         raise ImportErrorWithContext(f"{language}: list response for root {root_id} is not an object")
@@ -232,10 +232,10 @@ def fetch_category_hadith_ids(language: str, root_id: int) -> set[int]:
     return ids
 
 
-def fetch_all_hadith_ids(language: str, roots: list[int]) -> set[int]:
+def fetch_all_hadith_ids(language: str, roots: list[int], per_page: int) -> set[int]:
     result: set[int] = set()
     for index, root_id in enumerate(roots, 1):
-        ids = fetch_category_hadith_ids(language, root_id)
+        ids = fetch_category_hadith_ids(language, root_id, per_page)
         print(f"  {language}: root {root_id} ({index}/{len(roots)}): {len(ids)} unique IDs")
         result.update(ids)
     if not result:
@@ -506,7 +506,7 @@ def main() -> int:
             print(f"[{language}] Fetching official categories...")
             categories, roots = fetch_categories(language)
             print(f"[{language}] Fetching hadith IDs across {len(roots)} root categories...")
-            hadith_ids = fetch_all_hadith_ids(language, roots)
+            hadith_ids = fetch_all_hadith_ids(language, roots, args.per_page)
             print(f"[{language}] Fetching full details for {len(hadith_ids)} unique hadiths...")
             details = fetch_details(language, sorted(hadith_ids))
             archive, language_stats = build_archive(
