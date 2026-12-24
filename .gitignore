@@ -95,3 +95,7 @@ app.*.map.json
 assets/data/hadith/ar/hadeethenc.json
 assets/data/hadith/en/hadeethenc.json
 assets/data/quran/quranenc_english_saheeh.json
+
+# Local release distribution archives (uploaded to GitHub Releases, not tracked)
+/dist/
+*.zip

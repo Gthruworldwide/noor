@@ -11,6 +11,45 @@ Offline-first Flutter app for prayer times, Quran, hadith, athkar, and astronomy
 - **Hadith**: official local HadeethEnc.com archive under `assets/data/hadith/{ar,en}/hadeethenc.json` (3,582 Arabic / 2,328 English hadiths) with verbatim text, attribution and grade only when present. The archive is enabled (`kLocalHadithArchiveEnabled = true`) after a random sample was matched against the official source; the temporary `fawazahmed0/hadith-api` download path was retired and the Bukhari stub (0 chapters) is hidden. See `docs/DATA_SOURCES.md`.
 - **Astronomy**: Sky view, birth chart, events calendar, notification-aware, no AI required
 
+## التحميل والتثبيت / Installation
+
+### حالة المنصات / Platform Availability
+
+| المنصة | الحالة | ملاحظات |
+|---|---|---|
+| **Windows Desktop (x64)** | ✅ **متاح الآن (Available Now)** | التثبيت الرسمي عبر `Noor-Windows-x64.zip` من صفحة [Releases](https://github.com/Gthruworldwide/noor/releases) |
+| **Android (APK)** | ⏳ **قريبًا (Coming Soon)** | سيتم رفع حزمة APK وطريقة التثبيت قريبًا |
+| **iOS** | ⏳ **قريبًا (Coming Soon)** | قيد التجهيز للإطلاق |
+
+### Windows (64-bit) — التثبيت الرسمي المتاح حاليًا
+
+#### للمستخدمين (التشغيل المباشر)
+
+1. توجه إلى صفحة [Releases](https://github.com/Gthruworldwide/noor/releases) وحمّل ملف `Noor-Windows-x64.zip`.
+2. فُكّ ضغط الملف في أي مجلد (مثل `C:\Noor`).
+3. شغّل ملف `noor.exe` مباشرة من داخل المجلد.
+
+> **ملاحظة حماية Windows:** عند التشغيل لأول مرة قد تظهر رسالة من Windows Defender SmartScreen؛ اضغط **More info** ثم **Run anyway** للمتابعة.
+
+#### للمطورين (البناء من المصدر)
+
+```powershell
+git clone https://github.com/Gthruworldwide/noor.git
+cd noor
+flutter pub get
+flutter build windows --release
+```
+
+- الناتج: `build\windows\x64\runner\Release\noor.exe` مع مجلد `data\` المجاور له، ويُشغَّل من نفس المجلد.
+- **ملفات البيانات الشرعية الخارجية مستبعدة من المستودع** التزامًا بشروط الترخيص و`docs/CONTENT_RULES.md`، وهي: `assets/data/hadith/ar/hadeethenc.json` و`assets/data/hadith/en/hadeethenc.json` و`assets/data/quran/quranenc_english_saheeh.json`. يجب توفيرها محليًا قبل البناء (عبر سكربتات `scripts/fetch_quranenc.py` و`scripts/import_hadeethenc.py` الموضحة في `docs/DATA_SOURCES.md`) لتُضمَّن تلقائيًا في `data\flutter_assets` وقت البناء.
+
+### English Summary
+
+- Official GitHub downloads currently target **Windows 64-bit only**.
+- Download `Noor-Windows-x64.zip` from [Releases](https://github.com/Gthruworldwide/noor/releases), extract it to any folder, and run `noor.exe`. If Windows Defender SmartScreen appears on first launch, click **More info** → **Run anyway**.
+- Developers can build from source with `flutter pub get` and `flutter build windows --release`. The external Islamic dataset JSON files are excluded from the repository for licensing reasons and must be provided locally before building (see `docs/DATA_SOURCES.md`).
+- Android (APK) and iOS builds are **coming soon**.
+
 ## Package Status
 
 | Package | Status |
