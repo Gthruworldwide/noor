@@ -70,9 +70,9 @@ jobs:
       - name: Verify daylight-saving civil-day boundaries
         env:
           TZ: America/New_York
-        run: >
-          flutter test test/astronomy/sky_calculator_test.dart
-          --plain-name "local civil day spans exact UTC duration across DST transitions"
+        run: |
+          flutter test test/astronomy/sky_calculator_test.dart --plain-name "local civil day spans exact UTC duration across DST transitions"
+          flutter test test/astronomy/year_events_test.dart --plain-name "year timeline rise/set uses the exact local civil-day calculation"
 
       - name: Upload Flutter golden failure images
         if: always()
