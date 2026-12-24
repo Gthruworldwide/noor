@@ -131,7 +131,10 @@ class PrayerService {
   }
 
   /// الموقع من الجهاز، مع تخزين آخر إحداثيات للعمل بدون إنترنت.
-  Future<({double lat, double lng})> locate() async {
+  /// يطلب الإذن فقط عند [requestPermission] صراحةً لتجنب الإزعاج المتكرر.
+  Future<({double lat, double lng})> locate({
+    bool requestPermission = true,
+  }) async {
     if (!_supportsDeviceLocation) {
       throw const PermissionFailure(
         what: 'خدمات الموقع غير متاحة على هذا الجهاز',
@@ -143,7 +146,7 @@ class PrayerService {
         throw const PermissionFailure(what: 'خدمات الموقع');
       }
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
+      if (permission == LocationPermission.denied && requestPermission) {
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied ||
@@ -165,19 +168,34 @@ class PrayerService {
     }
   }
 
+  Future<({double lat, double lng})?> cachedLocation() =>
+      AppPrefs.lastLocation();
+
   Future<({double lat, double lng})?> cachedOrLocate() async {
     final detailed = await locateDetailed();
     return (lat: detailed.lat, lng: detailed.lng);
   }
 
   /// مثل [cachedOrLocate] لكنها توضّح هل استُخدم موقع القاهرة/6 أكتوبر الاحتياطي.
-  Future<({double lat, double lng, bool fallback})> locateDetailed() async {
+  ///
+  /// لا تطلب إذن الموقع تلقائيًا إلا عند [allowPermissionRequest] لتجنب تكرار
+  /// الطلب عند كل إعادة بناء/انتقال. يستخدم المنسق والمزامنة المسار غير الطلبي.
+  Future<({double lat, double lng, bool fallback})> locateDetailed({
+    bool allowPermissionRequest = false,
+  }) async {
     final cached = await AppPrefs.lastLocation();
     if (cached != null) {
       return (lat: cached.lat, lng: cached.lng, fallback: false);
     }
+    if (!allowPermissionRequest) {
+      return (
+        lat: AppConstants.fallbackLatitude,
+        lng: AppConstants.fallbackLongitude,
+        fallback: true,
+      );
+    }
     try {
-      final loc = await locate();
+      final loc = await locate(requestPermission: true);
       return (lat: loc.lat, lng: loc.lng, fallback: false);
     } on MissingPluginException {
       return (

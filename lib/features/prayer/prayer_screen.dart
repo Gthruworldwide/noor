@@ -69,13 +69,15 @@ class _PrayerScreenState extends State<PrayerScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool requestLocation = false}) async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final loc = await prayerService.locateDetailed();
+      final loc = await prayerService.locateDetailed(
+        allowPermissionRequest: requestLocation,
+      );
       final now = DateTime.now();
       final times = prayerService.today(loc.lat, loc.lng);
       final tomorrow = prayerService.tomorrow(loc.lat, loc.lng);
@@ -99,6 +101,8 @@ class _PrayerScreenState extends State<PrayerScreen> {
             key: prayerService.timeOf(tomorrow, key)!,
         },
       );
+      // يحدّث المنسق أيضًا حتى يلتقط تغيّر الموقع/الإعدادات فورًا دون انتظار الدورة.
+      await prayerNotificationCoordinator.sync();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -154,36 +158,31 @@ class _PrayerScreenState extends State<PrayerScreen> {
       );
     }
     final usingFallback = _usingFallback;
-    final hasLocation = _location != null;
     final times = _times!;
     final qibla = PrayerService.qiblaBearing(_location!.lat, _location!.lng);
 
     Widget? fallbackBanner;
-    if (usingFallback && !hasLocation) {
+    if (usingFallback) {
       fallbackBanner = Card(
-        color: Colors.red.shade600,
+        color: Colors.orange.shade700,
         margin: const EdgeInsets.only(bottom: 12),
         child: ListTile(
+          leading: const Icon(Icons.location_off_outlined, color: Colors.white),
           title: Text(
             l10n.fallbackLocation,
             style: const TextStyle(color: Colors.white, fontSize: 14),
           ),
-          trailing: IconButton(
-            icon: const Icon(Icons.close, color: Colors.white),
-            onPressed: () {
-              setState(() => _usingFallback = false);
-            },
+          subtitle: const Text(
+            'يتم استخدام إحداثيات القاهرة/6 أكتوبر الاحتياطية. فعّل الموقع لتحديث المواقيت لمكانك.',
+            style: TextStyle(color: Colors.white70, fontSize: 12),
           ),
-        ),
-      );
-    } else if (usingFallback && hasLocation) {
-      fallbackBanner = Card(
-        color: Colors.orange.shade600,
-        margin: const EdgeInsets.only(bottom: 12),
-        child: ListTile(
-          title: Text(
-            l10n.fallbackLocation,
-            style: const TextStyle(color: Colors.white70, fontSize: 14),
+          isThreeLine: true,
+          trailing: TextButton(
+            onPressed: () => _load(requestLocation: true),
+            child: const Text(
+              'تحديد موقعي',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ),
       );
