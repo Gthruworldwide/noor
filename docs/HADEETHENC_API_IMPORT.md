@@ -24,10 +24,10 @@ If the source counts have changed since the current manifest, inspect the offici
 python scripts/import_hadeethenc_api.py --allow-count-change
 ```
 
-After reviewing the report, write the generated Arabic/English archives and update the HadeethEnc entry in `assets/data/hadith/collections.json`:
+After reviewing the report, the release/CI workflow writes the generated Arabic/English archives into ignored build-workspace paths and updates the local HadeethEnc entry in `assets/data/hadith/collections.json`. The generated archives must never be committed to the public repository:
 
 ```bash
-python scripts/import_hadeethenc_api.py --write
+python scripts/import_hadeethenc_api.py --write --allow-count-change
 ```
 
 If archive files already exist, replacing them requires both explicit flags:
@@ -36,7 +36,7 @@ If archive files already exist, replacing them requires both explicit flags:
 python scripts/import_hadeethenc_api.py --write --replace-existing
 ```
 
-The count-change flag can be combined with either write command when an updated upstream snapshot is verified.
+`--allow-count-change` is used by release automation only after the full API snapshot passes exact ID/detail coverage checks. It accepts a changed source count; it does not bypass schema, missing-record, duplicate-ID, or content validation.
 
 ## Data integrity decisions
 
@@ -46,7 +46,7 @@ The count-change flag can be combined with either write command when an updated 
 - Text, grade, attribution, title, explanation, introduction, references, hints, word meanings, and translations are copied from the API without generated content or automatic translation. Search normalization is stored separately in `searchText`.
 - Missing optional source fields remain null; the importer does not invent a grade, narrator, attribution, or reference.
 - API failures, malformed responses, invalid category trees, unknown category references, duplicate records, and count mismatches stop the import.
-- The generated `sourceSha256` identifies a canonical serialization of the retrieved API categories and records. It is an integrity fingerprint for this snapshot, not a checksum published by HadeethEnc.
+- The generated `sourceSha256` identifies a canonical serialization of the retrieved API categories and records. It is an integrity fingerprint for this snapshot, not a checksum published by HadeethEnc. The resulting JSON files are build-time inputs and must remain ignored/untracked in public Git.
 
 ## Important release gate
 
