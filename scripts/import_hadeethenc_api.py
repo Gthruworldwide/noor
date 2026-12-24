@@ -214,7 +214,7 @@ def fetch_category_hadith_ids(language: str, root_id: int, per_page: int) -> set
             "language": language,
             "category_id": root_id,
             "page": page,
-            "per_page": DEFAULT_PER_PAGE,
+            "per_page": per_page,
         })
         records = unwrap_list(payload, f"{language} list root={root_id} page={page}")
         for index, row in enumerate(records):
