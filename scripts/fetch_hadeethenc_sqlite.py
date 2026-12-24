@@ -28,7 +28,7 @@ DOWNLOAD_URLS = {
 MAX_DOWNLOAD_BYTES = 128 * 1024 * 1024
 SQLITE_HEADER = b"SQLite format 3\x00"
 REQUIRED_SCHEMA = {
-    "categories": {"id", "title", "parent_id", "num"},
+    "categories": {"id", "title", "parent_id"},
     "hadeeths": {
         "id",
         "title",
@@ -65,6 +65,8 @@ def fetch_bytes(language: str) -> tuple[bytes, str, str]:
 
     if status != 200:
         raise DownloadError(f"{language}: HTTP {status} from {final_url}")
+    if not final_url.startswith("https://"):
+        raise DownloadError(f"{language}: non-HTTPS download redirect: {final_url}")
     if not payload:
         raise DownloadError(f"{language}: source returned an empty file")
     if len(payload) > MAX_DOWNLOAD_BYTES:
