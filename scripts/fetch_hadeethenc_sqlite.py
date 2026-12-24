@@ -81,29 +81,24 @@ def extract_sqlite(payload: bytes, language: str) -> bytes:
     stream = io.BytesIO(payload)
     if zipfile.is_zipfile(stream):
         with zipfile.ZipFile(stream) as archive:
-            candidates = [
-                info
-                for info in archive.infolist()
-                if not info.is_dir()
-                and Path(info.filename).suffix.lower() in {".sqlite", ".sqlite3", ".db"}
-            ]
+            candidates = []
+            for info in archive.infolist():
+                if info.is_dir() or info.file_size <= 0:
+                    continue
+                if info.file_size > MAX_DOWNLOAD_BYTES:
+                    raise DownloadError(
+                        f"{language}: ZIP member {info.filename!r} exceeds size limit"
+                    )
+                with archive.open(info) as member:
+                    if member.read(len(SQLITE_HEADER)) == SQLITE_HEADER:
+                        candidates.append(info)
             if len(candidates) != 1:
                 names = [item.filename for item in candidates]
                 raise DownloadError(
                     f"{language}: ZIP must contain exactly one SQLite database; "
                     f"found {names!r}"
                 )
-            info = candidates[0]
-            if info.file_size <= 0 or info.file_size > MAX_DOWNLOAD_BYTES:
-                raise DownloadError(
-                    f"{language}: invalid SQLite member size {info.file_size}"
-                )
-            database = archive.read(info)
-            if not database.startswith(SQLITE_HEADER):
-                raise DownloadError(
-                    f"{language}: ZIP member {info.filename!r} is not SQLite"
-                )
-            return database
+            return archive.read(candidates[0])
 
     preview = payload[:80].decode("utf-8", errors="replace").replace("\n", " ")
     raise DownloadError(
@@ -119,7 +114,7 @@ def validate_sqlite(database: bytes, language: str) -> dict[str, Any]:
         handle.write(database)
         temp_path = Path(handle.name)
     try:
-        connection = sqlite3.connect(f"file:{temp_path.as_posix()}?mode=ro", uri=True)
+        connection = sqlite3.connect(temp_path.resolve().as_uri() + "?mode=ro", uri=True)
         try:
             integrity = connection.execute("PRAGMA integrity_check").fetchone()
             if not integrity or integrity[0] != "ok":
