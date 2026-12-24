@@ -554,13 +554,10 @@ void main() {
                   isTrue,
                   reason: 'duplicate hadith id $numericId in $path',
                 );
-                for (final field in [
-                  'text',
-                  'grade',
-                  'attribution',
-                  'explanation',
-                  'searchText',
-                ]) {
+                // The source owner may legitimately omit optional grading,
+                // attribution, or explanation fields. Never require fabricated
+                // fallback text merely to satisfy an integrity test.
+                for (final field in ['text', 'searchText']) {
                   final value = hadith[field];
                   expect(
                     value,
@@ -578,6 +575,26 @@ void main() {
                     isFalse,
                     reason: '$path hadith $numericId placeholder in $field',
                   );
+                }
+                for (final field in ['grade', 'attribution', 'explanation']) {
+                  final value = hadith[field];
+                  expect(
+                    value == null || value is String,
+                    isTrue,
+                    reason: '$path hadith $numericId optional field $field',
+                  );
+                  if (value is String) {
+                    expect(
+                      value.trim(),
+                      isNotEmpty,
+                      reason: '$path hadith $numericId empty optional $field',
+                    );
+                    expect(
+                      _hasPlaceholder(value),
+                      isFalse,
+                      reason: '$path hadith $numericId placeholder in $field',
+                    );
+                  }
                 }
                 expect(
                   hadith['categoryIds'],
