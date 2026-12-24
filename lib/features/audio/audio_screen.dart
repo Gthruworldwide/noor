@@ -2673,13 +2673,24 @@ class _DownloadedSurahFile {
 class _DownloadsPageState extends State<DownloadsPage> {
   bool _loading = true;
   List<_ReciterDownloadsGroup> _groups = const [];
+  List<DownloadItem> _queueItems = const [];
   int _totalBytes = 0;
   int _totalFiles = 0;
+  StreamSubscription<DownloadItem>? _queueSub;
 
   @override
   void initState() {
     super.initState();
+    _queueSub = downloadService.changes.stream.listen(
+      (_) => _load(showLoading: false),
+    );
     _load();
+  }
+
+  @override
+  void dispose() {
+    _queueSub?.cancel();
+    super.dispose();
   }
 
   String _formatBytes(int bytes) {
@@ -2689,8 +2700,8 @@ class _DownloadsPageState extends State<DownloadsPage> {
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} ميجابايت';
   }
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
+  Future<void> _load({bool showLoading = true}) async {
+    if (showLoading && mounted) setState(() => _loading = true);
     try {
       final base = await getApplicationDocumentsDirectory();
       final recitationsDir = Directory(
@@ -2748,9 +2759,23 @@ class _DownloadsPageState extends State<DownloadsPage> {
         }
       }
 
+      List<DownloadItem> queueItems = const [];
+      try {
+        final items = await downloadService.database.downloads();
+        queueItems = items
+            .where(
+              (i) =>
+                  i.status != DownloadStatus.done ||
+                  i.localPath.isEmpty ||
+                  !File(i.localPath).existsSync(),
+            )
+            .toList();
+      } catch (_) {}
+
       if (!mounted) return;
       setState(() {
         _groups = groups;
+        _queueItems = queueItems;
         _totalBytes = totalBytes;
         _totalFiles = totalFiles;
         _loading = false;
@@ -2759,6 +2784,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
       if (!mounted) return;
       setState(() {
         _groups = const [];
+        _queueItems = const [];
         _totalBytes = 0;
         _totalFiles = 0;
         _loading = false;
@@ -2876,6 +2902,79 @@ class _DownloadsPageState extends State<DownloadsPage> {
     await _load();
   }
 
+  Widget _buildQueueCard() {
+    final active = _queueItems
+        .where((i) => i.status == DownloadStatus.downloading)
+        .toList();
+    final queued = _queueItems
+        .where((i) => i.status == DownloadStatus.queued)
+        .toList();
+    final failed = _queueItems
+        .where((i) => i.status == DownloadStatus.failed)
+        .toList();
+    final paused = _queueItems
+        .where((i) => i.status == DownloadStatus.paused)
+        .toList();
+    final total = active.length + queued.length + failed.length + paused.length;
+    final remaining = active.length + queued.length;
+    final activeItem = active.isNotEmpty ? active.first : null;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'حالة طابور التحميل',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text('الإجمالي غير المكتمل: $total • المتبقي: $remaining'),
+            if (failed.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'فشل: ${failed.length}',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            if (paused.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('متوقف مؤقتًا: ${paused.length}'),
+              ),
+            if (activeItem != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                'السورة الحالية: ${surahNameAr(activeItem.surahNumber)} (${(activeItem.progress * 100).clamp(0, 100).toStringAsFixed(0)}%)',
+              ),
+              const SizedBox(height: 6),
+              LinearProgressIndicator(
+                value: activeItem.progress.clamp(0.0, 1.0).toDouble(),
+              ),
+            ],
+            if (failed.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              const Text('العناصر الفاشلة:'),
+              for (final item in failed.take(5))
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    '• ${surahNameAr(item.surahNumber)}: ${item.error ?? 'تعذّر التحميل'}',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -2921,6 +3020,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                       ),
                     ),
                   ),
+                  if (_queueItems.isNotEmpty) _buildQueueCard(),
                   if (_groups.isEmpty)
                     const Padding(
                       padding: EdgeInsets.only(top: 48),

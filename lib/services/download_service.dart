@@ -53,13 +53,49 @@ final class _PlusConnectivityProbe implements ConnectivityProbe {
 /// أسباب عربية بسيطة تُعرض للمستخدم؛ التفاصيل التقنية تبقى في السجل المحلي.
 String describeDownloadError(Object e) {
   if (e is _DownloadException) return e.message;
+  if (e is DioException) {
+    final inner = e.error;
+    if (inner != null) {
+      final innerMsg = describeDownloadError(inner);
+      if (innerMsg != 'تعذّر التحميل') return innerMsg;
+    }
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.sendTimeout ||
+        e.type == DioExceptionType.receiveTimeout) {
+      return 'انتهت مهلة الاتصال بالخادم';
+    }
+    if (e.type == DioExceptionType.connectionError) {
+      return 'انقطاع الإنترنت أو تعذّر الاتصال بالخادم';
+    }
+  }
   if (e is SocketException) return 'انقطاع الإنترنت أو تعذّر الاتصال بالخادم';
   if (e is TimeoutException) return 'انتهت مهلة الاتصال بالخادم';
+  if (e is HttpException) return 'تعذّر الاتصال بالخادم';
   if (e is http.ClientException) return 'تعذّر الاتصال بالخادم';
+  if (e is FileSystemException) {
+    final msg = (e.osError?.message ?? e.message).toLowerCase();
+    if (msg.contains('no space') ||
+        msg.contains('disk full') ||
+        msg.contains('space left') ||
+        msg.contains('not enough space') ||
+        e.osError?.errorCode == 112 ||
+        e.osError?.errorCode == 28) {
+      return 'مساحة التخزين ممتلئة. احذف ملفات ثم أعد المحاولة.';
+    }
+    return 'تعذّر حفظ الملف على الجهاز.';
+  }
   return 'تعذّر التحميل';
 }
 
 /// محرك تحميل **متسلسل وموثوق** عبر Dio وتخزين مؤقت `.tmp` ثم تسمية ذرّية إلى `.mp3`.
+///
+/// حدود الخلفية (صادقة حسب المنصة):
+/// - يعمل التحميل داخل عملية التطبيق (foreground) مع Wakelock أثناء الطابور.
+/// - Android/iOS: قد يُوقَف التحميل إذا قتل النظام العملية أو أوقف التطبيق
+///   بالقوة/قيود البطارية؛ لا نَعِد بالبقاء بعد force-stop.
+/// - Desktop (Windows/macOS/Linux): يعمل ما دامت عملية التطبيق تعمل.
+/// - عند إعادة فتح التطبيق نُطابق سجلات SQLite مع الملفات على القرص ونستعيد
+///   الطابور بشكل نظيف (بدون تكرار/بدون وسم ملف ناقص كمكتمل).
 class DownloadService {
   DownloadService({
     Dio? dio,
@@ -100,8 +136,16 @@ class DownloadService {
   final Set<String> _pausedIds = <String>{};
   final Set<String> _cancelledIds = <String>{};
   String? _activeId;
+  CancelToken? _activeCancelToken;
 
   bool get isQueueHalted => _halted;
+  bool get isRunning => _running;
+  String? get activeDownloadId => _activeId;
+  int get totalInBatch => _totalInBatch;
+  int get processedInBatch => _processedInBatch;
+  int get savedInBatch => _savedThisRun;
+  List<DownloadItem> get failedItems =>
+      List<DownloadItem>.unmodifiable(_failedItems);
   Set<String> get pausedTaskIds => Set<String>.unmodifiable(_pausedIds);
   Set<String> get cancelledTaskIds => Set<String>.unmodifiable(_cancelledIds);
 
@@ -226,7 +270,56 @@ class DownloadService {
       }
     });
     await AppPrefs.wifiOnly();
+    await reconcileWithDisk();
     await resumeQueue();
+  }
+
+  /// يطابق سجلات SQLite مع القرص فعليًا (التحقق من وجود الملف وحجمه/صحة MP3).
+  /// - أي سجل `done` بلا ملف صالح يُعاد كفشل واضح (غير مكتمل) حتى لا يُعلن عنه كجاهز.
+  /// - أي سجل `downloading/queued` له ملف صالح يُعلَّم `done`.
+  /// - ملفات `.tmp` اليتيمة تُحذف (لا تُعتبر تنزيلات مكتملة).
+  Future<void> reconcileWithDisk() async {
+    final items = await _db.downloads();
+    for (final item in items) {
+      final canonical = await localSurahFile(
+        item.reciterKey,
+        item.moshafId,
+        item.surahNumber,
+      );
+      // تنظيف temp اليتيم دائمًا.
+      await _deleteQuietly(File('${canonical.path}.tmp'));
+
+      final local = await _resolveLocal(item);
+      final hasValidLocal = local != null;
+      if (hasValidLocal) {
+        if (item.status != DownloadStatus.done ||
+            item.localPath != local.path ||
+            item.bytes != await local.length()) {
+          await _markDone(item, local);
+        }
+        continue;
+      }
+
+      // لا يوجد ملف صالح على القرص.
+      if (item.localPath.isNotEmpty || item.status == DownloadStatus.done) {
+        item
+          ..localPath = ''
+          ..bytes = 0
+          ..progress = 0
+          ..status = DownloadStatus.failed
+          ..error = 'الملف المحمّل غير موجود. أعد التحميل.';
+        await _db.saveDownload(item);
+        changes.add(item);
+      } else if (item.status == DownloadStatus.downloading) {
+        // انقطاع سابق: أعده للطابور/فشل قابل للاستئناف بدون ملف جزئي.
+        item
+          ..status = DownloadStatus.queued
+          ..progress = 0
+          ..error = null;
+        await _db.saveDownload(item);
+        changes.add(item);
+      }
+    }
   }
 
   Future<void> setWifiOnly(bool enabled) async {
@@ -507,21 +600,36 @@ class DownloadService {
     if (_isTaskStopped(item.id) || _halted) return false;
     await _notifyProgress(item, 0.01);
 
+    final cancelToken = CancelToken();
+    _activeCancelToken = cancelToken;
     try {
       await _dio.download(
         item.url,
         tmpFile.path,
+        cancelToken: cancelToken,
         onReceiveProgress: (received, total) {
-          if (_isTaskStopped(item.id) || _halted) return;
+          if (_isTaskStopped(item.id) || _halted) {
+            if (!cancelToken.isCancelled) {
+              cancelToken.cancel('stopped');
+            }
+            return;
+          }
           final p = total > 0 ? received / total : 0.0;
           unawaited(_notifyProgress(item, p.clamp(0.0, 0.99)));
         },
       );
 
+      if (_isTaskStopped(item.id) || _halted) {
+        await _deleteQuietly(tmpFile);
+        return false;
+      }
+
       // Enforce File(path).existsSync() && File(path).lengthSync() > 51200
       if (!await tmpFile.exists() || await tmpFile.length() <= kMinMp3Bytes) {
         await _deleteQuietly(tmpFile);
-        throw const _DownloadException('الملف المحمّل غير صالح. أعد المحاولة.');
+        throw const _DownloadException(
+          'الملف المحمّل غير صالح أو فارغ. أعد المحاولة.',
+        );
       }
 
       final header = (await tmpFile.openRead(0, 16).toList())
@@ -533,12 +641,35 @@ class DownloadService {
       }
 
       await _deleteQuietly(target);
-      await tmpFile.rename(target.path); // Atomic rename to .mp3
+      await tmpFile.rename(target.path); // Atomic rename to canonical .mp3
       await _markDone(item, target);
       await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
       return true;
+    } on DioException catch (e) {
+      await _deleteQuietly(tmpFile);
+      if (e.type == DioExceptionType.cancel || _isTaskStopped(item.id)) {
+        return false;
+      }
+      if (_halted) return false;
+      final cause = _describe(e);
+      await recordDiagnostic(
+        taskId: item.id,
+        status: 'failure',
+        url: item.url,
+        exceptionType: e.runtimeType.toString(),
+        detail: e.toString(),
+      );
+      await _recordFailureProbe(item, 'failure');
+      item.error = cause;
+      if (!withinBatch) {
+        await _haltOnFailure(cause: cause, item: item);
+      }
+      return false;
     } catch (e) {
-      if (_isTaskStopped(item.id) || _halted) return false;
+      if (_isTaskStopped(item.id) || _halted) {
+        await _deleteQuietly(tmpFile);
+        return false;
+      }
       await _deleteQuietly(tmpFile);
       final cause = _describe(e);
       await recordDiagnostic(
@@ -554,6 +685,10 @@ class DownloadService {
         await _haltOnFailure(cause: cause, item: item);
       }
       return false;
+    } finally {
+      if (identical(_activeCancelToken, cancelToken)) {
+        _activeCancelToken = null;
+      }
     }
   }
 
@@ -700,10 +835,15 @@ class DownloadService {
     final all = await _db.downloads();
     final item = all.where((i) => i.id == id).firstOrNull;
     if (item != null) {
-      await _db.saveDownload(item..status = DownloadStatus.paused);
+      await _db.saveDownload(
+        item
+          ..status = DownloadStatus.paused
+          ..error = null,
+      );
       changes.add(item);
     }
     if (_activeId == id) {
+      _activeCancelToken?.cancel('paused');
       await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
     }
   }
@@ -719,21 +859,28 @@ class DownloadService {
       await _markDone(item, local);
       return;
     }
-    await _db.saveDownload(item..status = DownloadStatus.queued);
-    await _acquireWakelock();
-    _activeId = id;
-    await _downloadOne(item, withinBatch: true);
-    _activeId = null;
-    await _releaseWakelock();
-    await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
+    item
+      ..status = DownloadStatus.queued
+      ..error = null;
+    await _db.saveDownload(item);
+    changes.add(item);
+    _halted = false;
+    // أعد تشغيل الطابور دون تنزيل متداخل؛ العنصر المُستأنف سيُلتقط بالتسلسل.
+    await resumeQueue();
   }
 
   Future<void> cancel(String id) async {
     _cancelledIds.add(id);
     _pausedIds.remove(id);
+    if (_activeId == id) {
+      _activeCancelToken?.cancel('cancelled');
+    }
     final all = await _db.downloads();
     final item = all.where((i) => i.id == id).firstOrNull;
-    if (item == null) return;
+    if (item == null) {
+      _failedItems.removeWhere((f) => f.id == id);
+      return;
+    }
     await _notifications.cancelDownloadProgress(kNoorDownloadNotificationId);
     await _db.deleteDownload(item.id);
     final canonical = await localSurahFile(

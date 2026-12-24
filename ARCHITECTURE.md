@@ -1,4 +1,4 @@
-# معيار البنية التحتية والتقنية وخريطة البنية الحالية — مشروع «نور» (Noor App)
+﻿# معيار البنية التحتية والتقنية وخريطة البنية الحالية — مشروع «نور» (Noor App)
 
 > **معيار إلزامي ثابت.** يُطبَّق على كل ميزة أو ملف يتم إنشاؤه أو تعديله في المشروع من الآن فصاعدًا، ولا يُستثنى منه أي مسار.
 >
@@ -23,7 +23,7 @@
 - استخدام `RepaintBoundary` حول اللوحات الرسومية المتحركة (مثل القبة السماوية) لمنع إعادة رسم الشاشة بالكامل.
 - يُبنى فهرس البحث المحلي مرة واحدة في الذاكرة، ويُحدَّث عند تغيّر بصمة-content الأصل، مع تحديد عدد النتائج.
 - البحث الحالي مطبَّع محليًا في الذاكرة مع استعلامات `LIKE` على SQLite للنصوص المخزَّنة؛ **لا يُستخدم FTS5 ولا `Isolate.run` حاليًا**.
-- التنزيل المتسلسل يعمل أثناء فتح التطبيق فقط مع `WakelockPlus`؛ لا يعمل في الخلفية بعد تعليق التطبيق أو إغلاقه قسريًا.
+- التنزيل المتسلسل يعمل داخل عملية التطبيق عبر Dio مع ملف مؤقت `.tmp` ثم ترقية ذرّية إلى `.mp3` بعد التحقق (حجم/رأس MP3). `WakelockPlus` يُستخدم أثناء الطابور فقط لتقليل الإيقاف أثناء فتح التطبيق. لا يوجد ضمان للاستمرار بعد إغلاق التطبيق قسريًا (force-stop) أو بعد قيود النظام؛ Android/iOS قد يوقفان العملية في الخلفية، وWindows/macOS/Linux يعتمد على بقاء عملية التطبيق.
 
 ## 4. الاعتمادية والاختبارات الآلية (Enterprise Testing)
 
@@ -282,8 +282,8 @@ flowchart LR
     class MP3Q frozen
 ```
 
-- التنزيل متسلسل عبر Dio مع `WakelockPlus` وملفات `.tmp`، ويستأنف من `.part` عند دعم `Range`؛ ليس نقلًا تديره المنصة (`background_downloader` غير مستخدم).
-- حالة الملفات تُعاد بناؤها من قاعدة التنزيلات والملفات على القرص عند كل تشغيل.
+- التنزيل متسلسل عبر Dio (ليس `background_downloader`/WorkManager). يُكتب إلى `.tmp` ثم يُرقّى ذريًا إلى المسار القياسي بعد التحقق؛ عند الفشل/الإلغاء/انقطاع الشبكة يُحذف `.tmp` وتُسجَّل حالة واضحة قابلة لإعادة المحاولة (بدون ملف جزئي/مكرر).
+- عند الإقلاع تُطابَق سجلات SQLite مع الملفات الفعلية على القرص: الملف الصالح => done، والسجل `done` بلا ملف صالح => يُمسح/يُعاد كفشل واضح، و`.tmp` اليتيم يُحذف.
 
 ### 5.5 مواقيت الصلاة والقبلة
 
@@ -494,7 +494,7 @@ flowchart TB
 | RAG Worker | `server/rag-worker` | مكوّن مستقل مرفوع |
 | Firebase في التطبيق | `remote_config_service.dart` · `user_sync_service.dart` | نشط اختياري |
 | الصوت (just_audio · audio_service · audio_session) | `lib/services/audio_handler.dart` | نشط |
-| التنزيلات (Dio · WakelockPlus) | `lib/services/download_service.dart` · `lib/storage/` | نشط أثناء فتح التطبيق فقط |
+| التنزيلات (Dio · WakelockPlus) | `lib/services/download_service.dart` · `lib/storage/` | داخل عملية التطبيق (foreground)؛ بلا ضمان بعد force-stop/قيود OS |
 | المواقيت والقبلة | `lib/services/prayer_service.dart` · `adhan_dart` · `geolocator` | نشط |
 | الفلك | `lib/features/astronomy/engine/` · `lib/astronomy/` · `astronomia 1.1.1` | نشط |
 
@@ -506,7 +506,7 @@ flowchart TB
 2. **تبويب الحديث لا يعتمد على `HadithService` الخاص بـ CDN**؛ تلك الخدمة حُذفت مع `HadithBookDef` و`kHadithBooks`. التبويب يستخدم `lib/hadith/services/hadith_service.dart` فوق الأرشيف المحلي.
 3. **لا يوجد `AiService`** ولا `lib/services/ai/`؛ ميزة الذكاء أُزيلت من التطبيق. `server/cloudflare-worker` غير موجود في شجرة العمل، و`server/genkit` تجربة محلية مستبعدة من Git، و`server/rag-worker` مكوّن RAG مستقل مرفوع.
 4. **محرك الفلك** هو `astronomia 1.1.1` مع `maadelat` و`kiahk`، وليس حزمة باسم `astronomy`.
-5. **`background_downloader` و`WorkManager` غير مستخدمين**؛ التنزيل عبر Dio متسلسل مع `WakelockPlus` أثناء فتح التطبيق.
+5. **`background_downloader` و`WorkManager` غير مستخدمين**؛ التنزيل عبر Dio متسلسل داخل عملية التطبيق مع `WakelockPlus`. الحدود: Android/iOS قد يقتلان العملية بالخلفية/force-stop؛ Desktop يعتمد على بقاء العملية. عند الإقلاع تُعاد مطابقة DB↔disk ويستأنف الطابور بدون تكرار.
 6. `docs/ARCHITECTURE.md` وثيقة تفصيلية منفصلة، وقد تحتوي بعض الأوصاف الأقدم (مثل صف الحديث القديم)؛ خريطة هذا الملف تعكس الكود الحالي.
 
 ## 8. مراجع
@@ -515,3 +515,4 @@ flowchart TB
 - `docs/DATA_SOURCES.md` — مصادر البيانات وقيودها التقنية.
 - `THIRD_PARTY_NOTICES.md` — شروط استخدام المحتوى الإسلامي والنسبة.
 - `docs/ASTRONOMY.md` · `docs/AUDIO.md` · `docs/SECURITY_AND_PRIVACY.md` · `docs/CONTENT_RULES.md`.
+
