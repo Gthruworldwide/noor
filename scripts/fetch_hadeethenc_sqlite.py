@@ -28,7 +28,7 @@ DOWNLOAD_URLS = {
 MAX_DOWNLOAD_BYTES = 128 * 1024 * 1024
 SQLITE_HEADER = b"SQLite format 3\x00"
 REQUIRED_SCHEMA = {
-    "categories": {"id", "title", "parent_id"},
+    "categories": {"id", "title", "parent_id", "num"},
     "hadeeths": {
         "id",
         "title",
