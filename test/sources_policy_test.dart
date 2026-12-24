@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:noor/features/settings/sources_screen.dart';
 
 Map<String, dynamic> _quranEncMetadata() {
-  final raw = File('assets/data/quran/quranenc_english_saheeh.json')
+  final raw = File('assets/data/quran/quranenc_english_saheeh.meta.json')
       .readAsStringSync(encoding: utf8);
   return jsonDecode(raw) as Map<String, dynamic>;
 }
