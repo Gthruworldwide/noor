@@ -151,10 +151,14 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Test Python content import tools
+        run: python -m unittest discover -s scripts -p "test_*.py"
+
       - name: Fetch and validate current licensed content
         run: |
           python scripts/fetch_quranenc.py --key english_saheeh --out assets/data/quran/quranenc_english_saheeh.json
-          python scripts/import_hadeethenc_api.py --write --allow-count-change
+          python scripts/fetch_hadeethenc_sqlite.py --out-dir build/hadeethenc
+          python scripts/import_hadeethenc.py --ar-db build/hadeethenc/ar.sqlite --en-db build/hadeethenc/en.sqlite --project-root . --write --replace-existing
 
       - name: Set up Flutter (stable)
         uses: subosito/flutter-action@v2
