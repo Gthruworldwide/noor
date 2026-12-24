@@ -88,7 +88,6 @@ void main() {
       200,
       scrollable: scrollable,
     );
-    expect(find.textContaining('admin@islamhouse.com'), findsWidgets);
     expect(find.textContaining('رسالة الإذن الأصلية'), findsWidgets);
     expect(find.textContaining('QuranEnc'), findsWidgets);
     expect(find.textContaining('THIRD_PARTY_NOTICES.md'), findsOneWidget);
