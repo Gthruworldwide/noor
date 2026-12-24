@@ -21,6 +21,7 @@ analyzer:
     # لغة gen-l10n المُولّدة؛ لا نعدّلها ولا نفرض lints عليها.
     - lib/l10n/**
     - windows/**
+    - macos/**
 
 linter:
   # The lint rules applied to this project can be customized in the

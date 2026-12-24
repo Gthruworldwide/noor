@@ -20,6 +20,7 @@ Offline-first Flutter app for prayer times, Quran, hadith, athkar, and astronomy
 | **Windows Desktop (x64)** | ✅ **متاح الآن (Available Now)** | التثبيت الرسمي عبر `Noor-Windows-x64.zip` من صفحة [Releases](https://github.com/Gthruworldwide/noor/releases) |
 | **Android (APK)** | ⏳ **قريبًا (Coming Soon)** | سيتم رفع حزمة APK وطريقة التثبيت قريبًا |
 | **iOS** | ⏳ **قريبًا (Coming Soon)** | قيد التجهيز للإطلاق |
+| **macOS (Apple Silicon & Intel)** | ⏳ **قريبًا (Coming Soon)** | قيد التجهيز للإطلاق |
 
 ### Windows (64-bit) — التثبيت الرسمي المتاح حاليًا
 
@@ -48,7 +49,7 @@ flutter build windows --release
 - Official GitHub downloads currently target **Windows 64-bit only**.
 - Download `Noor-Windows-x64.zip` from [Releases](https://github.com/Gthruworldwide/noor/releases), extract it to any folder, and run `noor.exe`. If Windows Defender SmartScreen appears on first launch, click **More info** → **Run anyway**.
 - Developers can build from source with `flutter pub get` and `flutter build windows --release`. The external Islamic dataset JSON files are excluded from the repository for licensing reasons and must be provided locally before building (see `docs/DATA_SOURCES.md`).
-- Android (APK) and iOS builds are **coming soon**.
+- Android (APK), iOS, and macOS (Apple Silicon & Intel) builds are **coming soon**.
 
 ## Package Status
 
