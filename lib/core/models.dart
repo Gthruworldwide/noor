@@ -198,20 +198,31 @@ class Reciter {
   final String name;
   final List<Moshaf> moshafs;
 
+  /// صورة اختيارية للقارئ إن وفرها المصدر عبر HTTPS.
+  final String? imageUrl;
+
   const Reciter({
     required this.apiId,
     required this.name,
     required this.moshafs,
+    this.imageUrl,
   });
 
-  factory Reciter.fromJson(Map<String, dynamic> j) => Reciter(
-    apiId: (j['id'] as num).toInt(),
-    name: j['name'] as String? ?? '',
-    moshafs: (j['moshaf'] as List<dynamic>? ?? [])
-        .whereType<Map<String, dynamic>>()
-        .map(Moshaf.fromJson)
-        .toList(growable: false),
-  );
+  factory Reciter.fromJson(Map<String, dynamic> j) {
+    final rawImage = (j['imageUrl'] ?? j['image_url']) as String?;
+    final image = rawImage?.trim() ?? '';
+    return Reciter(
+      apiId: (j['id'] as num).toInt(),
+      name: j['name'] as String? ?? '',
+      imageUrl: image.startsWith('https://') && image.length > 'https://'.length
+          ? image
+          : null,
+      moshafs: (j['moshaf'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(Moshaf.fromJson)
+          .toList(growable: false),
+    );
+  }
 }
 
 class Hadith {

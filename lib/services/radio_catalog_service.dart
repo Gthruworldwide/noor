@@ -24,6 +24,9 @@ class RadioStation {
   /// معدل بت البث المنخفض بالكيلوبت/ثانية.
   final int lowBitrateKbps;
 
+  /// شعار/صورة اختيارية للإذاعة؛ تُعرض فقط عند تعطيل توفير البيانات.
+  final String? imageUrl;
+
   const RadioStation({
     required this.id,
     required this.nameAr,
@@ -33,6 +36,7 @@ class RadioStation {
     this.bitrateKbps = 0,
     this.lowBitrateUrl,
     this.lowBitrateKbps = 0,
+    this.imageUrl,
   });
 
   factory RadioStation.fromJson(Map<String, dynamic> j) => RadioStation(
@@ -44,6 +48,7 @@ class RadioStation {
     bitrateKbps: (j['bitrateKbps'] as num?)?.toInt() ?? 0,
     lowBitrateUrl: _httpsOrNull(j['lowBitrateUrl'] as String?),
     lowBitrateKbps: (j['lowBitrateKbps'] as num?)?.toInt() ?? 0,
+    imageUrl: _httpsOrNull(j['imageUrl'] as String?),
   );
 
   static String? _httpsOrNull(String? value) {

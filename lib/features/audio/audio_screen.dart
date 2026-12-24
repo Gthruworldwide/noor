@@ -24,6 +24,7 @@ import '../../services/radio_catalog_service.dart';
 import '../../services/reciter_catalog_service.dart';
 import '../../services/remote_config_service.dart';
 import '../../services/user_sync_service.dart';
+import '../../widgets/audio_artwork_card.dart';
 import '../../widgets/common.dart';
 import 'download_controls.dart';
 import 'labeled_dropdown.dart';
@@ -63,7 +64,17 @@ String formatDownloadSize(int bytes) {
 }
 
 class AudioScreen extends StatefulWidget {
-  const AudioScreen({super.key});
+  const AudioScreen({
+    super.key,
+    this.recitersLoader,
+    this.radioLoader,
+    this.downloadsLoader,
+  });
+
+  /// حقن اختياري للاختبارات فقط؛ القيم الافتراضية تستخدم الخدمات الحقيقية.
+  final Future<List<ReciterCatalogEntry>> Function()? recitersLoader;
+  final Future<List<RadioStation>> Function()? radioLoader;
+  final Future<List<DownloadItem>> Function()? downloadsLoader;
 
   @override
   State<AudioScreen> createState() => _AudioScreenState();
@@ -86,7 +97,6 @@ class _AudioScreenState extends State<AudioScreen> {
   final Set<int> _downloadingSurah = <int>{};
   Duration _position = Duration.zero;
   Duration? _duration;
-  bool _miniExpanded = false;
   // Hifz repeat state
   bool _hifzActive = false;
   int _hifzSurah = 1;
@@ -95,8 +105,8 @@ class _AudioScreenState extends State<AudioScreen> {
   int _hifzRepeat = 3; // 0 = infinite
   int _hifzCurrentAyah = 0;
   List<Ayah> _hifzAyahs = const [];
-  // Live radio state
-  String _audioMode = 'recitations'; // recitations | radio
+  // التبويب الفرعي النشط: player | recitations | radio
+  String _subTab = 'recitations';
   List<RadioStation> _radioStations = const [];
   String? _selectedRadioId;
   bool _isLiveRadio = false;
@@ -113,8 +123,14 @@ class _AudioScreenState extends State<AudioScreen> {
   // ربط التنقل المركزي: تشغيل سورة قادمة من تبويب آخر.
   late final NoorLinkBus _bus;
   PlaySurahAudioIntent? _pendingPlay;
-  // آخر مستوى صوت قبل الكتم عبر اختصار المفاتيح.
+  // مستوى الصوت قبل الكتم، وقيمة الشريط الحالية (متزامنة مع Ctrl+M).
   double _previousVolume = 1.0;
+  double _volume = 1.0;
+  // موضع مؤقت أثناء سحب شريط التقدم.
+  int? _dragPositionMs;
+  int _lastRecitationSurah = 1;
+  // هل التخطيط الحالي ضيّق (هاتف/نافذة أقل من 900dp)؟
+  bool _narrowLayout = true;
 
   /// الزمن الفعلي للاستماع للبث (يتوقف عند الإيقاف المؤقت).
   Duration get _radioElapsed {
@@ -190,6 +206,7 @@ class _AudioScreenState extends State<AudioScreen> {
     audioHandler.playingStream.listen((v) {
       if (!mounted) return;
       final elapsed = _radioElapsed;
+      final wasPlaying = _playing;
       setState(() {
         if (_isLiveRadio) {
           if (v) {
@@ -201,6 +218,10 @@ class _AudioScreenState extends State<AudioScreen> {
           }
         }
         _playing = v;
+        // في التخطيط الضيّق ننتقل تلقائيًا إلى «المشغّل الآن» عند بدء التشغيل.
+        if (v && !wasPlaying && _narrowLayout && _subTab != 'player') {
+          _subTab = 'player';
+        }
       });
     });
     audioHandler.positionStream.listen((v) {
@@ -215,9 +236,12 @@ class _AudioScreenState extends State<AudioScreen> {
     audioHandler.speedStream.listen((v) {
       if (mounted) setState(() => _speed = v);
     });
-    AppPrefs.radioDataSaver().then((v) {
-      if (mounted) setState(() => _dataSaver = v);
-    });
+    unawaited(
+      AppPrefs.radioDataSaver().then((v) {
+        if (mounted) setState(() => _dataSaver = v);
+      }, onError: (_) {}),
+    );
+    _volume = audioHandler.volume.clamp(0.0, 1.0).toDouble();
     unawaited(
       _load().then((_) {
         if (mounted && downloadService.consumeDetailsRequest()) {
@@ -251,34 +275,52 @@ class _AudioScreenState extends State<AudioScreen> {
       _error = null;
     });
     try {
-      final catalog = await reciterCatalogService.load();
-      final disabled = RemoteConfigService.instance.disabledReciters.toSet();
-      final reciters = catalog.reciters
-          .where((r) => !disabled.contains(r.id))
-          .toList();
+      List<ReciterCatalogEntry> reciters;
+      final injectedReciters = widget.recitersLoader;
+      if (injectedReciters != null) {
+        reciters = await injectedReciters();
+      } else {
+        final catalog = await reciterCatalogService.load();
+        final disabled = RemoteConfigService.instance.disabledReciters.toSet();
+        reciters = catalog.reciters
+            .where((r) => !disabled.contains(r.id))
+            .toList();
+      }
       if (reciters.isEmpty) throw const ServerFailure();
 
-      final savedKey = await AppPrefs.lastReciter();
+      String? savedKey;
+      try {
+        savedKey = await AppPrefs.lastReciter();
+      } catch (_) {}
       final validKeys = reciters.map((r) => r.id).toSet();
       final chosenKey = (savedKey != null && validKeys.contains(savedKey))
           ? savedKey
           : reciters.first.id;
 
-      RadioCatalog radioCatalog;
-      try {
-        radioCatalog = await radioCatalogService.load();
-      } catch (_) {
-        radioCatalog = const RadioCatalog(version: 1, stations: []);
+      List<RadioStation> stations;
+      final injectedRadio = widget.radioLoader;
+      if (injectedRadio != null) {
+        stations = await injectedRadio();
+      } else {
+        try {
+          stations = (await radioCatalogService.load()).stations;
+        } catch (_) {
+          stations = const [];
+        }
       }
+
+      int lastSurah = 1;
+      try {
+        lastSurah = await AppPrefs.lastRecitation() ?? 1;
+      } catch (_) {}
 
       if (!mounted) return;
       setState(() {
         _reciters = reciters;
         _selectedKey = chosenKey;
-        _radioStations = radioCatalog.stations;
-        _selectedRadioId ??= radioCatalog.stations.isNotEmpty
-            ? radioCatalog.stations.first.id
-            : null;
+        _radioStations = stations;
+        _selectedRadioId ??= stations.isNotEmpty ? stations.first.id : null;
+        _lastRecitationSurah = lastSurah.clamp(1, 114);
         _loading = false;
       });
       await _refreshDownloads();
@@ -293,7 +335,21 @@ class _AudioScreenState extends State<AudioScreen> {
   }
 
   Future<void> _refreshDownloads() async {
-    final items = await downloadService.database.downloads();
+    List<DownloadItem> items;
+    final injected = widget.downloadsLoader;
+    if (injected != null) {
+      try {
+        items = await injected();
+      } catch (_) {
+        items = const [];
+      }
+    } else {
+      try {
+        items = await downloadService.database.downloads();
+      } catch (_) {
+        items = const [];
+      }
+    }
     final verified = <DownloadItem>[];
     for (final item in items) {
       if (item.status == DownloadStatus.done &&
@@ -303,7 +359,11 @@ class _AudioScreenState extends State<AudioScreen> {
           ..status = DownloadStatus.failed
           ..localPath = ''
           ..error = 'الملف المحمّل غير موجود. أعد التحميل.';
-        await downloadService.database.saveDownload(missing);
+        if (injected == null) {
+          try {
+            await downloadService.database.saveDownload(missing);
+          } catch (_) {}
+        }
         verified.add(missing);
       } else {
         verified.add(item);
@@ -388,12 +448,16 @@ class _AudioScreenState extends State<AudioScreen> {
     final r = _selected;
     if (r == null) return;
     _cancelSleepTimer();
-    await AppPrefs.setLastRecitation(surah);
+    try {
+      await AppPrefs.setLastRecitation(surah);
+    } catch (_) {}
     setState(() {
       _isLiveRadio = false;
       _radioListened = Duration.zero;
       _radioSegmentStart = null;
       _activeRadioKbps = 0;
+      _lastRecitationSurah = surah;
+      if (_narrowLayout) _subTab = 'player';
     });
     final tracks = _tracks();
     final index = tracks.indexWhere((t) => t.id == '${r.id}_$surah');
@@ -405,6 +469,7 @@ class _AudioScreenState extends State<AudioScreen> {
     if (openAudio != null) {
       final reciterId = openAudio.reciterId;
       if (reciterId != null) _selectReciterById(reciterId);
+      if (mounted) setState(() => _subTab = 'player');
       return;
     }
     _handlePendingIntent();
@@ -468,6 +533,7 @@ class _AudioScreenState extends State<AudioScreen> {
       _radioListened = Duration.zero;
       _radioSegmentStart = null;
       _radioReconnect = false;
+      if (_narrowLayout) _subTab = 'player';
     });
 
     final primary = station.urlFor(dataSaver: _dataSaver);
@@ -658,7 +724,6 @@ class _AudioScreenState extends State<AudioScreen> {
     await _refreshDownloads();
   }
 
-
   bool _isDesktop() {
     if (kIsWeb) return false;
     return defaultTargetPlatform == TargetPlatform.windows ||
@@ -673,7 +738,7 @@ class _AudioScreenState extends State<AudioScreen> {
     return focusContext.findAncestorWidgetOfExactType<EditableText>() != null;
   }
 
-Future<void> _seekBy(Duration delta) async {
+  Future<void> _seekBy(Duration delta) async {
     if (_isTypingInTextField() || _isLiveRadio) return;
     final duration = _duration ?? Duration.zero;
     final targetMs = _position.inMilliseconds + delta.inMilliseconds;
@@ -714,10 +779,14 @@ Future<void> _seekBy(Duration delta) async {
               return ListTile(
                 selected: selected,
                 leading: Icon(
-                  selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
                 ),
                 title: Text(reciter.nameAr),
-                subtitle: reciter.styleAr.isEmpty ? null : Text(reciter.styleAr),
+                subtitle: reciter.styleAr.isEmpty
+                    ? null
+                    : Text(reciter.styleAr),
                 onTap: () => Navigator.of(ctx).pop(reciter.id),
               );
             },
@@ -733,13 +802,100 @@ Future<void> _seekBy(Duration delta) async {
   /// يبدّل كتم الصوت عبر اختصار Ctrl+M؛ يحفظ مستوى الصوت قبل الكتم لإعادة تشغيله.
   Future<void> _toggleMuteFromKeyboard() async {
     if (_isTypingInTextField()) return;
-    final current = audioHandler.volume;
-    if (current > 0) {
-      _previousVolume = current;
+    await _toggleMute();
+  }
+
+  Future<void> _toggleMute() async {
+    if (_volume > 0) {
+      _previousVolume = _volume;
       await audioHandler.setVolume(0);
+      if (mounted) setState(() => _volume = 0);
     } else {
-      await audioHandler.setVolume(_previousVolume);
+      final restored = _previousVolume > 0 ? _previousVolume : 1.0;
+      await audioHandler.setVolume(restored);
+      if (mounted) setState(() => _volume = restored);
     }
+  }
+
+  Future<void> _cycleLoop() async {
+    final next = _loop == LoopMode.off
+        ? LoopMode.all
+        : _loop == LoopMode.all
+        ? LoopMode.one
+        : LoopMode.off;
+    await audioHandler.setLoopMode(next);
+  }
+
+  Future<void> _cycleSpeed() async {
+    final next = _speed >= 2 ? 0.75 : _speed + 0.25;
+    await audioHandler.setSpeed(next);
+  }
+
+  Future<void> _togglePlayPause() async {
+    if (_isLiveRadio) {
+      final station = _selectedRadio;
+      if (station != null) {
+        await _toggleRadioPlayback(station);
+        return;
+      }
+    }
+    if (_mediaItem == null) {
+      await _playSurah(_lastRecitationSurah);
+      return;
+    }
+    if (_playing) {
+      await audioHandler.pause();
+    } else {
+      await audioHandler.play();
+    }
+  }
+
+  Future<void> _pickSleepTimer() async {
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Text(
+                'مؤقت النوم',
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
+            ),
+            for (final m in const [0, 15, 30, 60])
+              ListTile(
+                minTileHeight: 56,
+                leading: Icon(
+                  m == _sleepMinutes
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                ),
+                title: Text(m == 0 ? 'إيقاف المؤقت' : '$m دقيقة'),
+                selected: m == _sleepMinutes,
+                onTap: () => Navigator.of(ctx).pop(m),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null) _setSleepTimer(chosen);
+  }
+
+  ReciterCatalogEntry? _reciterForItem(audio_service.MediaItem? item) {
+    final id = item?.id;
+    if (id == null || id.startsWith('radio_') || id.startsWith('hifz_')) {
+      return null;
+    }
+    final idx = id.lastIndexOf('_');
+    if (idx <= 0) return null;
+    final reciterId = id.substring(0, idx);
+    for (final r in _reciters) {
+      if (r.id == reciterId) return r;
+    }
+    return null;
   }
 
   @override
@@ -747,12 +903,11 @@ Future<void> _seekBy(Duration delta) async {
     if (_loading) return const LoadingView('جارٍ تحميل قائمة القرّاء');
     if (_error != null) return ErrorView(failure: _error!, onRetry: _load);
 
-    final r = _selected;
-    final done = _downloads
-        .where((d) => d.status == DownloadStatus.done)
-        .length;
-
+    final width = MediaQuery.sizeOf(context).width;
+    final isWide = width >= 900;
+    _narrowLayout = !isWide;
     final announcement = RemoteConfigService.instance.announcementAr;
+
     final content = Column(
       children: [
         if (announcement.isNotEmpty)
@@ -786,184 +941,17 @@ Future<void> _seekBy(Duration delta) async {
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: SegmentedButton<String>(
-            segments: const [
-              ButtonSegment<String>(
-                value: 'recitations',
-                label: Text('السور والتلاوات'),
-                icon: Icon(Icons.menu_book_outlined),
-              ),
-              ButtonSegment<String>(
-                value: 'radio',
-                label: Text('الإذاعات المباشرة'),
-                icon: Icon(Icons.radio_outlined),
-              ),
-            ],
-            selected: {_audioMode},
-            onSelectionChanged: (sel) => setState(() => _audioMode = sel.first),
-            showSelectedIcon: false,
+          child: _AudioSubTabBar(
+            selected: _subTab,
+            onSelected: (tab) {
+              setState(() {
+                _subTab = tab;
+                _dragPositionMs = null;
+              });
+            },
           ),
         ),
-        if (_audioMode == 'recitations') ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: LabeledDropdown<String>(
-              label: 'القارئ',
-              value: _selectedKey ?? r?.id,
-              options: _reciters
-                  .map((e) => LabeledOption(e.id, '${e.nameAr} — ${e.styleAr}'))
-                  .toList(),
-              onChanged: _selectReciter,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DownloadAllButton(onPressed: _downloadAll),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DownloadsButton(
-                        count: done,
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const DownloadsPage(),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _openHifzSheet,
-                        icon: const Icon(Icons.repeat_on_outlined),
-                        label: const Text(
-                          'وضع الحفظ',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: r == null
-                ? const EmptyView('لم يتم العثور على قارئ متاح حالياً.')
-                : NotificationListener<ScrollNotification>(
-                    onNotification: (notification) {
-                      if (_miniExpanded &&
-                          notification is ScrollUpdateNotification) {
-                        setState(() => _miniExpanded = false);
-                      }
-                      return false;
-                    },
-                    child: CustomScrollView(
-                      slivers: [
-                        if (_progress > 0 && _progress < 1)
-                          SliverToBoxAdapter(
-                            child: LinearProgressIndicator(value: _progress),
-                          ),
-                        if (_hifzActive)
-                          SliverToBoxAdapter(child: _hifzPanel()),
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 180),
-                          sliver: SliverList.builder(
-                            itemCount: 114,
-                            itemBuilder: (context, i) {
-                              final n = i + 1;
-                              final downloaded = _isDownloaded(n);
-                              final item = _downloadFor(n);
-                              final active = _downloadingSurah.contains(n);
-                              final failed =
-                                  !downloaded &&
-                                  !active &&
-                                  item?.status == DownloadStatus.failed;
-                              Widget? leading;
-                              Widget trailing;
-                              if (downloaded) {
-                                leading = Icon(
-                                  Icons.check_circle,
-                                  color: Theme.of(context).colorScheme.primary,
-                                );
-                                trailing = const Icon(Icons.check_circle);
-                              } else if (active ||
-                                  item?.status == DownloadStatus.downloading) {
-                                leading = const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                );
-                                trailing = const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                );
-                              } else if (failed) {
-                                leading = Icon(
-                                  Icons.warning_amber_rounded,
-                                  color: Theme.of(context).colorScheme.error,
-                                );
-                                trailing = ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 104,
-                                  ),
-                                  child: SizedBox(
-                                    height: 48,
-                                    child: TextButton.icon(
-                                      onPressed: () => _downloadOneSurah(n),
-                                      icon: const Icon(Icons.refresh, size: 18),
-                                      label: Text(
-                                        NoorL10n.of(context).surahRetry,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              } else {
-                                leading = const Icon(Icons.cloud_outlined);
-                                trailing = IconButton(
-                                  tooltip: 'تنزيل ${surahNameAr(n)}',
-                                  icon: const Icon(Icons.download_outlined),
-                                  onPressed: () => _downloadOneSurah(n),
-                                );
-                              }
-                              return Card(
-                                child: ListTile(
-                                  minTileHeight: 60,
-                                  leading: leading,
-                                  title: Text(
-                                    surahNameAr(n),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  onTap: () => _playSurah(n),
-                                  trailing: trailing,
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-          ),
-        ] else
-          Expanded(child: _buildRadioView()),
-        _miniPlayer(),
+        Expanded(child: isWide ? _buildDesktopBody() : _buildMobileBody()),
       ],
     );
 
@@ -975,7 +963,10 @@ Future<void> _seekBy(Duration delta) async {
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
             _seekBy(const Duration(seconds: -10)),
         const SingleActivator(LogicalKeyboardKey.home): _seekToStart,
-        const SingleActivator(LogicalKeyboardKey.arrowDown, control: true): () =>
+        const SingleActivator(
+          LogicalKeyboardKey.arrowDown,
+          control: true,
+        ): () =>
             _cycleReciter(1),
         const SingleActivator(LogicalKeyboardKey.arrowUp, control: true): () =>
             _cycleReciter(-1),
@@ -985,6 +976,246 @@ Future<void> _seekBy(Duration delta) async {
             _toggleMuteFromKeyboard,
       },
       child: Focus(autofocus: false, child: content),
+    );
+  }
+
+  /// تخطيط الشاشات العريضة (>= 900dp): عمود ثابت للمشغّل وعمود للقائمة.
+  Widget _buildDesktopBody() {
+    final secondary = _subTab == 'radio'
+        ? _buildRadioView()
+        : _subTab == 'recitations'
+        ? _buildRecitationsColumn()
+        : null;
+    if (secondary == null) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: _buildPlayerPanel(showVolume: true),
+          ),
+        ),
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: 400,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: _buildPlayerPanel(showVolume: true),
+          ),
+        ),
+        VerticalDivider(
+          width: 1,
+          thickness: 1,
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
+        Expanded(child: secondary),
+      ],
+    );
+  }
+
+  /// تخطيط الهاتف/النوافذ الضيّقة (< 900dp): تبويب فرعي واحد مع انتقال ناعم.
+  Widget _buildMobileBody() {
+    final Widget child;
+    if (_subTab == 'player') {
+      child = SingleChildScrollView(
+        key: const ValueKey('audio-pane-player'),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: _buildPlayerPanel(showVolume: false),
+          ),
+        ),
+      );
+    } else if (_subTab == 'radio') {
+      child = KeyedSubtree(
+        key: const ValueKey('audio-pane-radio'),
+        child: _buildRadioView(),
+      );
+    } else {
+      child = KeyedSubtree(
+        key: const ValueKey('audio-pane-recitations'),
+        child: _buildRecitationsColumn(),
+      );
+    }
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildRecitationsColumn() {
+    final r = _selected;
+    final done = _downloads
+        .where((d) => d.status == DownloadStatus.done)
+        .length;
+    final activeSurah = _isLiveRadio ? null : surahOfMediaItem(_mediaItem);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: LabeledDropdown<String>(
+            label: 'القارئ',
+            value: _selectedKey ?? r?.id,
+            options: _reciters
+                .map((e) => LabeledOption(e.id, '${e.nameAr} — ${e.styleAr}'))
+                .toList(),
+            onChanged: _selectReciter,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DownloadAllButton(onPressed: _downloadAll),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: DownloadsButton(
+                      count: done,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const DownloadsPage(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _openHifzSheet,
+                      icon: const Icon(Icons.repeat_on_outlined),
+                      label: const Text(
+                        'وضع الحفظ',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: r == null
+              ? const EmptyView('لم يتم العثور على قارئ متاح حالياً.')
+              : CustomScrollView(
+                  slivers: [
+                    if (_progress > 0 && _progress < 1)
+                      SliverToBoxAdapter(
+                        child: LinearProgressIndicator(value: _progress),
+                      ),
+                    if (_hifzActive) SliverToBoxAdapter(child: _hifzPanel()),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                      sliver: SliverList.builder(
+                        itemCount: 114,
+                        itemBuilder: (context, i) {
+                          final n = i + 1;
+                          final downloaded = _isDownloaded(n);
+                          final item = _downloadFor(n);
+                          final active = _downloadingSurah.contains(n);
+                          final failed =
+                              !downloaded &&
+                              !active &&
+                              item?.status == DownloadStatus.failed;
+                          Widget? leading;
+                          Widget trailing;
+                          if (downloaded) {
+                            leading = Icon(
+                              Icons.check_circle,
+                              color: Theme.of(context).colorScheme.primary,
+                            );
+                            trailing = const Icon(Icons.check_circle);
+                          } else if (active ||
+                              item?.status == DownloadStatus.downloading) {
+                            leading = const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            );
+                            trailing = const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            );
+                          } else if (failed) {
+                            leading = Icon(
+                              Icons.warning_amber_rounded,
+                              color: Theme.of(context).colorScheme.error,
+                            );
+                            trailing = ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 104),
+                              child: SizedBox(
+                                height: 48,
+                                child: TextButton.icon(
+                                  onPressed: () => _downloadOneSurah(n),
+                                  icon: const Icon(Icons.refresh, size: 18),
+                                  label: Text(
+                                    NoorL10n.of(context).surahRetry,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                            );
+                          } else {
+                            leading = const Icon(Icons.cloud_outlined);
+                            trailing = IconButton(
+                              tooltip: 'تنزيل ${surahNameAr(n)}',
+                              icon: const Icon(Icons.download_outlined),
+                              onPressed: () => _downloadOneSurah(n),
+                            );
+                          }
+                          final isCurrent = activeSurah == n;
+                          return Card(
+                            color: isCurrent
+                                ? Theme.of(context)
+                                      .colorScheme
+                                      .secondaryContainer
+                                      .withValues(alpha: 0.55)
+                                : null,
+                            child: ListTile(
+                              minTileHeight: 60,
+                              leading: leading,
+                              title: Text(
+                                surahNameAr(n),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onTap: () => _playSurah(n),
+                              trailing: trailing,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ],
     );
   }
 
@@ -1301,7 +1532,7 @@ Future<void> _seekBy(Duration delta) async {
     final featured = _radioStations.where((s) => s.featured).toList();
     final others = _radioStations.where((s) => !s.featured).toList();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 180),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
       children: [
         Card(
           child: SwitchListTile(
@@ -1474,209 +1705,398 @@ Future<void> _seekBy(Duration delta) async {
     );
   }
 
-  Widget _miniPlayer() {
-    return TapRegion(
-      onTapOutside: (_) {
-        if (_miniExpanded) setState(() => _miniExpanded = false);
-      },
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _miniExpanded = !_miniExpanded),
-        child: SafeArea(
-          top: false,
-          child: Container(
-            constraints: BoxConstraints(
-              minHeight: 66,
-              maxHeight: _miniExpanded ? 66 + 110 : 66,
-            ),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
-              ),
-            ),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _mediaItem?.title ?? 'لا يوجد مقطع مشغّل',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          if (_mediaItem?.artist != null &&
-                              _mediaItem!.artist!.isNotEmpty)
-                            Text(
-                              _mediaItem!.artist!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (_isLiveRadio)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.errorContainer,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          'بث مباشر',
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onErrorContainer,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                      )
-                    else
-                      Text(
-                        '${formatPlaybackTime(_position)} / ${_duration == null ? '--:--' : formatPlaybackTime(_duration!)}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      onPressed: _buffering && !_playing
-                          ? null
-                          : () {
-                              if (_isLiveRadio) {
-                                final station = _selectedRadio;
-                                if (station != null) {
-                                  _toggleRadioPlayback(station);
-                                  return;
-                                }
-                              }
-                              _playing
-                                  ? audioHandler.pause()
-                                  : audioHandler.play();
-                            },
-                      icon: _buffering
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Icon(_playing ? Icons.pause : Icons.play_arrow),
-                    ),
-                  ],
-                ),
-                if (_miniExpanded) ...[
-                  if (_isLiveRadio && _activeRadioKbps > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: _RadioDataCounter(
-                        bitrateKbps: _activeRadioKbps,
-                        base: _radioListened,
-                        segmentStart: _radioSegmentStart,
-                      ),
-                    ),
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      IconButton(
-                        tooltip: 'السابق',
-                        onPressed: audioHandler.skipToPrevious,
-                        icon: const Icon(Icons.skip_previous, size: 20),
-                      ),
-                      IconButton(
-                        tooltip: 'التالي',
-                        onPressed: audioHandler.skipToNext,
-                        icon: const Icon(Icons.skip_next, size: 20),
-                      ),
-                      if (!_isLiveRadio && surahOfMediaItem(_mediaItem) != null)
-                        IconButton(
-                          tooltip: 'فتح المصحف',
-                          onPressed: () => NoorLinkBus.instance.openQuranAyah(
-                            surahOfMediaItem(_mediaItem)!,
-                            ayahNumber: 1,
-                          ),
-                          icon: const Icon(Icons.menu_book_outlined, size: 20),
-                        ),
-                      if (!_isLiveRadio)
-                        IconButton(
-                          tooltip: 'سرعة التشغيل',
-                          onPressed: () {
-                            final next = _speed >= 2 ? 0.75 : _speed + 0.25;
-                            audioHandler.setSpeed(next);
-                          },
-                          icon: Text(
-                            '${_speed.toStringAsFixed(2)}x',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                      IconButton(
-                        tooltip:
-                            'التكرار: ${_loop == LoopMode.off
-                                ? 'إيقاف'
-                                : _loop == LoopMode.all
-                                ? 'الكل'
-                                : 'واحد'}',
-                        onPressed: () {
-                          final next = _loop == LoopMode.off
-                              ? LoopMode.all
-                              : _loop == LoopMode.all
-                              ? LoopMode.one
-                              : LoopMode.off;
-                          audioHandler.setLoopMode(next);
-                        },
-                        icon: Icon(
-                          _loop == LoopMode.one
-                              ? Icons.repeat_one
-                              : Icons.repeat,
-                          size: 20,
-                          color: _loop == LoopMode.off
-                              ? Theme.of(context).colorScheme.outline
-                              : null,
-                        ),
-                      ),
-                      if (_isLiveRadio)
-                        PopupMenuButton<int>(
-                          tooltip: 'مؤقت النوم',
-                          initialValue: _sleepMinutes,
-                          onSelected: _setSleepTimer,
-                          itemBuilder: (_) => [
-                            for (final m in const [0, 15, 30, 60])
-                              PopupMenuItem(
-                                value: m,
-                                child: Text(
-                                  m == 0 ? 'إيقاف المؤقت' : '$m دقيقة',
-                                ),
-                              ),
-                          ],
-                          icon: Icon(
-                            _sleepMinutes > 0
-                                ? Icons.bedtime
-                                : Icons.bedtime_outlined,
-                            size: 20,
-                            color: _sleepMinutes > 0
-                                ? Theme.of(context).colorScheme.primary
-                                : null,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ],
+  Widget _buildPlayerPanel({required bool showVolume}) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final item = _mediaItem;
+    final itemId = item?.id ?? '';
+    final isRadioNow = _isLiveRadio || itemId.startsWith('radio_');
+    final station = _selectedRadio;
+    final surah = isRadioNow
+        ? null
+        : (surahOfMediaItem(item) ?? _lastRecitationSurah);
+    final reciter = isRadioNow ? null : (_reciterForItem(item) ?? _selected);
+    final title = isRadioNow
+        ? (station?.nameAr ?? item?.title ?? 'الإذاعة المباشرة')
+        : surahNameAr(surah ?? _lastRecitationSurah);
+    final reciterName = isRadioNow
+        ? (station?.descriptionAr.isNotEmpty == true
+              ? station!.descriptionAr
+              : 'بث مباشر')
+        : (item?.artist?.isNotEmpty == true
+              ? item!.artist!
+              : (reciter?.nameAr ?? 'اختر قارئًا'));
+    final sourceLabel = isRadioNow ? 'بث مباشر' : 'MP3Quran';
+    final imageUrl = isRadioNow ? station?.imageUrl : reciter?.imageUrl;
+    final hasItem = item != null;
+    final duration = _duration;
+    final maxMs = duration?.inMilliseconds ?? 0;
+    final currentMs = _dragPositionMs ?? _position.inMilliseconds;
+    final sliderValue = maxMs > 0 ? currentMs.clamp(0, maxMs).toInt() : 0;
+    final elapsed = Duration(milliseconds: sliderValue);
+    final remaining = maxMs > 0 ? duration! - elapsed : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: AudioArtworkCard(
+              key: const Key('now-playing-artwork'),
+              title: title,
+              playing: _playing,
+              isRadio: isRadioNow,
+              surahNumber: isRadioNow ? null : surah,
+              subtitle: reciterName,
+              imageUrl: imageUrl,
+              dataSaver: _dataSaver,
+              buffering: _buffering,
             ),
           ),
         ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    reciterName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isRadioNow
+                    ? scheme.errorContainer
+                    : scheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                sourceLabel,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: isRadioNow
+                      ? scheme.onErrorContainer
+                      : scheme.onSecondaryContainer,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (isRadioNow)
+          _buildLiveStatusBar()
+        else
+          _buildRecordedProgress(
+            canSeek: hasItem && maxMs > 0,
+            elapsed: elapsed,
+            remaining: remaining,
+            sliderValue: sliderValue,
+            maxMs: maxMs,
+          ),
+        const SizedBox(height: 10),
+        _buildPlayerControls(
+          isRadioNow: isRadioNow,
+          canNavigate: hasItem && !isRadioNow,
+        ),
+        const SizedBox(height: 14),
+        _buildQuickActions(isRadioNow: isRadioNow, surah: surah),
+        if (showVolume) ...[const SizedBox(height: 12), _buildVolumeControl()],
+        if (_hifzActive && !isRadioNow) ...[
+          const SizedBox(height: 12),
+          _hifzPanel(),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildRecordedProgress({
+    required bool canSeek,
+    required Duration elapsed,
+    required Duration? remaining,
+    required int sliderValue,
+    required int maxMs,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final sliderMax = maxMs > 0 ? maxMs.toDouble() : 1.0;
+    final sliderVal = sliderValue.toDouble().clamp(0.0, sliderMax).toDouble();
+    return Column(
+      children: [
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 4,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
+          ),
+          child: Slider(
+            key: const Key('player-progress-slider'),
+            value: sliderVal,
+            max: sliderMax,
+            onChanged: canSeek
+                ? (v) => setState(() => _dragPositionMs = v.round())
+                : null,
+            onChangeEnd: canSeek
+                ? (v) async {
+                    setState(() => _dragPositionMs = null);
+                    await audioHandler.seek(Duration(milliseconds: v.round()));
+                  }
+                : null,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                formatPlaybackTime(elapsed),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              Text(
+                remaining == null
+                    ? '--:--'
+                    : '-${formatPlaybackTime(remaining)}',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLiveStatusBar() {
+    final station = _selectedRadio;
+    final kbps = _activeRadioKbps > 0
+        ? _activeRadioKbps
+        : (station?.bitrateFor(dataSaver: _dataSaver) ?? 0);
+    return Container(
+      key: const Key('player-live-status'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [NoorColors.teal, Color(0xFF0B4F5C)],
+        ),
+        borderRadius: BorderRadius.circular(16),
       ),
+      child: Row(
+        children: [
+          PulsingLiveBadge(active: _playing),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _buffering
+                      ? 'جارٍ الاتصال بالبث…'
+                      : _playing
+                      ? 'البث المباشر يعمل الآن'
+                      : 'البث المباشر متوقف مؤقتًا',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+                if (_isLiveRadio && kbps > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: _RadioDataCounter(
+                      bitrateKbps: kbps,
+                      base: _radioListened,
+                      segmentStart: _radioSegmentStart,
+                      color: Colors.white70,
+                    ),
+                  )
+                else if (_buffering)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: SizedBox(
+                      height: 2,
+                      child: LinearProgressIndicator(
+                        backgroundColor: Colors.white24,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          AnimatedAudioBars(playing: _playing, height: 22, color: Colors.white),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlayerControls({
+    required bool isRadioNow,
+    required bool canNavigate,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        _RoundControlButton(
+          key: const Key('player-prev'),
+          tooltip: 'السابق',
+          icon: Icons.skip_previous_rounded,
+          onPressed: canNavigate ? audioHandler.skipToPrevious : null,
+        ),
+        _RoundControlButton(
+          key: const Key('player-rewind'),
+          tooltip: 'رجوع 10 ثوانٍ',
+          icon: Icons.replay_10_rounded,
+          size: 52,
+          onPressed: isRadioNow
+              ? null
+              : () => _seekBy(const Duration(seconds: -10)),
+        ),
+        _PlayPauseCircle(
+          key: const Key('player-play-pause'),
+          playing: _playing,
+          buffering: _buffering && !_playing,
+          onPressed: _buffering && !_playing ? null : _togglePlayPause,
+        ),
+        _RoundControlButton(
+          key: const Key('player-forward'),
+          tooltip: 'تقدّم 10 ثوانٍ',
+          icon: Icons.forward_10_rounded,
+          size: 52,
+          onPressed: isRadioNow
+              ? null
+              : () => _seekBy(const Duration(seconds: 10)),
+        ),
+        _RoundControlButton(
+          key: const Key('player-next'),
+          tooltip: 'التالي',
+          icon: Icons.skip_next_rounded,
+          onPressed: canNavigate ? audioHandler.skipToNext : null,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuickActions({required bool isRadioNow, int? surah}) {
+    final loopLabel = _loop == LoopMode.one
+        ? 'آية واحدة'
+        : _loop == LoopMode.all
+        ? 'الكل'
+        : 'إيقاف';
+    final speedText = _speed == _speed.roundToDouble()
+        ? '${_speed.toStringAsFixed(0)}x'
+        : '${_speed.toStringAsFixed(2)}x';
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      alignment: WrapAlignment.center,
+      children: [
+        _QuickActionChip(
+          key: const Key('player-repeat'),
+          icon: _loop == LoopMode.one
+              ? Icons.repeat_one_rounded
+              : Icons.repeat_rounded,
+          label: _hifzActive
+              ? 'تكرار الحفظ: $loopLabel'
+              : 'التكرار: $loopLabel',
+          active: _loop != LoopMode.off,
+          onPressed: _cycleLoop,
+        ),
+        _QuickActionChip(
+          key: const Key('player-speed'),
+          icon: Icons.speed_rounded,
+          label: 'السرعة $speedText',
+          onPressed: isRadioNow ? null : _cycleSpeed,
+        ),
+        _QuickActionChip(
+          key: const Key('player-sleep'),
+          icon: _sleepMinutes > 0
+              ? Icons.bedtime_rounded
+              : Icons.bedtime_outlined,
+          label: _sleepMinutes > 0 ? 'النوم: $_sleepMinutes د' : 'مؤقت النوم',
+          active: _sleepMinutes > 0,
+          onPressed: _pickSleepTimer,
+        ),
+        _QuickActionChip(
+          key: const Key('player-open-quran'),
+          icon: Icons.menu_book_outlined,
+          label: 'فتح في المصحف',
+          onPressed: surah == null
+              ? null
+              : () => NoorLinkBus.instance.openQuranAyah(surah, ayahNumber: 1),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVolumeControl() {
+    final muted = _volume <= 0.001;
+    final theme = Theme.of(context);
+    return Row(
+      key: const Key('player-volume-row'),
+      children: [
+        IconButton(
+          key: const Key('player-mute'),
+          tooltip: muted ? 'تشغيل الصوت' : 'كتم الصوت (Ctrl+M)',
+          onPressed: _toggleMute,
+          icon: Icon(
+            muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+          ),
+        ),
+        Expanded(
+          child: Slider(
+            key: const Key('player-volume-slider'),
+            value: _volume.clamp(0.0, 1.0).toDouble(),
+            onChanged: (v) async {
+              setState(() {
+                _volume = v;
+                if (v > 0) _previousVolume = v;
+              });
+              await audioHandler.setVolume(v);
+            },
+          ),
+        ),
+        SizedBox(
+          width: 40,
+          child: Text(
+            '${(_volume * 100).round()}%',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelSmall,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1686,6 +2106,7 @@ class _RadioDataCounter extends StatefulWidget {
     required this.bitrateKbps,
     required this.base,
     required this.segmentStart,
+    this.color,
   });
 
   /// معدل البت الفعلي للبث النشط.
@@ -1696,6 +2117,9 @@ class _RadioDataCounter extends StatefulWidget {
 
   /// بداية المقطع الحالي، أو null إن كان البث متوقفًا مؤقتًا.
   final DateTime? segmentStart;
+
+  /// لون النص عند وضعه فوق خلفية ملوّنة.
+  final Color? color;
 
   @override
   State<_RadioDataCounter> createState() => _RadioDataCounterState();
@@ -1746,8 +2170,260 @@ class _RadioDataCounterState extends State<_RadioDataCounter> {
     );
     return Text(
       'الاستهلاك التقديري: $text',
-      style: Theme.of(context).textTheme.bodySmall
-          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: widget.color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
+/// شريط التبويبات الفرعية الثلاثة لشاشة الصوتيات، يتسع لثلاثة عناوين كاملة
+/// حتى على الشاشات الضيّقة (320dp) دون تمرير أفقي أو اقتطاع.
+class _AudioSubTabBar extends StatelessWidget {
+  const _AudioSubTabBar({required this.selected, required this.onSelected});
+
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    const tabs = <(String, IconData, String)>[
+      ('player', Icons.graphic_eq_rounded, 'المشغّل الآن'),
+      ('recitations', Icons.menu_book_outlined, 'السور والتلاوات'),
+      ('radio', Icons.radio_outlined, 'الإذاعات المباشرة'),
+    ];
+    return Container(
+      key: const Key('audio-sub-tabs'),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          for (final tab in tabs)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: _AudioSubTabButton(
+                  key: Key('audio-sub-tab-${tab.$1}'),
+                  icon: tab.$2,
+                  label: tab.$3,
+                  selected: selected == tab.$1,
+                  onTap: () => onSelected(tab.$1),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AudioSubTabButton extends StatelessWidget {
+  const _AudioSubTabButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: selected ? scheme.primaryContainer : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 18,
+                    color: selected
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      height: 1.25,
+                      fontWeight: FontWeight.w700,
+                      color: selected
+                          ? scheme.onPrimaryContainer
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// زر دائري للتحكم في المشغّل (السابق/التالي/±10 ثوانٍ) بمساحة لمس ≥ 48dp.
+class _RoundControlButton extends StatelessWidget {
+  const _RoundControlButton({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.size = 48,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: IconButton(
+        onPressed: onPressed,
+        icon: Icon(icon, size: size * 0.5),
+        style: IconButton.styleFrom(
+          minimumSize: Size(size, size),
+          fixedSize: Size(size, size),
+          backgroundColor: scheme.surfaceContainerHighest.withValues(
+            alpha: 0.75,
+          ),
+          foregroundColor: scheme.onSurface,
+          disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.3),
+        ),
+      ),
+    );
+  }
+}
+
+/// زر التشغيل/الإيقاف البارز في منتصف أدوات التحكم.
+class _PlayPauseCircle extends StatelessWidget {
+  const _PlayPauseCircle({
+    super.key,
+    required this.playing,
+    required this.buffering,
+    required this.onPressed,
+  });
+
+  final bool playing;
+  final bool buffering;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final label = playing ? 'إيقاف مؤقت' : 'تشغيل';
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: Material(
+          color: scheme.primary,
+          shape: const CircleBorder(),
+          elevation: 5,
+          shadowColor: Colors.black38,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox(
+              width: 68,
+              height: 68,
+              child: Center(
+                child: buffering
+                    ? SizedBox(
+                        width: 26,
+                        height: 26,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.6,
+                          color: scheme.onPrimary,
+                        ),
+                      )
+                    : Icon(
+                        playing
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        size: 38,
+                        color: scheme.onPrimary,
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// زر سريع بشكل كبسولة (التكرار، السرعة، مؤقت النوم، فتح المصحف).
+class _QuickActionChip extends StatelessWidget {
+  const _QuickActionChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: label,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, size: 18),
+        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          foregroundColor: active
+              ? scheme.onSecondaryContainer
+              : scheme.onSurface,
+          backgroundColor: active ? scheme.secondaryContainer : null,
+          side: BorderSide(
+            color: active ? scheme.secondary : scheme.outlineVariant,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+      ),
     );
   }
 }

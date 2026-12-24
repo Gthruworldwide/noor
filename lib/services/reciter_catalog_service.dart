@@ -18,12 +18,16 @@ class ReciterCatalogEntry {
   final String baseUrl; // contains {SSS}
   final String verseBaseUrl; // contains {SSSAAA}
 
+  /// رابط صورة اختيارية للقارئ؛ يُعرض فقط عند تعطيل توفير البيانات.
+  final String? imageUrl;
+
   const ReciterCatalogEntry({
     required this.id,
     required this.nameAr,
     required this.styleAr,
     required this.baseUrl,
     required this.verseBaseUrl,
+    this.imageUrl,
   });
 
   factory ReciterCatalogEntry.fromJson(Map<String, dynamic> j) =>
@@ -33,7 +37,15 @@ class ReciterCatalogEntry {
         styleAr: j['styleAr'] as String? ?? '',
         baseUrl: j['baseUrl'] as String? ?? '',
         verseBaseUrl: j['verseBaseUrl'] as String? ?? '',
+        imageUrl: _httpsOrNull(
+          j['imageUrl'] as String? ?? j['image_url'] as String?,
+        ),
       );
+
+  static String? _httpsOrNull(String? value) {
+    final v = value?.trim() ?? '';
+    return v.startsWith('https://') && v.length > 'https://'.length ? v : null;
+  }
 
   String surahUrl(int surahNumber) =>
       baseUrl.replaceAll('{SSS}', surahNumber.toString().padLeft(3, '0'));

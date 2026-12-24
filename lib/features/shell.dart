@@ -216,7 +216,9 @@ class _AppShellState extends State<AppShell> {
     final isAudioTab = _tab == AppTab.audio.index;
     final miniPlayer = isAudioTab
         ? const SizedBox.shrink()
-        : PersistentMiniPlayer(onOpenAudioTab: () => _selectTab(3));
+        : PersistentMiniPlayer(
+            onOpenAudioTab: () => NoorLinkBus.instance.openAudio(),
+          );
 
     final shellScaffold = Scaffold(
       appBar: AppBar(

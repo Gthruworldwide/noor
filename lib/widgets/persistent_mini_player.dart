@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/di.dart';
 import '../core/navigation/noor_link_bus.dart';
+import 'audio_artwork_card.dart';
 
 /// رقم السورة من معرّف المقطع الحالي، أو null للبث المباشر.
 ///
@@ -19,11 +20,12 @@ int? surahOfMediaItem(MediaItem? item) {
   return int.tryParse(last);
 }
 
-/// مشغل مصغّر عائم فوق شريط التبويبات، يظهر عند وجود تلاوة أو بث نشط.
+/// مشغّل مصغّر عصري فوق شريط التبويبات، يظهر عند وجود تلاوة أو بث نشط.
+/// يحتوي على غلاف مصغّر وشريط تقدّم رفيع في الأعلى وأزرار تشغيل/تالٍ.
 class PersistentMiniPlayer extends StatelessWidget {
   const PersistentMiniPlayer({super.key, required this.onOpenAudioTab});
 
-  /// فتح تبويب الصوتيات عند لمس البطاقة.
+  /// فتح تبويب الصوتيات (المشغّل الآن) عند لمس البطاقة.
   final VoidCallback onOpenAudioTab;
 
   @override
@@ -38,70 +40,187 @@ class PersistentMiniPlayer extends StatelessWidget {
           builder: (context, stateSnapshot) {
             final state = stateSnapshot.data;
             final playing = state?.playing ?? false;
-            final isRadio = item.id.startsWith('radio_');
-            final surah = surahOfMediaItem(item);
-            final theme = Theme.of(context);
-            return Material(
-              color: theme.colorScheme.surfaceContainerHighest,
-              child: InkWell(
-                onTap: onOpenAudioTab,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 2, 8, 2),
-                  child: Row(
-                    children: [
-                      IconButton.filledTonal(
-                        tooltip: playing ? 'إيقاف مؤقت' : 'تشغيل',
-                        onPressed: () => playing
-                            ? audioHandler.pause()
-                            : audioHandler.play(),
-                        icon: Icon(
-                          playing ? Icons.pause : Icons.play_arrow,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall,
-                            ),
-                            Text(
-                              isRadio ? 'بث مباشر' : (item.artist ?? 'تلاوة'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (surah != null)
-                        IconButton(
-                          tooltip: 'فتح المصحف',
-                          onPressed: () => NoorLinkBus.instance.openQuranAyah(
-                            surah,
-                            ayahNumber: 1,
-                          ),
-                          icon: const Icon(Icons.menu_book_outlined, size: 20),
-                        ),
-                      IconButton(
-                        tooltip: 'التالي',
-                        onPressed: audioHandler.skipToNext,
-                        icon: const Icon(Icons.skip_next, size: 22),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            return StreamBuilder<Duration>(
+              stream: audioHandler.positionStream,
+              builder: (context, posSnapshot) {
+                final position =
+                    posSnapshot.data ?? state?.updatePosition ?? Duration.zero;
+                return StreamBuilder<Duration?>(
+                  stream: audioHandler.durationStream,
+                  builder: (context, durSnapshot) {
+                    final duration = durSnapshot.data ?? item.duration;
+                    return _MiniPlayerBody(
+                      item: item,
+                      playing: playing,
+                      position: position,
+                      duration: duration,
+                      onOpenAudioTab: onOpenAudioTab,
+                    );
+                  },
+                );
+              },
             );
           },
         );
       },
+    );
+  }
+}
+
+class _MiniPlayerBody extends StatelessWidget {
+  const _MiniPlayerBody({
+    required this.item,
+    required this.playing,
+    required this.position,
+    required this.duration,
+    required this.onOpenAudioTab,
+  });
+
+  final MediaItem item;
+  final bool playing;
+  final Duration position;
+  final Duration? duration;
+  final VoidCallback onOpenAudioTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isRadio = item.id.startsWith('radio_');
+    final surah = surahOfMediaItem(item);
+    final subtitle = isRadio
+        ? 'بث مباشر'
+        : ((item.artist?.trim().isNotEmpty ?? false) ? item.artist! : 'تلاوة');
+    double progress = 0;
+    if (!isRadio && duration != null && duration!.inMilliseconds > 0) {
+      progress = (position.inMilliseconds / duration!.inMilliseconds)
+          .clamp(0.0, 1.0)
+          .toDouble();
+    } else if (isRadio) {
+      progress = 1;
+    }
+
+    return Material(
+      color: scheme.surfaceContainer,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: scheme.outlineVariant, width: 1),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 3,
+              child: LinearProgressIndicator(
+                key: const Key('mini-player-progress'),
+                value: progress,
+                backgroundColor: scheme.surfaceContainerHighest,
+                color: isRadio ? scheme.error : scheme.primary,
+              ),
+            ),
+            InkWell(
+              key: const Key('mini-player-open'),
+              onTap: onOpenAudioTab,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 6, 6),
+                child: Row(
+                  children: [
+                    AudioArtworkThumbnail(
+                      isRadio: isRadio,
+                      surahNumber: surah,
+                      size: 46,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  item.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              if (playing) ...[
+                                const SizedBox(width: 8),
+                                AnimatedAudioBars(
+                                  playing: playing,
+                                  height: 14,
+                                  barWidth: 2,
+                                  barCount: 4,
+                                  color: isRadio
+                                      ? scheme.error
+                                      : scheme.primary,
+                                ),
+                              ],
+                            ],
+                          ),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (surah != null)
+                      IconButton(
+                        key: const Key('mini-player-open-quran'),
+                        tooltip: 'فتح المصحف',
+                        onPressed: () => NoorLinkBus.instance.openQuranAyah(
+                          surah,
+                          ayahNumber: 1,
+                        ),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        icon: const Icon(Icons.menu_book_outlined, size: 20),
+                      ),
+                    IconButton.filled(
+                      key: const Key('mini-player-play-pause'),
+                      tooltip: playing ? 'إيقاف مؤقت' : 'تشغيل',
+                      onPressed: () =>
+                          playing ? audioHandler.pause() : audioHandler.play(),
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        fixedSize: const Size(48, 48),
+                        padding: EdgeInsets.zero,
+                      ),
+                      icon: Icon(
+                        playing
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        size: 22,
+                      ),
+                    ),
+                    IconButton(
+                      key: const Key('mini-player-next'),
+                      tooltip: 'التالي',
+                      onPressed: isRadio ? null : audioHandler.skipToNext,
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      icon: const Icon(Icons.skip_next_rounded, size: 24),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
