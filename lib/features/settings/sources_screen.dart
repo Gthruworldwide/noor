@@ -7,11 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../astronomy/presentation/astronomy_sources_screen.dart';
 import '../../core/failures.dart';
 import '../../core/quranenc_models.dart';
+import '../../services/quran_service.dart';
 import '../../widgets/common.dart';
 
 class _FontsLicenseFailure extends AppFailure {
   const _FontsLicenseFailure()
-    : super('تعذّرت قراءة ترخيص الخطوط المضمّن. أعد فتح الشاشة.');
+    : super('تعذّرت قراءة بيانات المصادر أو ترخيص الخطوط المضمّن. أعد فتح الشاشة.');
 }
 
 class AppSourcesScreen extends StatefulWidget {
@@ -25,6 +26,7 @@ class _AppSourcesScreenState extends State<AppSourcesScreen> {
   static const String _fontsLicenseAsset = 'assets/fonts/FONTS_LICENSE.md';
 
   String? _fontsLicense;
+  QuranEncTranslationInfo? _quranEncInfo;
   Object? _error;
   bool _loading = true;
 
@@ -42,9 +44,14 @@ class _AppSourcesScreenState extends State<AppSourcesScreen> {
     try {
       final license = await DefaultAssetBundle.of(context)
           .loadString(_fontsLicenseAsset);
+      final quranEncInfo = await QuranService().quranEncInfo();
+      if (quranEncInfo == null || !quranEncInfo.isDocumented) {
+        throw const _FontsLicenseFailure();
+      }
       if (!mounted) return;
       setState(() {
         _fontsLicense = license;
+        _quranEncInfo = quranEncInfo;
         _loading = false;
       });
     } catch (error) {
@@ -66,13 +73,17 @@ class _AppSourcesScreenState extends State<AppSourcesScreen> {
           failure: const _FontsLicenseFailure(),
           onRetry: _load,
         ),
-        (false, _, final license?) => _content(context, license),
+        (false, _, final license?) => _content(context, license, _quranEncInfo!),
         _ => const LoadingView('جارٍ قراءة ترخيص الخطوط...'),
       },
     );
   }
 
-  Widget _content(BuildContext context, String license) {
+  Widget _content(
+    BuildContext context,
+    String license,
+    QuranEncTranslationInfo quranEncInfo,
+  ) {
     final scheme = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -120,12 +131,12 @@ class _AppSourcesScreenState extends State<AppSourcesScreen> {
                 title: const Text('QuranEnc.com'),
                 subtitle: Text(
                   'ترجمة معاني القرآن: '
-                  '${QuranEncTranslationInfo.bundledEnglishTitle} — '
-                  'الإصدار ${QuranEncTranslationInfo.bundledEnglishVersion} — '
+                  '${quranEncInfo.title} — '
+                  'الإصدار ${quranEncInfo.version} — '
                   'المترجم/الجهة المُصدِرة: '
-                  '${QuranEncTranslationInfo.bundledEnglishTranslator} — '
+                  '${quranEncInfo.translatorLabel} — '
                   'مفتاح الترجمة: '
-                  '${QuranEncTranslationInfo.bundledEnglishKey} — '
+                  '${quranEncInfo.translationKey} — '
                   'https://quranenc.com — API والتنزيلات الكاملة '
                   '(XML/CSV/Excel): '
                   'https://quranenc.com/en/home#devs_api',
@@ -137,8 +148,9 @@ class _AppSourcesScreenState extends State<AppSourcesScreen> {
                 subtitle: Text(
                   'تُحفظ بيانات النسخة في SQLite وتُعرض بجوار الترجمة: '
                   'QuranEnc.com، العنوان، الإصدار، والمترجم/الجهة المُصدِرة. '
-                  'لا يُعدّل النص ولا تُترجم الحواشي آليًا؛ تُرسل الملاحظات '
-                  'إلى admin@islamhouse.com وتُحدَّث النسخة عند صدور جديد.',
+                  'لا يُعدّل النص ولا تُترجم الحواشي آليًا؛ تُجلب أحدث نسخة '
+                  'قبل كل إصدار، وتُرسل أخطاء المحتوى إلى البريد الوارد في '
+                  'رسالة الإذن الأصلية.',
                 ),
               ),
             ],
@@ -211,21 +223,21 @@ class _AppSourcesScreenState extends State<AppSourcesScreen> {
                 ),
                 SizedBox(height: 8),
                 Text(
-                  '• لا يُعدّل النص المنسوب إلى المنصات الثلاث ولا يُضاف إليه '
-                  'ولا يُحذف منه.',
+                  '• نصوص QuranEnc وHadeethEnc تُعرض كاملة كما نشرها المصدر '
+                  'دون تغيير أو اختصار أو إعادة صياغة.',
                 ),
                 Text(
                   '• يُذكر المصدر بوضوح: QuranEnc.com أو HadeethEnc.com أو '
                   'IslamHouse.com مع المؤلف/المترجم/الناشر.',
                 ),
                 Text(
-                  '• تُحفظ بيانات النسخة خاصةً رقم إصدار ترجمة QuranEnc '
-                  '(version) وتُستخدم عند إعادة النشر.',
+                  '• تُحفظ بيانات نسخة QuranEnc ورقم إصدارها، وبصمات وبيانات '
+                  'لقطة HadeethEnc؛ وتظهر نسبة المصدر قرب المحتوى.',
                 ),
                 Text('• تُحدَّث النسخة عند صدور نسخة أحدث من المصدر.'),
                 Text(
-                  '• تُرسل الملاحظات العلمية أو اللغوية إلى admin@islamhouse.com '
-                  'بدل تعديل النسخة الأصلية.',
+                  '• تُرسل أخطاء QuranEnc وHadeethEnc إلى البريد المذكور في '
+                  'رسالة الإذن الأصلية، ولا يُصحّح النص المنسوب للمصدر بصمت.',
                 ),
                 Text(
                   '• لا تُعرض إعلانات أو مواد غير لائقة بجوار القرآن أو الحديث، '
@@ -233,7 +245,8 @@ class _AppSourcesScreenState extends State<AppSourcesScreen> {
                   'الأصلي.',
                 ),
                 Text(
-                  '• الشارة تعني مصدر النص فقط ولا تعني اعتماد المنصة للتطبيق. '
+                  '• المحتوى مجاني ولا يوضع خلف اشتراك أو ميزة مدفوعة. الإذن '
+                  'لا يشمل تلاوات القرآن، وذكر المصدر لا يعني اعتماد المنصة للتطبيق. '
                   'راجع THIRD_PARTY_NOTICES.md وdocs/DATA_SOURCES.md.',
                 ),
               ],
