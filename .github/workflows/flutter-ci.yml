@@ -67,6 +67,13 @@ jobs:
           TZ: Africa/Cairo
         run: flutter test --reporter expanded
 
+      - name: Verify daylight-saving civil-day boundaries
+        env:
+          TZ: America/New_York
+        run: >
+          flutter test test/astronomy/sky_calculator_test.dart
+          --plain-name "local civil day spans exact UTC duration across DST transitions"
+
       - name: Upload Flutter golden failure images
         if: always()
         uses: actions/upload-artifact@v4
