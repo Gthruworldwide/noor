@@ -44,7 +44,7 @@ import re
 import sqlite3
 import sys
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -55,7 +55,7 @@ DEFAULT_EN_DB = Path(r"D:\Noor_Datasets\hadeethenc\en.sqlite")
 
 SOURCE_NAME = "HadeethEnc.com"
 SOURCE_URL = "https://hadeethenc.com"
-SNAPSHOT_DATE = "2026-12-23"
+SNAPSHOT_DATE = datetime.now(timezone.utc).date().isoformat()
 SCHEMA_VERSION = 1
 COLLECTION_ID = "hadeethenc"
 
@@ -590,14 +590,19 @@ def update_manifest(
         "arName": "الموسوعة الحديثية",
         "enName": SOURCE_NAME,
         "url": SOURCE_URL,
-        "datasetUrl": SOURCE_URL,
+        "datasetUrl": "https://hadeethenc.com/en/home#downloads",
         "datasetVersion": f"snapshot-{snapshot_date}",
         "retrievedAt": snapshot_date,
+        "arSourceSha256": ar_archive["sourceSha256"],
+        "enSourceSha256": en_archive["sourceSha256"],
+        "arHadithCount": ar_archive["hadithCount"],
+        "enHadithCount": en_archive["hadithCount"],
         "verified": True,
         "source": SOURCE_NAME,
         "note": (
-            "مستورد من قاعدة HadeethEnc.com المرفقة؛ النصوص والتخريج والدرجة "
-            "منقولة حرفيًا، ولا يُعرض إلا ما ورد منها."
+            "مستورد من ملفات SQLite الرسمية التي يوفرها HadeethEnc.com؛ "
+            "تُحفظ النصوص والتصنيفات والحقول كما وردت، بما فيها الأحاديث "
+            "غير المصنفة. تُجلب الملفات أثناء البناء ولا تُحفظ في Git العام."
         ),
     }
     existing_source_index = next(
@@ -639,8 +644,8 @@ def update_manifest(
         "defaultLanguage": "ar",
         "sampleDataDisabled": True,
         "note": (
-            "مصدر موثّق ومفعّل في الواجهة؛ النصوص والتخريج والدرجة "
-            "منقولة حرفيًا، ولا يُعرض إلا ما ورد منها."
+            "أرشيف HadeethEnc الرسمي؛ النصوص والتخريج والدرجة والتصنيفات "
+            "منقولة كما وردت، والمحتوى مجاني للمستخدم ومتاح دون اتصال."
         ),
     }
     existing_collection_index = next(
@@ -819,11 +824,62 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="كتابة الأصول والبيان فعليًا بعد نجاح الفحص",
     )
     parser.add_argument(
+        "--allow-count-change",
+        action="store_true",
+        help="قبول تغيير عدد الأحاديث بعد مراجعة اللقطة الرسمية",
+    )
+    parser.add_argument(
         "--replace-existing",
         action="store_true",
         help="السماح باستبدال الملفات الموجودة؛ يتطلب --write",
     )
     return parser.parse_args(argv)
+
+
+def _check_source_counts(
+    manifest_path: Path,
+    ar_archive: dict[str, Any],
+    en_archive: dict[str, Any],
+    *,
+    allow_count_change: bool,
+) -> None:
+    """Require an explicit review when upstream record totals change."""
+    if not manifest_path.exists():
+        return
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ImportValidationError(
+            f"تعذّرت قراءة بيان الأعداد السابق {manifest_path}: {exc}"
+        ) from exc
+    collections = manifest.get("collections") if isinstance(manifest, dict) else None
+    if not isinstance(collections, list):
+        raise ImportValidationError(f"{manifest_path}: collections ليست قائمة.")
+    previous = next(
+        (
+            item for item in collections
+            if isinstance(item, dict) and item.get("id") == COLLECTION_ID
+        ),
+        None,
+    )
+    if previous is None:
+        return
+    old_ar = previous.get("hadithCount")
+    old_en = previous.get("enHadithCount")
+    new_ar = ar_archive["hadithCount"]
+    new_en = en_archive["hadithCount"]
+    changes = []
+    if old_ar != new_ar:
+        changes.append(f"ar {old_ar!r} -> {new_ar}")
+    if old_en != new_en:
+        changes.append(f"en {old_en!r} -> {new_en}")
+    if changes and not allow_count_change:
+        raise ImportValidationError(
+            "تغيّر عدد سجلات المصدر مقارنة باللقطة المعتمدة: "
+            + ", ".join(changes)
+            + ". راجع ملفات المصدر الرسمية ثم أعد التشغيل مع "
+            "--allow-count-change لقبول التغيير صراحةً."
+        )
 
 
 def run(args: argparse.Namespace) -> int:
@@ -840,6 +896,12 @@ def run(args: argparse.Namespace) -> int:
     )
 
     manifest_path = args.project_root / MANIFEST_RELATIVE
+    _check_source_counts(
+        manifest_path,
+        ar_archive,
+        en_archive,
+        allow_count_change=bool(args.allow_count_change),
+    )
     manifest = update_manifest(
         manifest_path, ar_archive, en_archive, snapshot_date=snapshot_date
     )
