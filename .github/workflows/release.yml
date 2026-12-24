@@ -22,18 +22,31 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch and validate current licensed content
+        run: |
+          python scripts/fetch_quranenc.py --key english_saheeh --out assets/data/quran/quranenc_english_saheeh.json
+          python scripts/import_hadeethenc_api.py --write --allow-count-change
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch and validate current licensed content
+        run: |
+          python scripts/fetch_quranenc.py --key english_saheeh --out assets/data/quran/quranenc_english_saheeh.json
+          python scripts/import_hadeethenc_api.py --write --allow-count-change
+
       - name: Set up Flutter (stable)
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
-      - name: Ensure local data asset directories exist
-        run: |
-          # External licensed datasets are excluded from the repository
-          # (see docs/DATA_SOURCES.md); create their target directories so
-          # Flutter asset bundling can build without inventing any content.
-          mkdir -p assets/data/hadith/ar assets/data/hadith/en assets/data/quran
 
       - name: Install dependencies
         run: flutter pub get
@@ -93,21 +106,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch and validate current licensed content
+        shell: pwsh
+        run: |
+          python scripts/fetch_quranenc.py --key english_saheeh --out assets/data/quran/quranenc_english_saheeh.json
+          python scripts/import_hadeethenc_api.py --write --allow-count-change
+
       - name: Set up Flutter (stable)
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
-      - name: Ensure local data asset directories exist
-        shell: pwsh
-        run: |
-          # External licensed datasets are excluded from the repository
-          # (see docs/DATA_SOURCES.md); create their target directories so
-          # Flutter asset bundling can build without inventing any content.
-          foreach ($dir in @('assets/data/hadith/ar', 'assets/data/hadith/en', 'assets/data/quran')) {
-            New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          }
 
       - name: Install dependencies
         run: flutter pub get
