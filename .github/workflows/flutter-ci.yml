@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - ci/automated-code-review
     types:
       - opened
       - synchronize
@@ -36,9 +37,15 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Prepare excluded external-data directories
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch and validate current licensed content
         run: |
-          mkdir -p assets/data/hadith/ar assets/data/hadith/en assets/data/quran
+          python scripts/fetch_quranenc.py --key english_saheeh --out assets/data/quran/quranenc_english_saheeh.json
+          python scripts/import_hadeethenc_api.py --write --allow-count-change
 
       - name: Install dependencies
         run: flutter pub get
