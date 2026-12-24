@@ -58,15 +58,23 @@ The repository documents `.json` and `.min.json` versions and exposes edition me
 
 For a release that markets the app as a trusted hadith reference, add an independently reviewed source/edition policy, record the exact edition and numbering, and have qualified reviewers validate sample records. Do not imply that an aggregator API is itself scholarly verification.
 
-### HadeethEnc.com (build-time import; offline package only)
+### HadeethEnc.com (official SQLite build-time import; offline package only)
 
-- Source site and downloads: https://hadeethenc.com/en/home#downloads. Official API: `https://hadeethenc.com/api/v1`.
+- Source site and official downloads: https://hadeethenc.com/en/home#downloads. The page offers SQLite, CSV, Excel, and PDF formats for Arabic and English.
+- Official SQLite links discovered from the download page:
+  - Arabic: `https://hadeethenc.com/ar/browse/download/ar/sqlite`
+  - English: `https://hadeethenc.com/ar/browse/download/en/sqlite`
 - The source team's written permission received 2026-12-25 explicitly allows full, unchanged HadeethEnc content in Noor, including offline use, provided the source is clearly credited, the content remains free to users, the latest data is fetched before every release, and discovered errors are reported to the source team.
-- Complete generated files `assets/data/hadith/ar/hadeethenc.json` and `assets/data/hadith/en/hadeethenc.json` are ignored local build inputs. They must not be committed or force-added to the public repository. Release workflows fetch them from the official API and package them inside the app.
-- Importer: `scripts/import_hadeethenc_api.py`. It retrieves the category hierarchy, enumerates unique IDs with pagination, downloads full records in batches, preserves source fields, and stops on missing records, malformed categories, duplicate IDs, or count/coverage failures. It defaults to dry-run; release automation uses explicit write mode in an ephemeral runner.
-- The existing `scripts/import_hadeethenc.py` SQLite importer remains a separate legacy/local utility and is not used by the release workflow.
-- Preserve source text, grade, attribution, explanation, reference and category IDs as returned. Missing values remain missing; do not infer a grade, narrator, chain or reference. Search normalization is separate from displayed text.
-- The current app decoder displays only a subset of the API record. Extra retained fields are not user-visible until the data model and UI explicitly support them.
+- Canonical build workflow:
+  1. `scripts/fetch_hadeethenc_sqlite.py` downloads both official SQLite files into ignored `build/hadeethenc/` paths.
+  2. The downloader validates the SQLite signature, integrity check, required tables and columns, and logs SHA-256 plus record/category/mapping counts.
+  3. `scripts/import_hadeethenc.py` imports the full databases, preserving every hadith, category mapping, and unclassified record, then creates the local JSON assets and updates the build-local manifest.
+  4. A changed Arabic or English hadith count fails by default. After checking the official snapshot, a maintainer must explicitly pass `--allow-count-change` to accept the new total.
+- Complete generated files `assets/data/hadith/ar/hadeethenc.json` and `assets/data/hadith/en/hadeethenc.json` are ignored local build inputs. They must not be committed or force-added to the public repository. Release workflows fetch them and package them inside the app.
+- API base: `https://hadeethenc.com/api/v1`. The category-based API remains useful for lookups and diagnostics, but it is not the canonical full-archive import path because listing by root categories does not guarantee inclusion of records with no category mapping.
+- Preserve source text, grade, attribution, explanation, reference and category IDs as returned. Missing fields remain missing; do not infer a grade, narrator, chain or reference. Search normalization is separate from displayed text.
+- The current app decoder displays only a subset of the imported source fields. Extra retained fields are not user-visible until the data model and UI explicitly support them.
+- The manifest uses `sourceId: hadeethenc`; source hashes and snapshot date are provenance metadata, not a replacement for visible attribution.
 - No complete HadeethEnc data files are stored in the public repository. See `docs/CONTENT_SOURCES_AND_PERMISSIONS.md` for the complete conditions and release checklist.
 
 ### IslamHouse.com
@@ -79,7 +87,7 @@ For a release that markets the app as a trusted hadith reference, add an indepen
 
 ### سياسة الاستخدام المشتركة للمصادر الثلاثة
 
-النص الكامل للشروط ملخّصًا في `THIRD_PARTY_NOTICES.md` ومصدره `islamhouse-hub` (`README_AR.md`, `README.md`, `docs/ATTRIBUTION.md`): يُسمح بالتنزيل والنشر والطباعة والتخزين المحلي والاستخدام التجاري وغير التجاري والبحث والفهرسة وRAG مع تغيير التنسيق فقط؛ لا يُعدّل النص المنسوب ولا يُضاف إليه ولا يُحذف منه؛ تُذكر المنصة والمؤلف/المترجم/الناشر؛ تُحفظ بيانات النسخة خاصة `version` في QuranEnc وتُحدَّث عند صدور جديد؛ تُرسل الملاحظات العلمية/اللغوية إلى `admin@islamhouse.com`؛ لا تُعرض إعلانات أو مواد غير لائقة بجوار القرآن أو الحديث؛ الشارة تعني مصدر النص فقط وليست اعتمادًا للتطبيق؛ الملخصات/نواتج الذكاء الاصطناعي أعمال مستقلة ولا تُنسب كأنها النص الأصلي. قواعد إضافية خاصة بـ QuranEnc: ذكر `QuranEnc.com` ورقم الإصدار وبيانات النسخة، وعدم تعديل نص الترجمة أو الحواشي. راجع `scripts/fetch_quranenc.py` و`docs/DATA_SOURCES.md` أعلاه عند تحديث النسخة.
+النص الكامل للشروط ملخّصًا في `THIRD_PARTY_NOTICES.md` ومصدره `islamhouse-hub` (`README_AR.md`, `README.md`, `docs/ATTRIBUTION.md`): يُسمح بالتنزيل والنشر والطباعة والتخزين المحلي والاستخدام التجاري وغير التجاري والبحث والفهرسة وRAG مع تغيير التنسيق فقط؛ لا يُعدّل النص المنسوب ولا يُضاف إليه ولا يُحذف منه؛ تُذكر المنصة والمؤلف/المترجم/الناشر؛ تُحفظ بيانات النسخة خاصة `version` في QuranEnc وتُحدَّث عند صدور جديد؛ تُرسل الملاحظات العلمية/اللغوية إلى `admin@islamhouse.com (general IslamHouse contact; QuranEnc/HadeethEnc content errors go to the address in the original permission email)`؛ لا تُعرض إعلانات أو مواد غير لائقة بجوار القرآن أو الحديث؛ الشارة تعني مصدر النص فقط وليست اعتمادًا للتطبيق؛ الملخصات/نواتج الذكاء الاصطناعي أعمال مستقلة ولا تُنسب كأنها النص الأصلي. قواعد إضافية خاصة بـ QuranEnc: ذكر `QuranEnc.com` ورقم الإصدار وبيانات النسخة، وعدم تعديل نص الترجمة أو الحواشي. راجع `scripts/fetch_quranenc.py` و`docs/DATA_SOURCES.md` أعلاه عند تحديث النسخة.
 
 ## Astronomy data
 
