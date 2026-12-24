@@ -66,3 +66,14 @@ jobs:
           # not the UTC clock used by GitHub-hosted Ubuntu runners.
           TZ: Africa/Cairo
         run: flutter test --reporter expanded
+
+      - name: Upload Flutter golden failure images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-golden-failure-images
+          path: |
+            test/**/failures/**
+            test/failures/**
+          if-no-files-found: warn
+          retention-days: 7
