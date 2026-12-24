@@ -82,6 +82,9 @@ void main() {
       expect(times.sunrise, isNotNull);
       expect(times.sunset, isNotNull);
       expect(times.sunrise!.isBefore(times.sunset!), isTrue);
+      // This Cairo-specific local-time assertion runs with TZ=Africa/Cairo in CI.
+      // DateTime.toLocal() follows the host timezone; the engine must not add
+      // a hard-coded Cairo offset to results used on other devices.
       expect(times.sunrise!.hour, inRange(3, 8));
       expect(times.sunset!.hour, inRange(17, 21));
       // الأوقات محلية وليست UTC.
