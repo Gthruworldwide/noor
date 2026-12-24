@@ -96,7 +96,12 @@ def normalize_search(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
-def request_json(path: str, params: dict[str, Any] | None = None) -> Any:
+def request_json(
+    path: str,
+    params: dict[str, Any] | None = None,
+    *,
+    allow_not_found: bool = False,
+) -> Any:
     query = urllib.parse.urlencode(params or {})
     url = f"{API_BASE}/{path.lstrip('/')}"
     if query:
@@ -122,6 +127,8 @@ def request_json(path: str, params: dict[str, Any] | None = None) -> Any:
                 ) from exc
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
+                if allow_not_found:
+                    return None
                 raise ImportErrorWithContext(f"HTTP 404 from {url}") from exc
             if exc.code not in (408, 425, 429, 500, 502, 503, 504):
                 raise ImportErrorWithContext(
@@ -203,7 +210,13 @@ def fetch_category_hadith_ids(language: str, root_id: int, per_page: int) -> set
         "category_id": root_id,
         "page": 1,
         "per_page": per_page,
-    })
+    }, allow_not_found=True)
+    # HadeethEnc documents HTTP 404 with an empty body for a category
+    # that has no records in the requested language. Treat only this
+    # first-page condition as an empty category; later-page 404s remain fatal.
+    if first is None:
+        print(f"  {language}: root {root_id} has no records (HTTP 404)")
+        return set()
     if not isinstance(first, dict):
         raise ImportErrorWithContext(f"{language}: list response for root {root_id} is not an object")
     meta = require_object(first.get("meta"), f"{language}.list.meta")
