@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/astronomy/domain/sky_calculator.dart';
+import 'package:noor/astronomy/domain/astro_time.dart';
 import 'package:noor/astronomy/domain/visibility.dart';
 import 'package:noor/astronomy/models/sky_models.dart';
 
@@ -113,6 +114,45 @@ void main() {
             (event.year, event.month, event.day),
             (localDate.year, localDate.month, localDate.day),
             reason: 'كل حدث يجب أن يقع داخل اليوم المحلي $localDate',
+          );
+        }
+      }
+    });
+
+    test('local civil day spans exact UTC duration across DST transitions', () {
+      final springDate = DateTime(2026, 3, 8);
+      final springStart = AstroTime.jdAt0hUtcForLocalDate(springDate);
+      final springEnd = AstroTime.jdAtNext0hUtcForLocalDate(springDate);
+      expect(
+        (springEnd - springStart) * 86400,
+        closeTo(23 * 3600, 0.02),
+      );
+
+      final fallDate = DateTime(2026, 11, 1);
+      final fallStart = AstroTime.jdAt0hUtcForLocalDate(fallDate);
+      final fallEnd = AstroTime.jdAtNext0hUtcForLocalDate(fallDate);
+      expect(
+        (fallEnd - fallStart) * 86400,
+        closeTo(25 * 3600, 0.02),
+      );
+
+      for (final date in [springDate, fallDate]) {
+        final times = calc.timesForDate(
+          localDate: date,
+          latitude: 40.7128,
+          longitude: -74.0060,
+        );
+        for (final event in <DateTime?>[
+          times.sunrise,
+          times.solarNoon,
+          times.sunset,
+          times.moonrise,
+          times.moonSet,
+        ]) {
+          if (event == null) continue;
+          expect(
+            (event.year, event.month, event.day),
+            (date.year, date.month, date.day),
           );
         }
       }
