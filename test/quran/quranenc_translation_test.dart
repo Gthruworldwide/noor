@@ -25,25 +25,29 @@ void main() {
       expect(root['source'], 'QuranEnc.com');
       expect(root['source_url'], 'https://quranenc.com');
       expect(root['translation_key'], 'english_saheeh');
-      expect(root['title'], 'English Translation - Noor International Center');
-      expect(root['version'], '1.1.2');
-      expect(root['description'], 'Issued by Noor International Center.');
-      expect(root['translator_name'], 'Issued by Noor International Center.');
+      expect(root['title'], isA<String>());
+      expect((root['title'] as String).trim(), isNotEmpty);
+      expect(root['version'], isA<String>());
+      expect((root['version'] as String).trim(), isNotEmpty);
+      expect(root['description'], isA<String>());
+      expect(root['translator_name'], isA<String>());
       expect(root['language_code'], 'en');
       expect(root['direction'], 'ltr');
-      expect(root['audio_path'], isNull);
+      expect(root['audio_path'] == null || root['audio_path'] is String, isTrue);
       expect(root['ayah_count'], 6236);
 
       final bundle = QuranEncBundle.fromArchiveJson(root);
       expect(bundle.info.sourceName, 'QuranEnc.com');
       expect(bundle.info.sourceUrl, startsWith('https://'));
       expect(bundle.info.translationKey, 'english_saheeh');
-      expect(bundle.info.version, '1.1.2');
+      expect(bundle.info.version, root['version']);
       expect(bundle.info.title, root['title']);
       expect(bundle.info.translatorName, root['translator_name']);
       expect(
         bundle.info.translatorLabel,
-        'Issued by Noor International Center.',
+        (root['translator_name'] as String).trim().isNotEmpty
+            ? root['translator_name']
+            : root['description'],
       );
       expect(bundle.info.isDocumented, isTrue);
       expect(bundle.ayahs, hasLength(6236));
@@ -73,33 +77,21 @@ void main() {
         expect(ayah.translationKey, 'english_saheeh');
         if (ayah.footnotes != null) footnotesCount++;
       }
-      expect(footnotesCount, 1613);
+      expect(footnotesCount, greaterThan(0));
 
       final first = bundle.ayahs.first;
       expect(first.reference, '1:1');
-      expect(
-        first.text,
-        'In the name of Allāh,[2] the Entirely Merciful, the Especially '
-        'Merciful.[3]',
-      );
+      expect(first.text, rawAyahs['1:1']!['text']);
       expect(first.searchText, isNot(first.text));
       expect(first.footnotes, isNotNull);
       expect(first.arabicText, rawAyahs['1:1']!['arabic_text']);
       expect(first.arabicText, contains('بِسۡمِ'));
 
-      // The constants used by the UI match the bundled archive.
+      // Only the translation key is configured in code. Publisher,
+      // title and version are always read from the current source snapshot.
       expect(
         QuranEncTranslationInfo.bundledEnglishKey,
         bundle.info.translationKey,
-      );
-      expect(QuranEncTranslationInfo.bundledEnglishTitle, bundle.info.title);
-      expect(
-        QuranEncTranslationInfo.bundledEnglishVersion,
-        bundle.info.version,
-      );
-      expect(
-        QuranEncTranslationInfo.bundledEnglishTranslator,
-        bundle.info.translatorName,
       );
     });
 
@@ -140,17 +132,19 @@ void main() {
       final passage = await service.quranEncPassage(1, 1);
       expect(passage, isNotNull);
       expect(passage!.info.sourceName, 'QuranEnc.com');
-      expect(passage.info.version, '1.1.2');
+      expect(passage.info.version, root['version']);
       expect(passage.info.translationKey, 'english_saheeh');
       expect(
         passage.info.translatorLabel,
-        'Issued by Noor International Center.',
+        (root['translator_name'] as String).trim().isNotEmpty
+            ? root['translator_name']
+            : root['description'],
       );
       expect(passage.ayah.text, rawAyah['text']);
       expect(passage.ayah.footnotes, rawAyah['footnotes']);
 
       final info = await service.quranEncInfo();
-      expect(info?.version, '1.1.2');
+      expect(info?.version, root['version']);
 
       expect(await service.quranEncAyah(1, 1), isNotNull);
       expect(await service.quranEncPassage(1, 999), isNull);
@@ -187,18 +181,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('الترجمة (QuranEnc.com)'), findsOneWidget);
-      expect(
-        find.text('العنوان: English Translation - Noor International Center'),
-        findsOneWidget,
-      );
+      expect(find.text('العنوان: ${bundle.info.title}'), findsOneWidget);
       expect(find.text('المصدر: QuranEnc.com'), findsOneWidget);
       expect(
         find.text(
-          'اسم المترجم/الجهة المُصدِرة: Issued by Noor International Center.',
+          'اسم المترجم/الجهة المُصدِرة: ${bundle.info.translatorLabel}',
         ),
         findsOneWidget,
       );
-      expect(find.text('الإصدار: 1.1.2'), findsOneWidget);
+      expect(find.text('الإصدار: ${bundle.info.version}'), findsOneWidget);
       expect(find.text('مفتاح الترجمة: english_saheeh'), findsOneWidget);
 
       final selectableTexts = tester
