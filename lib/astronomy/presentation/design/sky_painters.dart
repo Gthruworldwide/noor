@@ -466,6 +466,7 @@ class SkyCalendarWheelPainter extends CustomPainter {
            text: TextSpan(
              text: monthLabels[index],
              style: const TextStyle(
+               fontFamily: NoorText.uiFont,
                color: NoorColors.sand,
                fontSize: 11,
                fontWeight: FontWeight.w700,
