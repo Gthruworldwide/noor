@@ -29,17 +29,24 @@ class RemoteConfigService {
   bool get isReady => _ready;
 
   List<String> get disabledReciters {
-    final raw = _rc?.getString('disabled_reciters') ?? defaults['disabled_reciters'] as String;
+    final raw =
+        _rc?.getString('disabled_reciters') ??
+        defaults['disabled_reciters'] as String;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is List) {
-        return decoded.whereType<String>().map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        return decoded
+            .whereType<String>()
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
       }
     } catch (_) {}
     return const [];
   }
 
-  String get backupAudioHost => (_rc?.getString('backup_audio_host') ?? '').trim();
+  String get backupAudioHost =>
+      (_rc?.getString('backup_audio_host') ?? '').trim();
   String get announcementAr => (_rc?.getString('announcement_ar') ?? '').trim();
 
   Future<void> start() async {
@@ -57,10 +64,12 @@ class RemoteConfigService {
       }
       final rc = FirebaseRemoteConfig.instance;
       await rc.setDefaults(defaults.map((k, v) => MapEntry(k, v as Object)));
-      await rc.setConfigSettings(RemoteConfigSettings(
-        fetchTimeout: const Duration(seconds: 5),
-        minimumFetchInterval: const Duration(hours: 12),
-      ));
+      await rc.setConfigSettings(
+        RemoteConfigSettings(
+          fetchTimeout: const Duration(seconds: 5),
+          minimumFetchInterval: const Duration(hours: 12),
+        ),
+      );
       // activate cached values immediately (offline-first)
       await rc.activate();
       _rc = rc;

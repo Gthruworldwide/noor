@@ -42,9 +42,14 @@ class UserSyncService {
         _uid = current.uid;
       } else {
         // background anonymous sign-in; never block UI
-        unawaited(FirebaseAuth.instance.signInAnonymously().then((cred) {
-          _uid = cred.user?.uid;
-        }).catchError((_) {}));
+        unawaited(
+          FirebaseAuth.instance
+              .signInAnonymously()
+              .then((cred) {
+                _uid = cred.user?.uid;
+              })
+              .catchError((_) {}),
+        );
       }
       _ready = true;
       // pull remote once in background (merge into local if newer)
@@ -69,7 +74,9 @@ class UserSyncService {
     try {
       final doc = _doc();
       if (doc == null) return;
-      final snap = await doc.get(const GetOptions(source: Source.serverAndCache)).timeout(const Duration(seconds: 6));
+      final snap = await doc
+          .get(const GetOptions(source: Source.serverAndCache))
+          .timeout(const Duration(seconds: 6));
       final data = snap.data();
       if (data == null) return;
       await _mergeBookmark(data['khatmah'] as Map?);
@@ -119,16 +126,32 @@ class UserSyncService {
 
   String _hifzKey(Map m) => '${m['surah']}:${m['from']}:${m['to']}';
 
-  Future<void> syncBookmark({required int surahNumber, required int ayahNumber, required int updatedAtMs}) async {
-    await _patch({'khatmah': {'surahNumber': surahNumber, 'ayahNumber': ayahNumber, 'updatedAt': updatedAtMs}});
+  Future<void> syncBookmark({
+    required int surahNumber,
+    required int ayahNumber,
+    required int updatedAtMs,
+  }) async {
+    await _patch({
+      'khatmah': {
+        'surahNumber': surahNumber,
+        'ayahNumber': ayahNumber,
+        'updatedAt': updatedAtMs,
+      },
+    });
   }
 
   Future<void> syncAthkarFavorites(List<String> ids) async {
-    await _patch({'athkarFavorites': ids, 'athkarFavoritesUpdatedAt': DateTime.now().millisecondsSinceEpoch});
+    await _patch({
+      'athkarFavorites': ids,
+      'athkarFavoritesUpdatedAt': DateTime.now().millisecondsSinceEpoch,
+    });
   }
 
   Future<void> syncHifzRanges(List<Map<String, dynamic>> ranges) async {
-    await _patch({'hifzRanges': ranges, 'hifzUpdatedAt': DateTime.now().millisecondsSinceEpoch});
+    await _patch({
+      'hifzRanges': ranges,
+      'hifzUpdatedAt': DateTime.now().millisecondsSinceEpoch,
+    });
   }
 
   Future<void> _patch(Map<String, dynamic> data) async {

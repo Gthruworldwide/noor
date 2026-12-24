@@ -353,7 +353,7 @@ class DownloadItem {
   );
 }
 
-enum SearchKind { ayah, hadith, surah }
+enum SearchKind { ayah, hadith, surah, athkar, reciter, astronomy }
 
 class SearchHit {
   final SearchKind kind;
@@ -374,5 +374,9 @@ class SearchHit {
     this.ayahNumber = 0,
     this.bookKey = '',
     this.hadithNumber = 0,
+    this.subTab = 0,
   });
+
+  /// تبويب فرعي مقترح عند الانتقال (مثل تبويب الفلك).
+  final int subTab;
 }

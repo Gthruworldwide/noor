@@ -208,7 +208,9 @@ void main() {
 
       await _waitUntil(() async {
         final items = await db.downloads();
-        return items.any((i) => i.id == 'reciterB_2_1' && i.status == DownloadStatus.done);
+        return items.any(
+          (i) => i.id == 'reciterB_2_1' && i.status == DownloadStatus.done,
+        );
       });
       expect(service.isQueueHalted, isFalse);
     },
@@ -235,7 +237,9 @@ void main() {
     await db.saveDownload(second);
 
     final dio = Dio();
-    dio.httpClientAdapter = _MockDioAdapter((options) async => ResponseBody.fromString('bad', 404));
+    dio.httpClientAdapter = _MockDioAdapter(
+      (options) async => ResponseBody.fromString('bad', 404),
+    );
     final service = buildService(dio);
     addTearDown(service.dispose);
 
@@ -276,7 +280,9 @@ void main() {
       );
 
       final dio = Dio();
-      dio.httpClientAdapter = _MockDioAdapter((options) async => ResponseBody.fromBytes([], 200));
+      dio.httpClientAdapter = _MockDioAdapter(
+        (options) async => ResponseBody.fromBytes([], 200),
+      );
       final service = buildService(dio);
       addTearDown(service.dispose);
       await service.cancel('reciterD_4_5');

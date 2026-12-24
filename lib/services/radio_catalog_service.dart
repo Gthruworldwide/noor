@@ -36,15 +36,15 @@ class RadioStation {
   });
 
   factory RadioStation.fromJson(Map<String, dynamic> j) => RadioStation(
-        id: j['id'] as String? ?? '',
-        nameAr: j['nameAr'] as String? ?? '',
-        descriptionAr: j['descriptionAr'] as String? ?? '',
-        url: j['url'] as String? ?? '',
-        featured: j['featured'] == true,
-        bitrateKbps: (j['bitrateKbps'] as num?)?.toInt() ?? 0,
-        lowBitrateUrl: _httpsOrNull(j['lowBitrateUrl'] as String?),
-        lowBitrateKbps: (j['lowBitrateKbps'] as num?)?.toInt() ?? 0,
-      );
+    id: j['id'] as String? ?? '',
+    nameAr: j['nameAr'] as String? ?? '',
+    descriptionAr: j['descriptionAr'] as String? ?? '',
+    url: j['url'] as String? ?? '',
+    featured: j['featured'] == true,
+    bitrateKbps: (j['bitrateKbps'] as num?)?.toInt() ?? 0,
+    lowBitrateUrl: _httpsOrNull(j['lowBitrateUrl'] as String?),
+    lowBitrateKbps: (j['lowBitrateKbps'] as num?)?.toInt() ?? 0,
+  );
 
   static String? _httpsOrNull(String? value) {
     final v = value?.trim() ?? '';
@@ -115,7 +115,8 @@ class RadioCatalog {
 }
 
 class RadioCatalogService {
-  RadioCatalogService({http.Client? client}) : _client = client ?? http.Client();
+  RadioCatalogService({http.Client? client})
+    : _client = client ?? http.Client();
 
   static const String assetPath = 'assets/data/quran/radio_stations.json';
   static const String cacheFileName = 'radio_stations_cached.json';
@@ -146,7 +147,10 @@ class RadioCatalogService {
           final catalog = RadioCatalog.fromJson(decoded);
           if (catalog.stations.isNotEmpty) {
             _memory = catalog;
-            _backgroundRemoteSync(localVersion: catalog.version, hasCache: true);
+            _backgroundRemoteSync(
+              localVersion: catalog.version,
+              hasCache: true,
+            );
             return catalog;
           }
         }
@@ -169,14 +173,19 @@ class RadioCatalogService {
     return File('${dir.path}${Platform.pathSeparator}$cacheFileName');
   }
 
-  void _backgroundRemoteSync({required int localVersion, required bool hasCache}) {
+  void _backgroundRemoteSync({
+    required int localVersion,
+    required bool hasCache,
+  }) {
     Future<void>(() async {
       try {
         int remoteV = localVersion;
         bool shouldFetch = !hasCache;
         final mUri = Uri.tryParse(manifestUrl);
         if (mUri != null && mUri.isScheme('https')) {
-          final mRes = await _client.get(mUri).timeout(const Duration(seconds: 5));
+          final mRes = await _client
+              .get(mUri)
+              .timeout(const Duration(seconds: 5));
           if (mRes.statusCode == 200) {
             final mDec = jsonDecode(mRes.body);
             if (mDec is Map<String, dynamic>) {

@@ -10,20 +10,17 @@ import 'package:noor/astronomy/services/astronomy_location.dart';
 import 'package:noor/astronomy/services/astronomy_notification_scheduler.dart';
 
 AstronomyRepository _repository() => AstronomyRepository(
-      calculator: SkyCalculator(),
-      store: InMemoryAstroStore(),
-    );
+  calculator: SkyCalculator(),
+  store: InMemoryAstroStore(),
+);
 
 AstronomyNotificationScheduler _scheduler() => AstronomyNotificationScheduler();
 
 Widget _app(Widget child) => MaterialApp(
-      home: Scaffold(
-        body: Directionality(
-          textDirection: TextDirection.rtl,
-          child: child,
-        ),
-      ),
-    );
+  home: Scaffold(
+    body: Directionality(textDirection: TextDirection.rtl, child: child),
+  ),
+);
 
 void main() {
   setUp(() {

@@ -202,6 +202,21 @@ class NoorAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   @override
   Future<void> setSpeed(double speed) => _player.setSpeed(speed);
 
+  /// مستوى الصوت الحالي (0.0 - 1.0).
+  double get volume => _player.volume;
+
+  Future<void> setVolume(double volume) =>
+      _player.setVolume(volume.clamp(0.0, 1.0));
+
+  /// تبديل تشغيل/إيقاف مؤقت بما يتوافق مع حالة البث المباشر.
+  Future<void> togglePlayPause() async {
+    if (_player.playing) {
+      await pause();
+    } else {
+      await play();
+    }
+  }
+
   @override
   Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) async {
     switch (repeatMode) {
@@ -255,6 +270,12 @@ class SilentAudioHandler extends NoorAudioHandler {
 
   @override
   Future<void> setSpeed(double speed) async {}
+
+  @override
+  Future<void> setVolume(double volume) async {}
+
+  @override
+  Future<void> togglePlayPause() async {}
 
   @override
   Future<void> setLoopMode(LoopMode mode) async {}

@@ -133,7 +133,9 @@ class PrayerService {
   /// الموقع من الجهاز، مع تخزين آخر إحداثيات للعمل بدون إنترنت.
   Future<({double lat, double lng})> locate() async {
     if (!_supportsDeviceLocation) {
-      throw const PermissionFailure(what: 'خدمات الموقع غير متاحة على هذا الجهاز');
+      throw const PermissionFailure(
+        what: 'خدمات الموقع غير متاحة على هذا الجهاز',
+      );
     }
     try {
       final enabled = await Geolocator.isLocationServiceEnabled();

@@ -66,8 +66,10 @@ class NotificationService {
 
       // In tests, a mock FlutterLocalNotificationsPlatform may be injected.
       // Skip real plugin initialization to keep mock behavior intact.
-      final platformType =
-          FlutterLocalNotificationsPlatform.instance.runtimeType.toString();
+      final platformType = FlutterLocalNotificationsPlatform
+          .instance
+          .runtimeType
+          .toString();
       final isMockPlatform = !platformType.contains('MethodChannel');
 
       if (isMockPlatform) {
@@ -82,9 +84,7 @@ class NotificationService {
         requestBadgePermission: false,
         requestSoundPermission: true,
       );
-      final linux = LinuxInitializationSettings(
-        defaultActionName: 'فتح',
-      );
+      final linux = LinuxInitializationSettings(defaultActionName: 'فتح');
       await _plugin.initialize(
         settings: InitializationSettings(
           android: android,

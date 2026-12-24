@@ -357,9 +357,14 @@ class DownloadService {
     // Verify Content-Type is audio before downloading (not HTML/404).
     try {
       final head = await _dio.head(url);
-      final contentType = head.headers['content-type'] ?? head.headers['Content-Type'];
+      final contentType =
+          head.headers['content-type'] ?? head.headers['Content-Type'];
       if (contentType != null && !contentType.toString().startsWith('audio/')) {
-        await _db.saveDownload(item..status = DownloadStatus.failed..error = 'المرفق ليس ملف صوتي');
+        await _db.saveDownload(
+          item
+            ..status = DownloadStatus.failed
+            ..error = 'المرفق ليس ملف صوتي',
+        );
         await _recordFailureProbe(item, 'non-audio content type');
         return false;
       }

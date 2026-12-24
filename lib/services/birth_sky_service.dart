@@ -9,11 +9,16 @@ import '../../astronomy/models/sky_models.dart';
 class BirthSkyService {
   BirthSkyService(this._repository);
 
-  BirthSkyService.withRepository(AstronomyRepository repository) : _repository = repository;
+  BirthSkyService.withRepository(AstronomyRepository repository)
+    : _repository = repository;
 
   final AstronomyRepository _repository;
 
-  Future<BirthSkyResult> generate(DateTime date, double latitude, double longitude) async {
+  Future<BirthSkyResult> generate(
+    DateTime date,
+    double latitude,
+    double longitude,
+  ) async {
     final input = BirthSkyInput(
       localDate: date,
       latitude: latitude,

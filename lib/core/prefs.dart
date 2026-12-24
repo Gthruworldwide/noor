@@ -116,6 +116,14 @@ class AppPrefs {
   static Future<void> setLastMoshaf(int id) async =>
       (await instance).setInt(_lastMoshaf, id);
 
+  static const _lastRecitation = 'last_recitation_surah';
+
+  /// آخر سورة تلاوة بدأ تشغيلها (لعرض «متابعة الاستماع» في الرئيسية).
+  static Future<int?> lastRecitation() async =>
+      (await instance).getInt(_lastRecitation);
+  static Future<void> setLastRecitation(int surah) async =>
+      (await instance).setInt(_lastRecitation, surah);
+
   static Future<bool> notificationEnabled(String prayerKey) async =>
       (await instance).getBool('$_notifPrefix$prayerKey') ?? true;
   static Future<void> setNotificationEnabled(
@@ -245,5 +253,42 @@ class AppPrefs {
 
   static Future<void> setHifzRanges(List<Map<String, dynamic>> ranges) async {
     await (await instance).setString(_hifzRanges, jsonEncode(ranges));
+  }
+
+  static const _recentSearches = 'recent_search_queries';
+  static const int _maxRecentSearches = 5;
+
+  /// استرجاع آخر 5 عمليات بحث محفوظة.
+  static Future<List<String>> recentSearches() async {
+    final list =
+        (await instance).getStringList(_recentSearches) ?? const <String>[];
+    return list.take(_maxRecentSearches).toList(growable: false);
+  }
+
+  /// إضافة استعلام جديد في مقدمة السجل مع منع التكرار والالتزام بحد 5 عناصر.
+  static Future<List<String>> addRecentSearch(String rawQuery) async {
+    final cleaned = rawQuery.trim();
+    if (cleaned.length < 2) return recentSearches();
+
+    final prefs = await instance;
+    final current = List<String>.from(
+      prefs.getStringList(_recentSearches) ?? const <String>[],
+    );
+
+    // إزالة التكرار إن وُجد لإعادة رفعه إلى المقدمة.
+    current.removeWhere((item) => item == cleaned);
+    current.insert(0, cleaned);
+
+    if (current.length > _maxRecentSearches) {
+      current.removeRange(_maxRecentSearches, current.length);
+    }
+
+    await prefs.setStringList(_recentSearches, current);
+    return List.unmodifiable(current);
+  }
+
+  /// مسح سجل البحث بالكامل.
+  static Future<void> clearRecentSearches() async {
+    await (await instance).remove(_recentSearches);
   }
 }

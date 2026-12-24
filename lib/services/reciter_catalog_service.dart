@@ -26,7 +26,8 @@ class ReciterCatalogEntry {
     required this.verseBaseUrl,
   });
 
-  factory ReciterCatalogEntry.fromJson(Map<String, dynamic> j) => ReciterCatalogEntry(
+  factory ReciterCatalogEntry.fromJson(Map<String, dynamic> j) =>
+      ReciterCatalogEntry(
         id: j['id'] as String? ?? '',
         nameAr: j['nameAr'] as String? ?? '',
         styleAr: j['styleAr'] as String? ?? '',
@@ -38,8 +39,10 @@ class ReciterCatalogEntry {
       baseUrl.replaceAll('{SSS}', surahNumber.toString().padLeft(3, '0'));
 
   String verseUrl(int surahNumber, int ayahNumber) => verseBaseUrl
-      .replaceAll('{SSSAAA}',
-          '${surahNumber.toString().padLeft(3, '0')}${ayahNumber.toString().padLeft(3, '0')}')
+      .replaceAll(
+        '{SSSAAA}',
+        '${surahNumber.toString().padLeft(3, '0')}${ayahNumber.toString().padLeft(3, '0')}',
+      )
       .replaceAll('{SSS}', surahNumber.toString().padLeft(3, '0'))
       .replaceAll('{AAA}', ayahNumber.toString().padLeft(3, '0'));
 
@@ -68,7 +71,8 @@ class ReciterCatalog {
 }
 
 class ReciterCatalogService {
-  ReciterCatalogService({http.Client? client}) : _client = client ?? http.Client();
+  ReciterCatalogService({http.Client? client})
+    : _client = client ?? http.Client();
 
   static const String assetPath = 'assets/data/quran/reciters_catalog.json';
   static const String cacheFileName = 'reciters_catalog_cached.json';
@@ -95,14 +99,19 @@ class ReciterCatalogService {
         final raw = await file.readAsString();
         // Purge corrupted cached UTF-8 (e.g. legacy replacement-character names) and fall back to bundled asset.
         if (raw.contains('?')) {
-          try { await file.delete(); } catch (_) {}
+          try {
+            await file.delete();
+          } catch (_) {}
         } else {
           final decoded = jsonDecode(raw);
           if (decoded is Map<String, dynamic>) {
             final catalog = ReciterCatalog.fromJson(decoded);
             if (catalog.reciters.isNotEmpty) {
               _memory = catalog;
-              _backgroundRemoteSync(localVersion: catalog.version, hasCache: true);
+              _backgroundRemoteSync(
+                localVersion: catalog.version,
+                hasCache: true,
+              );
               return catalog;
             }
           }
@@ -127,7 +136,10 @@ class ReciterCatalogService {
     return File('${dir.path}${Platform.pathSeparator}$cacheFileName');
   }
 
-  void _backgroundRemoteSync({required int localVersion, required bool hasCache}) {
+  void _backgroundRemoteSync({
+    required int localVersion,
+    required bool hasCache,
+  }) {
     final manifestUrl = kRemoteManifestUrl.trim();
     final catalogUrl = kRemoteRecitersCatalogUrl.trim();
     if (manifestUrl.isEmpty && catalogUrl.isEmpty) return;
@@ -139,7 +151,9 @@ class ReciterCatalogService {
         if (manifestUrl.isNotEmpty) {
           final mUri = Uri.tryParse(manifestUrl);
           if (mUri != null && mUri.isScheme('HTTPS')) {
-            final mRes = await _client.get(mUri).timeout(const Duration(seconds: 5));
+            final mRes = await _client
+                .get(mUri)
+                .timeout(const Duration(seconds: 5));
             if (mRes.statusCode == 200) {
               final mDec = jsonDecode(mRes.body);
               if (mDec is Map<String, dynamic>) {

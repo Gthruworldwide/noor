@@ -25,8 +25,7 @@ class BackupNotFoundException implements Exception {
 
 /// نسخة احتياطية محلية حقيقية. لا Google Drive ولا سحابة.
 class LocalBackupService {
-  LocalBackupService({AppDatabase? db})
-    : _db = db ?? AppDatabase.instance;
+  LocalBackupService({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
 
   final AppDatabase _db;
 
@@ -190,7 +189,10 @@ class LocalBackupService {
     }
     if (downloaded['prayerOffsets'] is Map) {
       await AppPrefs.setPrayerOffsets({
-        for (final e in (downloaded['prayerOffset'] as Map? ?? (downloaded['prayerOffsets'] as Map)).entries)
+        for (final e
+            in (downloaded['prayerOffset'] as Map? ??
+                    (downloaded['prayerOffsets'] as Map))
+                .entries)
           e.key.toString(): (e.value as num).toInt(),
       });
     }

@@ -4,15 +4,15 @@ import 'package:noor/services/radio_catalog_service.dart';
 void main() {
   group('RadioStation data saver', () {
     RadioStation station({String? low, int lowKbps = 0}) => RadioStation(
-          id: 's',
-          nameAr: 'إذاعة',
-          descriptionAr: '',
-          url: 'https://example.com/full',
-          featured: false,
-          bitrateKbps: 128,
-          lowBitrateUrl: low,
-          lowBitrateKbps: lowKbps,
-        );
+      id: 's',
+      nameAr: 'إذاعة',
+      descriptionAr: '',
+      url: 'https://example.com/full',
+      featured: false,
+      bitrateKbps: 128,
+      lowBitrateUrl: low,
+      lowBitrateKbps: lowKbps,
+    );
 
     test('parses bitrate and low-bitrate fields', () {
       final s = RadioStation.fromJson(const {
@@ -81,11 +81,11 @@ void main() {
         estimatedDataBytes(bitrateKbps: 0, elapsed: const Duration(minutes: 1)),
         0,
       );
+      expect(estimatedDataBytes(bitrateKbps: 128, elapsed: Duration.zero), 0);
       expect(
-        estimatedDataBytes(bitrateKbps: 128, elapsed: Duration.zero),
-        0,
+        formatEstimatedData(bitrateKbps: 128, elapsed: Duration.zero),
+        '0 بايت',
       );
-      expect(formatEstimatedData(bitrateKbps: 128, elapsed: Duration.zero), '0 بايت');
     });
   });
 }
