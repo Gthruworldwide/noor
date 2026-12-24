@@ -77,25 +77,25 @@ class YearEventBuilder {
     // A local month may include a UTC phase from the preceding/following year.
     for (final phaseYear in [year - 1, year, year + 1]) {
       for (final phase in SkyEngine.moonPhaseTimes(phaseYear)) {
-      if (!_inMonth(phase.utc, start, end)) continue;
-      events.add(
-        SkyEvent(
-          id: 'year-$year-phase-${phase.kind.wireId}-${_key(phase.utc)}',
-          category: SkyEventCategory.moonPhase,
-          nameAr: 'طور القمر: ${phase.kind.arabicName}',
-          startsAtLocal: phase.utc.toLocal(),
-          visibilityConditionsAr: phase.kind == MoonPhaseEventKind.newMoon
-              ? 'اقتران مع الشمس؛ القمر لا يُرى عادةً قرب هذا التوقيت.'
-              : 'القمر فوق الأفق في كثير من المواقع وقت الطور، بحسب المكان والطقس.',
-          geographicVisibilityAr:
-              'يُرى القمر عمومًا من أي مكان يكون فيه فوق الأفق.',
-          sourceKind: SkyEventSourceKind.localCalculation,
-          sourceName: kLocalCalculationSource,
-          noteAr: _calculationNote,
-        ),
-      );
-    }
+        if (!_inMonth(phase.utc, start, end)) continue;
+        events.add(
+          SkyEvent(
+            id: 'year-$year-phase-${phase.kind.wireId}-${_key(phase.utc)}',
+            category: SkyEventCategory.moonPhase,
+            nameAr: 'طور القمر: ${phase.kind.arabicName}',
+            startsAtLocal: phase.utc.toLocal(),
+            visibilityConditionsAr: phase.kind == MoonPhaseEventKind.newMoon
+                ? 'اقتران مع الشمس؛ القمر لا يُرى عادةً قرب هذا التوقيت.'
+                : 'القمر فوق الأفق في كثير من المواقع وقت الطور، بحسب المكان والطقس.',
+            geographicVisibilityAr:
+                'يُرى القمر عمومًا من أي مكان يكون فيه فوق الأفق.',
+            sourceKind: SkyEventSourceKind.localCalculation,
+            sourceName: kLocalCalculationSource,
+            noteAr: _calculationNote,
+          ),
+        );
       }
+    }
     return events;
   }
 
@@ -103,25 +103,25 @@ class YearEventBuilder {
     final events = <SkyEvent>[];
     for (final eventYear in [year - 1, year, year + 1]) {
       for (final season in SkyEngine.equinoxesAndSolstices(eventYear)) {
-      if (!_inMonth(season.utc, start, end)) continue;
-      events.add(
-        SkyEvent(
-          id: 'year-$year-season-${season.kind.wireId}',
-          category: SkyEventCategory.season,
-          nameAr: season.kind.arabicName,
-          startsAtLocal: season.utc.toLocal(),
-          visibilityConditionsAr:
-              'حدث تقويمي فلكي محسوب؛ لا علاقة له برؤية بعينها.',
-          geographicVisibilityAr: _notGeographic,
-          sourceKind: SkyEventSourceKind.localCalculation,
-          sourceName: kLocalCalculationSource,
-          noteAr:
-              'Meeus ch. 27؛ الدقة نحو دقيقة لعام 1951–2050، '
-              'والموعد تقريبي تعليمي خارج ذلك النطاق.',
-        ),
-      );
-    }
+        if (!_inMonth(season.utc, start, end)) continue;
+        events.add(
+          SkyEvent(
+            id: 'year-$year-season-${season.kind.wireId}',
+            category: SkyEventCategory.season,
+            nameAr: season.kind.arabicName,
+            startsAtLocal: season.utc.toLocal(),
+            visibilityConditionsAr:
+                'حدث تقويمي فلكي محسوب؛ لا علاقة له برؤية بعينها.',
+            geographicVisibilityAr: _notGeographic,
+            sourceKind: SkyEventSourceKind.localCalculation,
+            sourceName: kLocalCalculationSource,
+            noteAr:
+                'Meeus ch. 27؛ الدقة نحو دقيقة لعام 1951–2050، '
+                'والموعد تقريبي تعليمي خارج ذلك النطاق.',
+          ),
+        );
       }
+    }
     return events;
   }
 
@@ -129,30 +129,30 @@ class YearEventBuilder {
     final events = <SkyEvent>[];
     for (final eventYear in [year - 1, year, year + 1]) {
       for (final phenomenon in SkyEngine.planetaryPhenomena(eventYear)) {
-      if (!_inMonth(phenomenon.utc, start, end)) continue;
-      final elongation = phenomenon.elongationDeg;
-      events.add(
-        SkyEvent(
-          id:
-              'year-$year-planet-${phenomenon.body.wireId}-'
-              '${phenomenon.kind.wireId}-${_key(phenomenon.utc)}',
-          category: SkyEventCategory.planetPhenomenon,
-          nameAr:
-              '${phenomenon.body.arabicName} — ${phenomenon.kind.arabicName}',
-          startsAtLocal: phenomenon.utc.toLocal(),
-          visibilityConditionsAr:
-              'ظاهرة متوسطة محسوبة؛ ليست توقيتًا تلسكوبيًا نهائيًا.',
-          geographicVisibilityAr: _notGeographic,
-          sourceKind: SkyEventSourceKind.localCalculation,
-          sourceName: kLocalCalculationSource,
-          noteAr: elongation == null
-              ? 'Meeus ch. 36؛ الظواهر متوسطة لا توقيت رصد نهائي.'
-              : 'الاستطالة المحسوبة ${elongation.toStringAsFixed(1)}°؛ '
-                    'Meeus ch. 36، ظاهرة متوسطة لا توقيت رصد نهائي.',
-        ),
-      );
-    }
+        if (!_inMonth(phenomenon.utc, start, end)) continue;
+        final elongation = phenomenon.elongationDeg;
+        events.add(
+          SkyEvent(
+            id:
+                'year-$year-planet-${phenomenon.body.wireId}-'
+                '${phenomenon.kind.wireId}-${_key(phenomenon.utc)}',
+            category: SkyEventCategory.planetPhenomenon,
+            nameAr:
+                '${phenomenon.body.arabicName} — ${phenomenon.kind.arabicName}',
+            startsAtLocal: phenomenon.utc.toLocal(),
+            visibilityConditionsAr:
+                'ظاهرة متوسطة محسوبة؛ ليست توقيتًا تلسكوبيًا نهائيًا.',
+            geographicVisibilityAr: _notGeographic,
+            sourceKind: SkyEventSourceKind.localCalculation,
+            sourceName: kLocalCalculationSource,
+            noteAr: elongation == null
+                ? 'Meeus ch. 36؛ الظواهر متوسطة لا توقيت رصد نهائي.'
+                : 'الاستطالة المحسوبة ${elongation.toStringAsFixed(1)}°؛ '
+                      'Meeus ch. 36، ظاهرة متوسطة لا توقيت رصد نهائي.',
+          ),
+        );
       }
+    }
     return events;
   }
 
