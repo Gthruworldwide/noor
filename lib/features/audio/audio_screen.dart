@@ -89,6 +89,7 @@ class _AudioScreenState extends State<AudioScreen> {
   StreamSubscription<DownloadItem>? _sub;
   StreamSubscription<void>? _detailsSub;
   StreamSubscription<audio_service.MediaItem?>? _mediaSub;
+  StreamSubscription<String>? _errorSub;
   audio_service.MediaItem? _mediaItem;
   double _progress = 0;
   double _speed = 1;
@@ -97,6 +98,9 @@ class _AudioScreenState extends State<AudioScreen> {
   final Set<int> _downloadingSurah = <int>{};
   Duration _position = Duration.zero;
   Duration? _duration;
+  Timer? _positionSaveTimer;
+  bool _restoringState = false;
+  Future<void> _playOp = Future<void>.value();
   // Hifz repeat state
   bool _hifzActive = false;
   int _hifzSurah = 1;
@@ -202,6 +206,14 @@ class _AudioScreenState extends State<AudioScreen> {
           _hifzCurrentAyah = 0;
         }
       });
+      unawaited(_persistPlaybackState());
+    });
+    _errorSub = audioHandler.errorStream.listen((message) {
+      if (!mounted) return;
+      setState(() => _buffering = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
     });
     audioHandler.playingStream.listen((v) {
       if (!mounted) return;
@@ -223,6 +235,7 @@ class _AudioScreenState extends State<AudioScreen> {
           _subTab = 'player';
         }
       });
+      unawaited(_persistPlaybackState());
     });
     audioHandler.positionStream.listen((v) {
       if (mounted) setState(() => _position = v);
@@ -232,9 +245,14 @@ class _AudioScreenState extends State<AudioScreen> {
     });
     audioHandler.loopModeStream.listen((v) {
       if (mounted) setState(() => _loop = v);
+      unawaited(AppPrefs.setAudioLastLoop(_loopName(v)));
     });
     audioHandler.speedStream.listen((v) {
       if (mounted) setState(() => _speed = v);
+      unawaited(AppPrefs.setAudioLastSpeed(v));
+    });
+    _positionSaveTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      unawaited(_persistPlaybackState());
     });
     unawaited(
       AppPrefs.radioDataSaver().then((v) {
@@ -260,12 +278,15 @@ class _AudioScreenState extends State<AudioScreen> {
 
   @override
   void dispose() {
+    unawaited(_persistPlaybackState());
     _bus.removeListener(_onLink);
     RemoteConfigService.instance.revision.removeListener(_onRemoteConfig);
     _sub?.cancel();
     _detailsSub?.cancel();
     _mediaSub?.cancel();
+    _errorSub?.cancel();
     _sleepTimer?.cancel();
+    _positionSaveTimer?.cancel();
     super.dispose();
   }
 
@@ -324,7 +345,11 @@ class _AudioScreenState extends State<AudioScreen> {
         _loading = false;
       });
       await _refreshDownloads();
+      final hadPending = _pendingPlay != null;
       _handlePendingIntent();
+      if (!hadPending) {
+        await _restorePlaybackState();
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -444,24 +469,198 @@ class _AudioScreenState extends State<AudioScreen> {
     }).toList();
   }
 
+  String _loopName(LoopMode mode) {
+    switch (mode) {
+      case LoopMode.one:
+        return 'one';
+      case LoopMode.all:
+        return 'all';
+      case LoopMode.off:
+        return 'off';
+    }
+  }
+
+  LoopMode _loopFromName(String value) {
+    switch (value) {
+      case 'one':
+        return LoopMode.one;
+      case 'all':
+        return LoopMode.all;
+      default:
+        return LoopMode.off;
+    }
+  }
+
+  Future<void> _persistPlaybackState() async {
+    if (_restoringState) return;
+    try {
+      final item = audioHandler.mediaItem.valueOrNull ?? _mediaItem;
+      final isRadio = _isLiveRadio || (item?.id.startsWith('radio_') ?? false);
+      await AppPrefs.setAudioLastSource(isRadio ? 'radio' : 'recitation');
+      await AppPrefs.setLastRecitation(_lastRecitationSurah);
+      final reciterId = _selected?.id;
+      if (reciterId != null && reciterId.isNotEmpty) {
+        await AppPrefs.setLastReciter(reciterId);
+      }
+      if (isRadio) {
+        await AppPrefs.setAudioLastRadioId(_selectedRadioId);
+        await AppPrefs.setAudioLastPositionMs(0);
+      } else {
+        await AppPrefs.setAudioLastRadioId(null);
+        await AppPrefs.setAudioLastPositionMs(_position.inMilliseconds);
+      }
+      await AppPrefs.setAudioLastSpeed(_speed);
+      await AppPrefs.setAudioLastLoop(_loopName(_loop));
+    } catch (_) {
+      // لا نُفشل التشغيل بسبب فشل حفظ الحالة.
+    }
+  }
+
+  Future<void> _restorePlaybackState() async {
+    _restoringState = true;
+    try {
+      final current = _mediaItem;
+      if (audioHandler.isPlaying || (current?.id.isNotEmpty ?? false)) {
+        return;
+      }
+      final source = await AppPrefs.audioLastSource();
+      final speed = await AppPrefs.audioLastSpeed();
+      final loop = _loopFromName(await AppPrefs.audioLastLoop());
+      final positionMs = await AppPrefs.audioLastPositionMs();
+      final lastRadioId = await AppPrefs.audioLastRadioId();
+      final lastSurah =
+          (await AppPrefs.lastRecitation() ?? _lastRecitationSurah).clamp(
+            1,
+            114,
+          );
+
+      if (!mounted) return;
+      setState(() {
+        _speed = speed.clamp(0.5, 2.0).toDouble();
+        _loop = loop;
+        _lastRecitationSurah = lastSurah;
+      });
+      try {
+        await audioHandler.setSpeed(_speed);
+      } catch (_) {}
+      try {
+        await audioHandler.setLoopMode(_loop);
+      } catch (_) {}
+
+      // لا نستعيد البث المباشر تلقائيًا لتجنب استهلاك البيانات/بدء الصوت المفاجئ.
+      if (source == 'radio') {
+        if (lastRadioId != null &&
+            _radioStations.any((s) => s.id == lastRadioId)) {
+          if (mounted) setState(() => _selectedRadioId = lastRadioId);
+        }
+        return;
+      }
+
+      // استعادة آخر تلاوة بدون تشغيل تلقائي.
+      final r = _selected;
+      if (r == null) return;
+      final tracks = _tracks();
+      final index = tracks.indexWhere((t) => t.id == '${r.id}_$lastSurah');
+      final safeIndex = index < 0 ? 0 : index;
+      if (tracks.isEmpty) return;
+      await audioHandler.playTracks(
+        tracks,
+        index: safeIndex,
+        autoPlay: false,
+        initialPosition: Duration(
+          milliseconds: positionMs < 0 ? 0 : positionMs,
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _position = Duration(milliseconds: positionMs < 0 ? 0 : positionMs);
+        _isLiveRadio = false;
+      });
+    } catch (_) {
+      // الاستعادة اختيارية؛ لا تمنع استخدام الشاشة.
+    } finally {
+      _restoringState = false;
+    }
+  }
+
+  Future<void> _runPlayOp(Future<void> Function() action) {
+    _playOp = _playOp.catchError((_) {}).then((_) => action());
+    return _playOp;
+  }
+
   Future<void> _playSurah(int surah) async {
     final r = _selected;
     if (r == null) return;
-    _cancelSleepTimer();
-    try {
-      await AppPrefs.setLastRecitation(surah);
-    } catch (_) {}
-    setState(() {
-      _isLiveRadio = false;
-      _radioListened = Duration.zero;
-      _radioSegmentStart = null;
-      _activeRadioKbps = 0;
-      _lastRecitationSurah = surah;
-      if (_narrowLayout) _subTab = 'player';
+    await _runPlayOp(() async {
+      _cancelSleepTimer();
+      final previousSurah = _lastRecitationSurah;
+      try {
+        await AppPrefs.setLastRecitation(surah);
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _isLiveRadio = false;
+        _radioListened = Duration.zero;
+        _radioSegmentStart = null;
+        _activeRadioKbps = 0;
+        _lastRecitationSurah = surah;
+        if (_narrowLayout) _subTab = 'player';
+      });
+
+      final downloads = List<DownloadItem>.from(_downloads);
+      DownloadItem? downloaded;
+      final mid = _moshafId(r.id);
+      for (final d in downloads) {
+        if (d.surahNumber == surah &&
+            (d.moshafId == mid || d.reciterKey == r.id) &&
+            d.status == DownloadStatus.done &&
+            d.localPath.isNotEmpty) {
+          downloaded = d;
+          break;
+        }
+      }
+      if (downloaded != null && !await File(downloaded.localPath).exists()) {
+        final missing = downloaded
+          ..status = DownloadStatus.failed
+          ..localPath = ''
+          ..error = 'الملف المحمّل غير موجود. أعد التحميل.';
+        try {
+          await downloadService.database.saveDownload(missing);
+        } catch (_) {}
+        if (mounted) {
+          setState(() {
+            final idx = _downloads.indexWhere((d) => d.id == missing.id);
+            if (idx >= 0) _downloads[idx] = missing;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'الملف المحمّل غير موجود على الجهاز. سيتم تشغيل السورة من الإنترنت.',
+              ),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+
+      final tracks = _tracks();
+      final index = tracks.indexWhere((t) => t.id == '${r.id}_$surah');
+      try {
+        await audioHandler.playTracks(tracks, index: index < 0 ? 0 : index);
+        await _persistPlaybackState();
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _lastRecitationSurah = previousSurah);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'تعذّر تشغيل السورة. تحقق من الاتصال بالإنترنت أو أعد تحميل الملف.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     });
-    final tracks = _tracks();
-    final index = tracks.indexWhere((t) => t.id == '${r.id}_$surah');
-    await audioHandler.playTracks(tracks, index: index < 0 ? 0 : index);
   }
 
   void _onLink() {
@@ -1718,7 +1917,9 @@ class _AudioScreenState extends State<AudioScreen> {
     final reciter = isRadioNow ? null : (_reciterForItem(item) ?? _selected);
     final title = isRadioNow
         ? (station?.nameAr ?? item?.title ?? 'الإذاعة المباشرة')
-        : surahNameAr(surah ?? _lastRecitationSurah);
+        : ((item?.title.isNotEmpty ?? false)
+              ? item!.title
+              : surahNameAr(surah ?? _lastRecitationSurah));
     final reciterName = isRadioNow
         ? (station?.descriptionAr.isNotEmpty == true
               ? station!.descriptionAr
@@ -1726,7 +1927,15 @@ class _AudioScreenState extends State<AudioScreen> {
         : (item?.artist?.isNotEmpty == true
               ? item!.artist!
               : (reciter?.nameAr ?? 'اختر قارئًا'));
-    final sourceLabel = isRadioNow ? 'بث مباشر' : 'MP3Quran';
+    final isLocalNow =
+        !isRadioNow &&
+        item != null &&
+        audioHandler.currentIndex != null &&
+        audioHandler.currentIndex! < audioHandler.tracks.length &&
+        audioHandler.tracks[audioHandler.currentIndex!].isOffline;
+    final sourceLabel = isRadioNow
+        ? 'بث مباشر'
+        : (isLocalNow ? 'ملف محلي' : 'إنترنت');
     final imageUrl = isRadioNow ? station?.imageUrl : reciter?.imageUrl;
     final hasItem = item != null;
     final duration = _duration;

@@ -165,12 +165,49 @@ class AppPrefs {
       (await instance).setInt(_lastMoshaf, id);
 
   static const _lastRecitation = 'last_recitation_surah';
+  static const _audioSource = 'audio_last_source';
+  static const _audioRadioId = 'audio_last_radio_id';
+  static const _audioPositionMs = 'audio_last_position_ms';
+  static const _audioSpeed = 'audio_last_speed';
+  static const _audioLoop = 'audio_last_loop';
 
   /// آخر سورة تلاوة بدأ تشغيلها (لعرض «متابعة الاستماع» في الرئيسية).
   static Future<int?> lastRecitation() async =>
       (await instance).getInt(_lastRecitation);
   static Future<void> setLastRecitation(int surah) async =>
       (await instance).setInt(_lastRecitation, surah);
+
+  /// حالة المشغّل تُحفظ للاستعادة بدون تشغيل تلقائي.
+  static Future<String> audioLastSource() async =>
+      (await instance).getString(_audioSource) ?? 'recitation';
+  static Future<void> setAudioLastSource(String value) async =>
+      (await instance).setString(_audioSource, value);
+
+  static Future<String?> audioLastRadioId() async =>
+      (await instance).getString(_audioRadioId);
+  static Future<void> setAudioLastRadioId(String? value) async {
+    final p = await instance;
+    if (value == null || value.isEmpty) {
+      await p.remove(_audioRadioId);
+    } else {
+      await p.setString(_audioRadioId, value);
+    }
+  }
+
+  static Future<int> audioLastPositionMs() async =>
+      (await instance).getInt(_audioPositionMs) ?? 0;
+  static Future<void> setAudioLastPositionMs(int value) async =>
+      (await instance).setInt(_audioPositionMs, value < 0 ? 0 : value);
+
+  static Future<double> audioLastSpeed() async =>
+      (await instance).getDouble(_audioSpeed) ?? 1.0;
+  static Future<void> setAudioLastSpeed(double value) async =>
+      (await instance).setDouble(_audioSpeed, value);
+
+  static Future<String> audioLastLoop() async =>
+      (await instance).getString(_audioLoop) ?? 'off';
+  static Future<void> setAudioLastLoop(String value) async =>
+      (await instance).setString(_audioLoop, value);
 
   static Future<bool> notificationEnabled(String prayerKey) async =>
       (await instance).getBool('$_notifPrefix$prayerKey') ?? true;
