@@ -1486,16 +1486,16 @@
       }
     },
     {
-      "id": "hadith:bukhari",
+      "id": "hadith:hadeethenc",
       "category": "hadith",
-      "titleAr": "صحيح البخاري",
-      "subtitleAr": "الأرشيف المحلي التجريبي معطّل؛ لا تُعرض أحاديث غير موثّقة",
-      "keywordsNormalized": "صحيح البخاري",
-      "routeTarget": "noor://hadith:bukhari",
+      "titleAr": "الموسوعة الحديثية",
+      "subtitleAr": "مصدر موثّق HadeethEnc.com؛ النصوص والدرجات والتخريجات منقولة حرفيًا",
+      "keywordsNormalized": "الموسوعة الحديثية HadeethEnc حديث",
+      "routeTarget": "noor://hadith:hadeethenc",
       "metadata": {
-        "collectionId": "bukhari",
-        "sampleDataDisabled": true,
-        "verified": false
+        "collectionId": "hadeethenc",
+        "source": "HadeethEnc.com",
+        "verified": true
       }
     },
     {

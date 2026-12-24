@@ -37,8 +37,9 @@ final class HadeethEncArchiveDecoder {
   ///
   /// يُرفض الأرشيف إذا كان:
   /// - إصدار عقده غير 1، أو لغته لا تطابق اللغة المطلوبة؛
+  /// - غير موثّق صراحةً (`verified != true`) أو محجوبًا؛
   /// - مصدره ليس HadeethEnc.com أو رابطه ليس HTTPS؛
-  /// - عدد أحاديثه المعلن لا يطابق العدد الفعلي؛
+  /// - عدد أحاديثه المعلن مفقودًا أو لا يطابق العدد الفعلي؛
   /// - فيه باب أو معرّف حديث مكرر، أو نص حديث فارغ.
   static HadithArchive decode(
     String payload, {
@@ -66,6 +67,11 @@ final class HadeethEncArchiveDecoder {
     if (languageCode != expectedLanguage.code) {
       throw HadeethEncDataException(
         'لغة الأرشيف $languageCode لا تطابق المطلوب ${expectedLanguage.code}',
+      );
+    }
+    if (root['verified'] != true || root['quarantined'] == true) {
+      throw const HadeethEncDataException(
+        'الأرشيف غير موثّق أو محجوب؛ لا يمكن عرض محتواه.',
       );
     }
     final declaredSource = _string(root['source'], 'source');
@@ -134,7 +140,7 @@ final class HadeethEncArchiveDecoder {
     }
 
     final declaredCount = root['hadithCount'];
-    if (declaredCount is num && declaredCount.toInt() != hadithIds.length) {
+    if (declaredCount is! num || declaredCount.toInt() != hadithIds.length) {
       throw HadeethEncDataException(
         'عدد الأحاديث المعلن $declaredCount لا يطابق ${hadithIds.length}',
       );

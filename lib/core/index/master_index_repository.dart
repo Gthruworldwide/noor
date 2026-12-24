@@ -309,6 +309,11 @@ final class MasterIndexRepository {
       final metadata = (metaRaw is Map)
           ? Map<String, Object?>.from(metaRaw)
           : null;
+      // لا يُفهرس أي محتوى حديث غير موثّق أو محجوب.
+      if (cat == IndexCategory.hadith &&
+          (metadata?['verified'] != true || metadata?['quarantined'] == true)) {
+        continue;
+      }
       out.add(
         IndexEntry(
           id: id,

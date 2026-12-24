@@ -89,11 +89,19 @@ void main() {
       expect(collection['enAsset'], 'assets/data/hadith/en/hadeethenc.json');
       expect(collection['languages'], containsAll(<String>['ar', 'en']));
 
-      // The existing Bukhari stub entry is only read, never overwritten.
+      // The corrupted Bukhari stub is quarantined and its files removed.
       final bukhari = (manifest['collections'] as List<dynamic>)
           .cast<Map<String, dynamic>>()
           .firstWhere((item) => item['id'] == 'bukhari');
       expect(bukhari['verified'], isFalse);
+      expect(bukhari['quarantined'], isTrue);
+      expect(File('assets/data/hadith/ar/bukhari.json').existsSync(), isFalse);
+      expect(File('assets/data/hadith/en/bukhari.json').existsSync(), isFalse);
+      final bukhariSource = (manifest['sources'] as List<dynamic>)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((item) => item['id'] == 'bukhari');
+      expect(bukhariSource['verified'], isFalse);
+      expect(bukhariSource['quarantined'], isTrue);
     });
 
     test('Arabic archive contains every source hadith once, verbatim', () {
@@ -232,10 +240,15 @@ void main() {
         expect(collection.chapterCount, 8);
         expect(collection.supports(HadithLanguage.arabic), isTrue);
         expect(collection.supports(HadithLanguage.english), isTrue);
-        // The unverified Bukhari stub (0 chapters) is not exposed.
+        // The unverified/quarantined Bukhari stub is not exposed at all.
         expect(
           manifest.collections.any((item) => item.id == 'bukhari'),
           isFalse,
+        );
+        expect(manifest.sources.any((item) => item.id == 'bukhari'), isFalse);
+        expect(
+          manifest.collections.every((item) => item.id == 'hadeethenc'),
+          isTrue,
         );
 
         expect(kLocalHadithArchiveEnabled, isTrue);

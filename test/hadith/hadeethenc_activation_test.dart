@@ -29,11 +29,18 @@ HadithCollectionRef _collectionRef() => const HadithCollectionRef(
   enAsset: 'assets/data/hadith/en/hadeethenc.json',
 );
 
-String _minimalArchive({Object? grade, Object? attribution}) => jsonEncode({
+String _minimalArchive({
+  Object? grade,
+  Object? attribution,
+  Object? verified = true,
+  Object? hadithCount = 1,
+}) => jsonEncode({
   'schemaVersion': 1,
   'language': 'ar',
   'source': 'HadeethEnc.com',
   'sourceUrl': 'https://hadeethenc.com',
+  'verified': verified,
+  'hadithCount': hadithCount,
   'chapters': [
     {
       'number': 1,
@@ -118,6 +125,35 @@ void main() {
     expect(
       () => HadeethEncArchiveDecoder.decode(
         jsonEncode(insecure),
+        collection: _collectionRef(),
+        expectedLanguage: HadithLanguage.arabic,
+      ),
+      throwsA(isA<HadeethEncDataException>()),
+    );
+  });
+
+  test('rejects an unverified, quarantined or uncounted archive', () {
+    for (final payload in [
+      _minimalArchive(verified: false),
+      _minimalArchive(verified: null),
+      _minimalArchive(hadithCount: null),
+      _minimalArchive(hadithCount: 2),
+    ]) {
+      expect(
+        () => HadeethEncArchiveDecoder.decode(
+          payload,
+          collection: _collectionRef(),
+          expectedLanguage: HadithLanguage.arabic,
+        ),
+        throwsA(isA<HadeethEncDataException>()),
+      );
+    }
+
+    final quarantined = (jsonDecode(_minimalArchive()) as Map<String, dynamic>)
+      ..['quarantined'] = true;
+    expect(
+      () => HadeethEncArchiveDecoder.decode(
+        jsonEncode(quarantined),
         collection: _collectionRef(),
         expectedLanguage: HadithLanguage.arabic,
       ),

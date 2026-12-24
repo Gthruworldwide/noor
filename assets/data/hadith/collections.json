@@ -11,7 +11,9 @@
       "datasetUrl": "https://github.com/fawazahmed0/hadith-api/tree/master/data/bukhari",
       "datasetVersion": "1.0",
       "retrievedAt": "2026-11-29",
-      "note": "حُفظ من المصدر الرسمي، الدرجة موثقة في ملفات Json منفصلة لكل حديث"
+      "verified": false,
+      "quarantined": true,
+      "note": "مصدر محجوب وغير موثّق محليًا؛ أُزيلت الملفات التجريبية المشوّهة ولا تُعرض أي أحاديث من هذا المصدر حتى استيراد مجموعة أصلية موثّقة."
     },
     {
       "id": "hadeethenc",
@@ -32,8 +34,8 @@
       "id": "bukhari",
       "titleAr": "صحيح البخاري",
       "titleEn": "Sahih Al-Bukhari",
-      "arAsset": "hadith/bukhari/ar.json",
-      "enAsset": "hadith/bukhari/en.json",
+      "arAsset": "assets/data/hadith/ar/bukhari.json",
+      "enAsset": "assets/data/hadith/en/bukhari.json",
       "chapterCount": 0,
       "hadithCount": 0,
       "languages": [
@@ -43,7 +45,8 @@
       "defaultLanguage": "ar",
       "sampleDataDisabled": true,
       "verified": false,
-      "note": "P0: البيانات المحلية التجريبية معطّلة؛ لا تُعرض حتى استيراد مجموعة أصلية موثّقة. العدد الفعلي غير موثّق هنا."
+      "quarantined": true,
+      "note": "P0: البيانات المحلية التجريبية المحجوبة أُزيلت من الأصول؛ لا تُعرض ولا تُحمَّل حتى استيراد مجموعة أصلية موثّقة. العدد الفعلي غير موثّق هنا."
     },
     {
       "id": "hadeethenc",
