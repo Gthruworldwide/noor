@@ -45,6 +45,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
   bool _preparing = false;
   bool _failed = false;
   String? _failureCode;
+  String? _failureMessage;
   double _progress = 0;
 
   Future<void> _startUpdate() async {
@@ -57,6 +58,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
       _busy = true;
       _failed = false;
       _failureCode = null;
+      _failureMessage = null;
       _preparing = false;
       _progress = 0;
     });
@@ -97,6 +99,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
         _busy = false;
         _failed = true;
         _failureCode = error.code;
+        _failureMessage = error.message;
         _preparing = false;
       });
     } catch (_) {
@@ -105,6 +108,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
         _busy = false;
         _failed = true;
         _failureCode = null;
+        _failureMessage = null;
         _preparing = false;
       });
     }
@@ -202,7 +206,12 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
                   Text(
                     _failureCode == AppUpdateException.installPermissionRequired
                         ? l10n.appUpdatesInstallPermissionRequired
-                        : l10n.appUpdatesDownloadFailed,
+                        : (_failureCode == 'package_mismatch' ||
+                                  _failureCode == 'signature_mismatch' ||
+                                  _failureCode == 'integrity_failed'
+                              ? (_failureMessage ??
+                                    l10n.appUpdatesDownloadFailed)
+                              : l10n.appUpdatesDownloadFailed),
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ],

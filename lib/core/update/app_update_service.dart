@@ -38,11 +38,15 @@ class UpdateAsset {
     required this.name,
     required this.downloadUrl,
     this.sizeBytes,
+    this.sha256,
   });
 
   final String name;
   final String downloadUrl;
   final int? sizeBytes;
+
+  /// بصمة SHA-256 hex (إن وفّرها GitHub Release asset digest).
+  final String? sha256;
 }
 
 class AppUpdateInfo {
@@ -52,6 +56,8 @@ class AppUpdateInfo {
     required this.releaseNotes,
     required this.releaseUrl,
     required this.asset,
+    this.sha256,
+    this.checksumAsset,
   });
 
   final String version;
@@ -59,6 +65,12 @@ class AppUpdateInfo {
   final String releaseNotes;
   final String releaseUrl;
   final UpdateAsset? asset;
+
+  /// بصمة SHA-256 المتوقعة للحزمة (من digest الأصل أو ملف .sha256 المرافق).
+  final String? sha256;
+
+  /// أصل ملف checksum مرافق (إن وُجد) للتحقق عندما لا يضمّن digest.
+  final UpdateAsset? checksumAsset;
 
   int? get sizeBytes => asset?.sizeBytes;
 }
@@ -245,8 +257,11 @@ class AppUpdateService {
       }
     }
 
-    await _lastCheckWriter(now.millisecondsSinceEpoch);
     final release = await _fetchLatestRelease();
+    // نسجّل وقت الفحص فقط بعد استجابة GitHub ناجحة حتى لا يمنع فشل عابر
+    // (شبكة/مهلة) الفحص التلقائي التالي.
+    await _lastCheckWriter(now.millisecondsSinceEpoch);
+
     final tag = (release['tag_name'] as Object?)?.toString().trim() ?? '';
     if (tag.isEmpty) {
       throw const AppUpdateException('Missing release tag_name');
@@ -264,6 +279,10 @@ class AppUpdateService {
     final notes = (release['body'] as Object?)?.toString() ?? '';
     final assets = _parseAssets(release['assets']);
     final asset = selectAsset(assets, _platformProvider());
+    final sha256 = asset == null ? null : resolveSha256(asset, assets);
+    final checksumAsset = asset == null
+        ? null
+        : selectChecksumAsset(asset, assets);
     return UpdateCheckResult(
       currentVersion: current,
       update: AppUpdateInfo(
@@ -272,6 +291,8 @@ class AppUpdateService {
         releaseNotes: notes,
         releaseUrl: releaseUrl,
         asset: asset,
+        sha256: sha256,
+        checksumAsset: checksumAsset,
       ),
     );
   }
@@ -344,9 +365,68 @@ class AppUpdateService {
       if (uri == null || uri.scheme != 'https') continue;
       final rawSize = item['size'];
       final size = rawSize is num ? rawSize.toInt() : int.tryParse('$rawSize');
-      assets.add(UpdateAsset(name: name, downloadUrl: url, sizeBytes: size));
+      final sha256 = _parseSha256Digest(item['digest']);
+      assets.add(
+        UpdateAsset(
+          name: name,
+          downloadUrl: url,
+          sizeBytes: size,
+          sha256: sha256,
+        ),
+      );
     }
     return assets;
+  }
+
+  static String? _parseSha256Digest(Object? raw) {
+    if (raw is! String) return null;
+    final value = raw.trim().toLowerCase();
+    if (value.isEmpty) return null;
+    final match = RegExp(r'^(?:sha256:)?([a-f0-9]{64})$').firstMatch(value);
+    return match?.group(1);
+  }
+
+  /// يختار بصمة SHA-256 للحزمة: digest مباشر من الأصل، أو أصل مرافق *.sha256.
+  static String? resolveSha256(UpdateAsset asset, List<UpdateAsset> assets) {
+    final direct = _parseSha256Digest(asset.sha256);
+    if (direct != null) return direct;
+    final lowerName = asset.name.toLowerCase();
+    for (final candidate in assets) {
+      final name = candidate.name.toLowerCase();
+      final isCompanion =
+          name == '$lowerName.sha256' ||
+          name == '$lowerName.sha256.txt' ||
+          name ==
+              '${lowerName.replaceAll('.zip', '').replaceAll('.apk', '')}.sha256';
+      if (!isCompanion) continue;
+      // الرابط محفوظ؛ التنزيل/التحقق يتم في المنفّذ لأن الخدمة لا تحمّل ملفات.
+      // إن لم يوجد digest مباشر نعيد null هنا ونترك المنفّذ يتحقق من ملف الشيكسم
+      // عبر checksumAsset عند توفره.
+      final digest = _parseSha256Digest(candidate.sha256);
+      if (digest != null) return digest;
+    }
+    return null;
+  }
+
+  /// أصل ملف الشيكسم المرافق (مثل Noor-Android.apk.sha256) إن وُجد.
+  static UpdateAsset? selectChecksumAsset(
+    UpdateAsset asset,
+    List<UpdateAsset> assets,
+  ) {
+    final lowerName = asset.name.toLowerCase();
+    for (final candidate in assets) {
+      final name = candidate.name.toLowerCase();
+      final isCompanion =
+          name == '$lowerName.sha256' ||
+          name == '$lowerName.sha256.txt' ||
+          name == '$lowerName.sha256sum' ||
+          name == '$lowerName.sha256sum.txt';
+      if (!isCompanion) continue;
+      final uri = Uri.tryParse(candidate.downloadUrl);
+      if (uri == null || uri.scheme != 'https') continue;
+      return candidate;
+    }
+    return null;
   }
 
   /// يختار ملف الإصدار المطابق للمنصة مع اشتراط HTTPS.

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -98,21 +99,23 @@ class AppUpdaterExecutor {
     final updatesDir = await _androidCacheDirProvider();
     await updatesDir.create(recursive: true);
     final apkFile = File(
-      '${updatesDir.path}${Platform.pathSeparator}Noor-Android.apk',
+      '${updatesDir.path}${Platform.pathSeparator}${_versionedApkName(update)}',
     );
 
     // عند إعادة المحاولة بعد منح إذن التثبيت نعيد استخدام نفس الملف
-    // إذا طابق حجمه المعلن، فلا نعيد تنزيل الحزمة كاملة.
+    // فقط إذا كان مرتبطًا بنفس الإصدار واجتاز فحوص السلامة.
     final expectedSize = asset.sizeBytes;
-    final alreadyDownloaded =
-        expectedSize != null &&
-        expectedSize > 0 &&
-        await apkFile.exists() &&
-        await apkFile.length() == expectedSize;
+    final cachedReady = await _isVerifiedCachedPackage(
+      apkFile,
+      expectedSize: expectedSize,
+      expectedSha256: await _resolveExpectedSha256(update),
+      isZip: false,
+    );
 
-    if (alreadyDownloaded) {
+    if (cachedReady) {
       onProgress(1);
     } else {
+      await _deleteIfExists(apkFile);
       onProgress(0);
       await for (final progress in downloadToFile(
         url: uri,
@@ -121,6 +124,12 @@ class AppUpdaterExecutor {
       )) {
         onProgress(progress);
       }
+      await _verifyDownloadedPackage(
+        apkFile,
+        expectedSize: expectedSize,
+        expectedSha256: await _resolveExpectedSha256(update),
+        isZip: false,
+      );
     }
 
     onProgress(1);
@@ -130,16 +139,32 @@ class AppUpdaterExecutor {
         'path': apkFile.path,
       });
     } on PlatformException catch (error) {
-      throw AppUpdateException(
-        'Could not start the Android installer',
-        cause: error,
-      );
+      throw AppUpdateException('تعذّر بدء مثبّت أندرويد.', cause: error);
     }
     if (result == 'started') return;
     if (result == AppUpdateException.installPermissionRequired) {
       throw const AppUpdateException(
         'Install permission required',
         code: AppUpdateException.installPermissionRequired,
+      );
+    }
+    if (result == 'package_mismatch') {
+      throw const AppUpdateException(
+        'حزمة التحديث لا تطابق تطبيق نور المثبّت.',
+        code: 'package_mismatch',
+      );
+    }
+    if (result == 'signature_mismatch') {
+      throw const AppUpdateException(
+        'توقيع حزمة التحديث لا يطابق التطبيق المثبّت. لم يتم تثبيت التحديث.',
+        code: 'signature_mismatch',
+      );
+    }
+    if (result is String && result.startsWith('verify_failed:')) {
+      throw AppUpdateException(
+        'تعذّر التحقق من حزمة التحديث قبل التثبيت.',
+        code: 'integrity_failed',
+        cause: result,
       );
     }
     throw AppUpdateException(
@@ -269,6 +294,14 @@ class AppUpdaterExecutor {
         onProgress(progress);
       }
 
+      // تحقق من سلامة الأرشيف قبل أي إيقاف/استبدال.
+      await _verifyDownloadedPackage(
+        zipFile,
+        expectedSize: asset.sizeBytes,
+        expectedSha256: await _resolveExpectedSha256(update),
+        isZip: true,
+      );
+
       await extractDir.create(recursive: true);
       try {
         await extractFileToDisk(
@@ -358,26 +391,223 @@ class AppUpdaterExecutor {
     required int processId,
   }) {
     String quote(String value) => value.replaceAll("'", "''");
-    return '''
-\$ErrorActionPreference = 'Stop'
-\$processId = $processId
-\$deadline = (Get-Date).AddSeconds(120)
-while ((Get-Process -Id \$processId -ErrorAction SilentlyContinue) -and ((Get-Date) -lt \$deadline)) {
+    const template = r'''
+$ErrorActionPreference = 'Stop'
+$processId = __PID__
+$source = '__SOURCE__'
+$target = '__TARGET__'
+$exe = '__EXE__'
+$backup = Join-Path $env:TEMP ('noor_update_backup_' + [Guid]::NewGuid().ToString('N'))
+$deadline = (Get-Date).AddSeconds(120)
+while ((Get-Process -Id $processId -ErrorAction SilentlyContinue) -and ((Get-Date) -lt $deadline)) {
   Start-Sleep -Milliseconds 300
 }
-if (Get-Process -Id \$processId -ErrorAction SilentlyContinue) {
-  Remove-Item -LiteralPath '${quote(sourceDir)}' -Recurse -Force -ErrorAction SilentlyContinue
+if (Get-Process -Id $processId -ErrorAction SilentlyContinue) {
+  Remove-Item -LiteralPath $source -Recurse -Force -ErrorAction SilentlyContinue
   exit 1
 }
 Start-Sleep -Milliseconds 600
+New-Item -ItemType Directory -Force -Path $backup | Out-Null
 try {
-  Copy-Item -Path (Join-Path '${quote(sourceDir)}' '*') -Destination '${quote(targetDir)}' -Recurse -Force
+  Copy-Item -Path (Join-Path $target '*') -Destination $backup -Recurse -Force
+  Copy-Item -Path (Join-Path $source '*') -Destination $target -Recurse -Force
+  Start-Process -FilePath $exe -WorkingDirectory $target
+  Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $source -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
-  Remove-Item -LiteralPath '${quote(sourceDir)}' -Recurse -Force -ErrorAction SilentlyContinue
+  try {
+    if (Test-Path -LiteralPath $backup) {
+      Copy-Item -Path (Join-Path $backup '*') -Destination $target -Recurse -Force
+    }
+  } catch {}
+  Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $source -Recurse -Force -ErrorAction SilentlyContinue
   exit 1
 }
-Start-Process -FilePath '${quote(targetExe)}' -WorkingDirectory '${quote(targetDir)}'
-Remove-Item -LiteralPath '${quote(sourceDir)}' -Recurse -Force -ErrorAction SilentlyContinue
 ''';
+    return template
+        .replaceAll('__PID__', '$processId')
+        .replaceAll('__SOURCE__', quote(sourceDir))
+        .replaceAll('__TARGET__', quote(targetDir))
+        .replaceAll('__EXE__', quote(targetExe));
+  }
+
+  String _versionedApkName(AppUpdateInfo update) {
+    final raw = update.version.trim().isEmpty ? update.tagName : update.version;
+    final safe = raw
+        .trim()
+        .replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '_')
+        .replaceAll(RegExp(r'_+'), '_');
+    final version = safe.isEmpty ? 'update' : safe;
+    return 'noor-$version.apk';
+  }
+
+  Future<void> _deleteIfExists(File file) => _deleteIfExistsStatic(file);
+
+  Future<String?> _resolveExpectedSha256(AppUpdateInfo update) async {
+    final direct = _normalizeSha256(update.sha256);
+    if (direct != null) return direct;
+    final checksumAsset = update.checksumAsset;
+    if (checksumAsset == null) return null;
+    final uri = Uri.tryParse(checksumAsset.downloadUrl);
+    if (uri == null || uri.scheme != 'https') return null;
+    try {
+      final response = await _client
+          .get(
+            uri,
+            headers: const <String, String>{'User-Agent': 'Noor-Updater'},
+          )
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) return null;
+      return _extractSha256FromChecksumFile(utf8.decode(response.bodyBytes));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String? _normalizeSha256(String? value) {
+    if (value == null) return null;
+    final trimmed = value.trim().toLowerCase();
+    final match = RegExp(r'^(?:sha256:)?([a-f0-9]{64})$').firstMatch(trimmed);
+    return match?.group(1);
+  }
+
+  static String? _extractSha256FromChecksumFile(String content) {
+    final match = RegExp(
+      r'\b([a-f0-9]{64})\b',
+      caseSensitive: false,
+    ).firstMatch(content);
+    final value = match?.group(1)?.toLowerCase();
+    return _normalizeSha256(value);
+  }
+
+  Future<bool> _isVerifiedCachedPackage(
+    File file, {
+    required int? expectedSize,
+    required String? expectedSha256,
+    required bool isZip,
+  }) async {
+    try {
+      if (!await file.exists()) return false;
+      if (expectedSize != null && expectedSize > 0) {
+        if (await file.length() != expectedSize) return false;
+      }
+      await _verifyDownloadedPackage(
+        file,
+        expectedSize: expectedSize,
+        expectedSha256: expectedSha256,
+        isZip: isZip,
+      );
+      return true;
+    } catch (_) {
+      await _deleteIfExists(file);
+      return false;
+    }
+  }
+
+  static Future<void> verifyDownloadedPackage({
+    required File file,
+    required int? expectedSize,
+    required String? expectedSha256,
+    required bool isZip,
+  }) async {
+    if (!await file.exists()) {
+      throw const AppUpdateException('Downloaded update is missing');
+    }
+    final length = await file.length();
+    if (length <= 0) {
+      await _deleteIfExistsStatic(file);
+      throw const AppUpdateException('Downloaded update is empty');
+    }
+    if (expectedSize != null && expectedSize > 0 && length != expectedSize) {
+      await _deleteIfExistsStatic(file);
+      throw const AppUpdateException('Downloaded update size mismatch');
+    }
+
+    final header = await file
+        .openRead(0, 4)
+        .fold<List<int>>(
+          <int>[],
+          (previous, element) => previous..addAll(element),
+        );
+    final hasZipMagic =
+        header.length >= 4 &&
+        header[0] == 0x50 &&
+        header[1] == 0x4B &&
+        (header[2] == 0x03 || header[2] == 0x05 || header[2] == 0x07) &&
+        (header[3] == 0x04 || header[3] == 0x06 || header[3] == 0x08);
+    if (!hasZipMagic) {
+      await _deleteIfExistsStatic(file);
+      throw const AppUpdateException(
+        'ملف التحديث تالف أو غير صالح.',
+        code: 'integrity_failed',
+      );
+    }
+
+    if (isZip) {
+      await _verifyZipStructure(file);
+    }
+
+    final normalizedExpected = _normalizeSha256(expectedSha256);
+    if (normalizedExpected != null) {
+      final actual = await _sha256OfFile(file);
+      if (actual != normalizedExpected) {
+        await _deleteIfExistsStatic(file);
+        throw const AppUpdateException(
+          'فشل التحقق من سلامة ملف التحديث (SHA-256).',
+          code: 'integrity_failed',
+        );
+      }
+    }
+  }
+
+  Future<void> _verifyDownloadedPackage(
+    File file, {
+    required int? expectedSize,
+    required String? expectedSha256,
+    required bool isZip,
+  }) {
+    return AppUpdaterExecutor.verifyDownloadedPackage(
+      file: file,
+      expectedSize: expectedSize,
+      expectedSha256: expectedSha256,
+      isZip: isZip,
+    );
+  }
+
+  static Future<void> _verifyZipStructure(File zipFile) async {
+    try {
+      final bytes = await zipFile.readAsBytes();
+      final archive = ZipDecoder().decodeBytes(bytes, verify: true);
+      final hasExe = archive.files.any((file) {
+        final name = file.name.replaceAll('\\', '/').toLowerCase();
+        return name == 'noor.exe' || name.endsWith('/noor.exe');
+      });
+      if (!hasExe) {
+        throw const AppUpdateException(
+          'حزمة تحديث Windows لا تحتوي على noor.exe.',
+          code: 'integrity_failed',
+        );
+      }
+    } on AppUpdateException {
+      rethrow;
+    } catch (error) {
+      throw AppUpdateException(
+        'حزمة التحديث تالفة أو غير مكتملة.',
+        code: 'integrity_failed',
+        cause: error,
+      );
+    }
+  }
+
+  static Future<String> _sha256OfFile(File file) async {
+    final digest = await sha256.bind(file.openRead()).first;
+    return digest.toString();
+  }
+
+  static Future<void> _deleteIfExistsStatic(File file) async {
+    try {
+      if (await file.exists()) await file.delete();
+    } catch (_) {}
   }
 }
