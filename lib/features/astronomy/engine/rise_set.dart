@@ -276,7 +276,8 @@ DayAltitudeEvents _dayEventsByAltitude({
   double? transitRight;
 
   while (previousJd < end) {
-    final jd = math.min(previousJd + step, end);
+    final candidateJd = previousJd + step;
+    final jd = candidateJd < end ? candidateJd : end;
     final delta = altitudeAt(jd) - h0;
     final hourAngle = hourAngleAt(jd);
     if (previousDelta <= 0 && delta > 0 && riseLeft == null) {
