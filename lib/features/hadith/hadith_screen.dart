@@ -32,6 +32,7 @@ class _HadithScreenState extends State<HadithScreen> {
   bool _searching = false;
   AppFailure? _error;
   int _searchSeq = 0;
+  HadithLanguage? _loadedLanguage;
 
   @override
   void initState() {
@@ -39,8 +40,21 @@ class _HadithScreenState extends State<HadithScreen> {
     _bus = NoorLinkBus.instance;
     _bus.addListener(_onLink);
     WidgetsBinding.instance.addPostFrameCallback((_) => _consumePending());
-    _load();
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = _language(context);
+    if (_loadedLanguage == language) return;
+    _loadedLanguage = language;
+    _load(language);
+  }
+
+  HadithLanguage _language(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'en'
+      ? HadithLanguage.english
+      : HadithLanguage.arabic;
 
   @override
   void dispose() {
@@ -69,7 +83,7 @@ class _HadithScreenState extends State<HadithScreen> {
   Future<void> _openHadith(OpenHadithIntent intent) async {
     final collection = await _hadithService.collection(
       'hadeethenc',
-      language: HadithLanguage.arabic,
+      language: _language(context),
     );
     if (collection == null || !mounted) return;
     await Navigator.of(context).push(
@@ -83,15 +97,13 @@ class _HadithScreenState extends State<HadithScreen> {
     );
   }
 
-  Future<void> _load() async {
+  Future<void> _load(HadithLanguage language) async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final collections = await _hadithService.availableCollections(
-        HadithLanguage.arabic,
-      );
+      final collections = await _hadithService.availableCollections(language);
       if (!mounted) return;
       setState(() {
         _collections = collections;
@@ -101,7 +113,11 @@ class _HadithScreenState extends State<HadithScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = const MessageFailure('تعذّر تحميل مكتبة الحديث المحلية');
+        _error = MessageFailure(
+          language == HadithLanguage.english
+              ? 'Could not load the local hadith library'
+              : 'تعذّر تحميل مكتبة الحديث المحلية',
+        );
       });
     }
   }
@@ -124,7 +140,7 @@ class _HadithScreenState extends State<HadithScreen> {
     try {
       final results = await _hadithService.search(
         query,
-        language: HadithLanguage.arabic,
+        language: _language(context),
         limit: 40,
       );
       if (!mounted || seq != _searchSeq) return;
@@ -143,6 +159,7 @@ class _HadithScreenState extends State<HadithScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = _language(context) == HadithLanguage.english;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
@@ -151,12 +168,14 @@ class _HadithScreenState extends State<HadithScreen> {
           textInputAction: TextInputAction.search,
           onChanged: _runSearch,
           decoration: InputDecoration(
-            hintText: 'ابحث في الموسوعة الحديثية…',
+            hintText: isEn
+                ? 'Search the hadith encyclopedia…'
+                : 'ابحث في الموسوعة الحديثية…',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _query.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'مسح',
+                    tooltip: isEn ? 'Clear' : 'مسح',
                     icon: const Icon(Icons.close),
                     onPressed: () {
                       _searchController.clear();
@@ -172,10 +191,15 @@ class _HadithScreenState extends State<HadithScreen> {
           if (_loading)
             const LinearProgressIndicator()
           else if (_error != null)
-            ErrorView(failure: _error!, onRetry: _load)
+            ErrorView(
+              failure: _error!,
+              onRetry: () => _load(_language(context)),
+            )
           else if (_collections.isEmpty)
-            const EmptyView(
-              'لا توجد مجموعة حديث متاحة على الجهاز.',
+            EmptyView(
+              isEn
+                  ? 'No hadith collections available on this device.'
+                  : 'لا توجد مجموعة حديث متاحة على الجهاز.',
               icon: Icons.menu_book_outlined,
             )
           else
@@ -188,17 +212,22 @@ class _HadithScreenState extends State<HadithScreen> {
   }
 
   List<Widget> _searchResults(BuildContext context) {
+    final isEn = _language(context) == HadithLanguage.english;
     if (_searching) {
       return const [
         Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator()),
       ];
     }
     if (_results.isEmpty) {
-      return const [
+      return [
         Card(
           child: ListTile(
-            leading: Icon(Icons.search_off),
-            title: Text('لا توجد نتائج مطابقة في الأرشيف المحلي'),
+            leading: const Icon(Icons.search_off),
+            title: Text(
+              isEn
+                  ? 'No matching results in the local archive'
+                  : 'لا توجد نتائج مطابقة في الأرشيف المحلي',
+            ),
           ),
         ),
       ];
@@ -207,7 +236,9 @@ class _HadithScreenState extends State<HadithScreen> {
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(
-          'نتائج البحث: ${_results.length} — المصدر: HadeethEnc.com',
+          isEn
+              ? 'Search results: ${_results.length} — Source: HadeethEnc.com'
+              : 'نتائج البحث: ${_results.length} — المصدر: HadeethEnc.com',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
@@ -218,6 +249,7 @@ class _HadithScreenState extends State<HadithScreen> {
   }
 
   Widget _collectionCard(HadithCollectionRef collection) {
+    final isEn = _language(context) == HadithLanguage.english;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
@@ -226,10 +258,16 @@ class _HadithScreenState extends State<HadithScreen> {
           Icons.menu_book,
           color: Theme.of(context).colorScheme.primary,
         ),
-        title: Text(collection.titleAr, style: const TextStyle(fontSize: 18)),
+        title: Text(
+          collection.titleFor(_language(context)),
+          style: const TextStyle(fontSize: 18),
+        ),
         subtitle: Text(
-          '${collection.chapterCount} بابًا · '
-          '${collection.hadithCount} حديثًا · HadeethEnc.com',
+          isEn
+              ? '${collection.chapterCount} chapters · '
+                    '${collection.hadithCount} hadiths · HadeethEnc.com'
+              : '${collection.chapterCount} بابًا · '
+                    '${collection.hadithCount} حديثًا · HadeethEnc.com',
         ),
         trailing: const Icon(Icons.arrow_back_ios_new),
         onTap: () => Navigator.of(context).push(
@@ -241,21 +279,34 @@ class _HadithScreenState extends State<HadithScreen> {
 
   Widget _islamHouseCard(BuildContext context) {
     final theme = Theme.of(context);
+    final isEn = _language(context) == HadithLanguage.english;
     return Card(
       child: Column(
         children: [
-          const ListTile(
-            leading: Icon(Icons.public_outlined),
-            title: Text('IslamHouse.com'),
-            subtitle: Text('كتب ومقالات ومحتوى بلغات العالم'),
+          ListTile(
+            leading: const Icon(Icons.public_outlined),
+            title: const Text('IslamHouse.com'),
+            subtitle: Text(
+              isEn
+                  ? 'Books, articles and content in world languages'
+                  : 'كتب ومقالات ومحتوى بلغات العالم',
+            ),
           ),
           Divider(height: 1, color: theme.colorScheme.outlineVariant),
-          const ListTile(
-            leading: Icon(Icons.hourglass_empty),
-            title: Text('قسم مهيأ لمحتوى IslamHouse'),
+          ListTile(
+            leading: const Icon(Icons.hourglass_empty),
+            title: Text(
+              isEn
+                  ? 'A section prepared for IslamHouse content'
+                  : 'قسم مهيأ لمحتوى IslamHouse',
+            ),
             subtitle: Text(
-              'لا يُستورد محتوى IslamHouse تلقائيًا في هذا الإصدار؛ يظهر هنا '
-              'عند إضافة مصدر محلي موثّق من كتب أو مقالات.',
+              isEn
+                  ? 'IslamHouse content is not imported automatically in this '
+                        'release; it appears here when a documented local '
+                        'source of books or articles is added.'
+                  : 'لا يُستورد محتوى IslamHouse تلقائيًا في هذا الإصدار؛ يظهر هنا '
+                        'عند إضافة مصدر محلي موثّق من كتب أو مقالات.',
             ),
           ),
         ],

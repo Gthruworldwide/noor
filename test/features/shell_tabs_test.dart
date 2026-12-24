@@ -77,4 +77,44 @@ void main() {
     expect(bar().selectedIndex, 0);
     expect(stack().index, 0);
   });
+
+  testWidgets('the mini player is hidden only on the audio tab', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        supportedLocales: const [Locale('ar')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: AppShell(
+          onToggleTheme: () async {},
+          isDark: false,
+          locale: const Locale('ar'),
+          onSetLocale: (_) async {},
+          tabsForTesting: const [
+            Text('home-tab'),
+            Text('quran-tab'),
+            Text('hadith-tab'),
+            Text('audio-tab'),
+            Text('prayer-tab'),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(PersistentMiniPlayer), findsOneWidget);
+
+    await tester.tap(find.text('الصوتيات'));
+    await tester.pump();
+    expect(find.byType(PersistentMiniPlayer), findsNothing);
+
+    await tester.tap(find.text('الرئيسية'));
+    await tester.pump();
+    expect(find.byType(PersistentMiniPlayer), findsOneWidget);
+  });
 }

@@ -19,7 +19,15 @@ import '../../hadith/services/hadith_service.dart';
 import '../../widgets/common.dart';
 import '../athkar/athkar_data.dart';
 import '../search/search_screen.dart';
-import '../settings/settings_screen.dart';
+
+/// يضيف كلمة «سورة» قبل الاسم فقط إن لم يكن الاسم يبدأ بها أصلًا،
+/// حتى لا تظهر «سورة سُورَةُ الْفَاتِحَةِ».
+String withSurahPrefix(String name) {
+  final plain = name
+      .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]'), '')
+      .trimLeft();
+  return plain.startsWith('سورة') ? name : 'سورة $name';
+}
 
 /// الصفحة الرئيسية: مدخل موحّد لكل الميزات مع بطاقات سياقية.
 class HomeDashboardScreen extends StatefulWidget {
@@ -164,12 +172,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         .push(MaterialPageRoute<void>(builder: (_) => const SearchScreen()));
   }
 
-  void _openSettings() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
-  }
-
   void _openGlobalIndex() {
     Navigator.of(
       context,
@@ -191,20 +193,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     final moon = const SkyCalculator().moonInfoAt(now);
 
     return Scaffold(
-      appBar: AppBar(
-        actions: [
-          IconButton(
-            tooltip: 'بحث شامل',
-            icon: const Icon(Icons.search),
-            onPressed: _openSearch,
-          ),
-          IconButton(
-            tooltip: 'الإعدادات',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: _openSettings,
-          ),
-        ],
-      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final searchBar = _searchBar(context);
@@ -497,7 +485,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               Row(
                 children: [
                   Text(
-                    'سورة $_ayahSurahName · الآية ${ayah.numberInSurah}',
+                    '${withSurahPrefix(_ayahSurahName)} · الآية ${ayah.numberInSurah}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const Spacer(),
@@ -596,7 +584,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             ListTile(
               leading: const Icon(Icons.menu_book_outlined),
               title: Text(
-                'متابعة القراءة: سورة ${surahNameAr(position.surah)}',
+                'متابعة القراءة: ${withSurahPrefix(surahNameAr(position.surah))}',
               ),
               subtitle: Text('الآية ${position.ayah}'),
               trailing: const Icon(Icons.chevron_left),
@@ -608,7 +596,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           if (recitation != null)
             ListTile(
               leading: const Icon(Icons.play_circle_outline),
-              title: Text('متابعة الاستماع: سورة ${surahNameAr(recitation)}'),
+              title: Text(
+                'متابعة الاستماع: ${withSurahPrefix(surahNameAr(recitation))}',
+              ),
               trailing: const Icon(Icons.chevron_left),
               onTap: () => NoorLinkBus.instance.playSurahAudio(recitation),
             ),

@@ -10,6 +10,7 @@ import '../data/hadith_repository.dart';
 import '../data/hadith_repository_impl.dart';
 import '../models/hadith_manifest.dart';
 import '../models/hadith_archive.dart';
+import '../models/hadith_chapter.dart';
 import '../models/hadith_entry.dart';
 import '../models/hadith_collection_ref.dart';
 
@@ -77,5 +78,18 @@ class HadithService {
     return manifest.collections.any(
       (col) => col.id == collectionId && col.chapterCount > 0,
     );
+  }
+
+  /// يفلتر الأبواب باستخدام المعرّف الرقمي للتصنيف (`sectionId`) بدل مقارنة
+  /// النصوص، فتبقى الفلترة صحيحة بالعربية والإنجليزية على السواء.
+  List<HadithChapter> filterBySection(
+    Iterable<HadithChapter> chapters, {
+    int? sectionId,
+  }) {
+    if (sectionId == null) return List<HadithChapter>.unmodifiable(chapters);
+    return [
+      for (final chapter in chapters)
+        if (chapter.number == sectionId) chapter,
+    ];
   }
 }

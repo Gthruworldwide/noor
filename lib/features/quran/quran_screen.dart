@@ -284,8 +284,8 @@ class _QuranScreenState extends State<QuranScreen> {
             (s) => Card(
               child: ListTile(
                 leading: CircleAvatar(child: Text('${s.number}')),
-                title: Text(surahNameAr(s.number)),
-                subtitle: Text('${s.ayahCount} آية'),
+                title: Text(_surahTitle(s.number)),
+                subtitle: Text(_ayahCountLabel(s)),
                 onTap: () => _open(s.number),
               ),
             ),
@@ -303,7 +303,7 @@ class _QuranScreenState extends State<QuranScreen> {
             (h) => Card(
               child: ListTile(
                 title: Text(
-                  surahNameAr(h.surahNumber),
+                  _surahTitle(h.surahNumber),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
@@ -335,11 +335,13 @@ class _QuranScreenState extends State<QuranScreen> {
                 minTileHeight: 66,
                 leading: CircleAvatar(child: Text('${s.number}')),
                 title: Text(
-                  isEn ? surahNameEnDisplay(s.number) : surahNameAr(s.number),
+                  _surahTitle(s.number),
                   style: const TextStyle(fontSize: 18),
                 ),
                 subtitle: Text(
-                  '${s.ayahCount} آية · ${_revelationAr(s.revelationType)}',
+                  _surahSubtitle(s),
+                  textDirection: isEn ? TextDirection.ltr : TextDirection.rtl,
+                  textAlign: isEn ? TextAlign.left : TextAlign.right,
                 ),
                 onTap: () => _open(s.number),
               ),
@@ -398,6 +400,35 @@ class _QuranScreenState extends State<QuranScreen> {
           },
         );
     }
+  }
+
+  bool _isEnglish(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'en';
+
+  String _surahTitle(int number) =>
+      _isEnglish(context) ? surahNameEnDisplay(number) : surahNameAr(number);
+
+  String _ayahCountLabel(Surah s) {
+    if (_isEnglish(context)) {
+      return s.ayahCount == 1 ? '1 verse' : '${s.ayahCount} verses';
+    }
+    if (s.ayahCount == 2) return '2 آيتان';
+    final isPlural = s.ayahCount >= 3 && s.ayahCount <= 10;
+    return '${s.ayahCount} ${isPlural ? 'آيات' : 'آية'}';
+  }
+
+  /// مثال عربي: «7 آيات · مكية»، وبالإنجليزية: «7 verses · Meccan».
+  String _surahSubtitle(Surah s) {
+    final isEn = _isEnglish(context);
+    final countLabel = _ayahCountLabel(s);
+    final revelation = isEn
+        ? (s.revelationType == 'Meccan'
+              ? 'Meccan'
+              : s.revelationType == 'Medinan'
+              ? 'Medinan'
+              : s.revelationType)
+        : _revelationAr(s.revelationType);
+    return '$countLabel · $revelation';
   }
 
   String _revelationAr(String t) {

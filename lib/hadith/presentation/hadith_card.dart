@@ -13,8 +13,9 @@ class HadithCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final reference =
-        '${hadith.chapterNumber}. حديث ${hadith.number} من ${hadith.chapterTitle}';
+    final reference = _isEnglish
+        ? 'Hadith ${hadith.number} — ${hadith.chapterTitle}'
+        : '${hadith.chapterNumber}. حديث ${hadith.number} من ${hadith.chapterTitle}';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),

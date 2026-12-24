@@ -159,9 +159,8 @@ class _AppShellState extends State<AppShell> {
     if (route != null && !route.isCurrent) return;
     _isSearchOpen = true;
     try {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
-      );
+      await Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const SearchScreen()));
     } finally {
       _isSearchOpen = false;
     }
@@ -199,7 +198,6 @@ class _AppShellState extends State<AppShell> {
     audioHandler.skipToPrevious();
   }
 
-
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -214,9 +212,11 @@ class _AppShellState extends State<AppShell> {
       ],
     );
 
-    final miniPlayer = PersistentMiniPlayer(
-      onOpenAudioTab: () => _selectTab(3),
-    );
+    // في تبويب الصوتيات للمشغّل عناصره الخاصة، فلا نكرّر الشريط المصغّر فوقها.
+    final isAudioTab = _tab == AppTab.audio.index;
+    final miniPlayer = isAudioTab
+        ? const SizedBox.shrink()
+        : PersistentMiniPlayer(onOpenAudioTab: () => _selectTab(3));
 
     final shellScaffold = Scaffold(
       appBar: AppBar(

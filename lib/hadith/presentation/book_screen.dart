@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -34,9 +36,9 @@ class _BookScreenState extends State<BookScreen> {
   HadithArchive? _archive;
   bool _loading = true;
   AppFailure? _error;
-  String? _filterSection;
+  int? _filterSectionId;
   String? _focusHadithId;
-  bool _loadStarted = false;
+  HadithLanguage? _loadedLanguage;
 
   @override
   void initState() {
@@ -49,10 +51,10 @@ class _BookScreenState extends State<BookScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // اللغة تحتاج Localizations، ولا يمكن قراءتها في initState.
-    if (!_loadStarted) {
-      _loadStarted = true;
-      _loadBook();
-    }
+    final language = _language(context);
+    if (_loadedLanguage == language) return;
+    _loadedLanguage = language;
+    unawaited(_loadBook(language));
   }
 
   /// لغة التحميل تتوافق مع لغة واجهة المستخدم الحالية:
@@ -63,69 +65,127 @@ class _BookScreenState extends State<BookScreen> {
         : HadithLanguage.arabic;
   }
 
-  Future<void> _loadBook() async {
+  /// يحوّل `initialSectionId` (رقم التصنيف أو اسمه القديم) إلى المعرّف الرقمي.
+  int? _resolveSectionId(List<HadithChapter> chapters, String? raw) {
+    final value = raw?.trim() ?? '';
+    if (value.isEmpty) return null;
+    final parsed = int.tryParse(value);
+    if (parsed != null) {
+      return chapters.any((c) => c.number == parsed) ? parsed : null;
+    }
+    for (final chapter in chapters) {
+      if (chapter.title == value) return chapter.number;
+    }
+    return null;
+  }
+
+  Future<void> _loadBook(HadithLanguage language) async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      _archive = await _hadithService.loadCollection(
+      final archive = await _hadithService.loadCollection(
         widget.book.id,
-        language: _language(context),
+        language: language,
+      );
+      if (!mounted) return;
+      final chapters = archive.collection.chapters;
+      final resolvedInitial = _resolveSectionId(
+        chapters,
+        widget.initialSectionId,
       );
       setState(() {
-        final sectionId = widget.initialSectionId;
-        if (sectionId != null &&
-            _archive!.collection.chapters.any((c) => c.title == sectionId)) {
-          _filterSection = sectionId;
+        _archive = archive;
+        if (resolvedInitial != null) {
+          _filterSectionId = resolvedInitial;
+        } else if (_filterSectionId != null &&
+            !chapters.any((c) => c.number == _filterSectionId)) {
+          _filterSectionId = null;
         }
         _loading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = MessageFailure(_errorMessage(e));
+        _error = MessageFailure(_errorMessage(e, language));
       });
     }
   }
 
-  String _errorMessage(dynamic e) {
+  String _errorMessage(dynamic e, HadithLanguage language) {
     final s = e.toString();
     if (s.contains('Failed to load book') || s.contains('No chapters')) {
       return s;
     }
-    return 'تعذّر تحميل الكتاب';
+    return language == HadithLanguage.english
+        ? 'Could not load the book'
+        : 'تعذّر تحميل الكتاب';
   }
 
   bool _matchesFocus(HadithEntry hadith) =>
       hadith.sourceId == _focusHadithId || '${hadith.number}' == _focusHadithId;
 
+  String _bookTitle(HadithLanguage language) {
+    return _archive?.collection.title ?? widget.book.titleFor(language);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final language = _language(context);
+    final isEn = language == HadithLanguage.english;
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (_error != null) {
-      return Center(child: Text('Error: ${_error!.message}'));
+      return Scaffold(
+        appBar: AppBar(title: Text(_bookTitle(language))),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${isEn ? 'Error' : 'خطأ'}: ${_error!.message}',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () => _loadBook(language),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(isEn ? 'Retry' : 'إعادة المحاولة'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
     }
 
     if (_archive == null || _archive!.collection.chapters.isEmpty) {
-      return const Scaffold(
-        body: Center(child: Text('No chapters in this book')),
+      return Scaffold(
+        appBar: AppBar(title: Text(_bookTitle(language))),
+        body: Center(
+          child: Text(
+            isEn ? 'No chapters in this book' : 'لا توجد أبواب في هذا الكتاب',
+          ),
+        ),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(_archive!.collection.titleAr)),
-      body: _buildBody(l10n),
+      appBar: AppBar(title: Text(_bookTitle(language))),
+      body: _buildBody(l10n, isEn),
     );
   }
 
-  Widget _buildBody(AppLocalizations l10n) {
+  Widget _buildBody(AppLocalizations l10n, bool isEn) {
     final focus = _focusHadithId;
     final allChapters = _archive!.collection.chapters;
-    final chapters = focus == null
+    final focusedChapters = focus == null
         ? allChapters
         : [
             for (final chapter in allChapters)
@@ -136,12 +196,21 @@ class _BookScreenState extends State<BookScreen> {
                   hadiths: chapter.hadiths.where(_matchesFocus).toList(),
                 ),
           ];
-    final searchSection = _filterSection ?? '';
 
-    // Build horizontal section filters
-    final sections = <String>{...chapters.map((c) => c.title)}
-        .where((s) => s.isNotEmpty)
-        .toList();
+    // التصنيفات تُعرض بأرقامها الرقمية؛ الفلترة بالمقارنة الرقمية فقط.
+    final visibleChapters = _hadithService.filterBySection(
+      focusedChapters,
+      sectionId: _filterSectionId,
+    );
+
+    // قائمة مسطّحة (عنوان باب ثم أحاديثه) حتى يُبنى المرئي فقط.
+    final rows = <({HadithChapter chapter, HadithEntry? hadith})>[];
+    for (final chapter in visibleChapters) {
+      rows.add((chapter: chapter, hadith: null));
+      for (final hadith in chapter.hadiths) {
+        rows.add((chapter: chapter, hadith: hadith));
+      }
+    }
 
     return Column(
       children: [
@@ -150,36 +219,44 @@ class _BookScreenState extends State<BookScreen> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: Row(
               children: [
-                const Expanded(child: Text('عرض الحديث المطلوب فقط')),
+                Expanded(
+                  child: Text(
+                    isEn
+                        ? 'Showing the requested hadith only'
+                        : 'عرض الحديث المطلوب فقط',
+                  ),
+                ),
                 TextButton(
                   onPressed: () => setState(() => _focusHadithId = null),
-                  child: const Text('عرض الكل'),
+                  child: Text(isEn ? 'Show all' : 'عرض الكل'),
                 ),
               ],
             ),
           ),
-        // Section filter chips
-        if (sections.isNotEmpty) ...[
+        // شرائح فلترة التصنيفات بالمعرّف الرقمي للباب
+        if (focusedChapters.isNotEmpty) ...[
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
                 FilterChip(
+                  key: const ValueKey('hadith-section-all'),
                   label: Text(l10n.allSections),
-                  selected: searchSection.isEmpty,
+                  selected: _filterSectionId == null,
                   onSelected: (_) {
-                    setState(() => _filterSection = '');
+                    setState(() => _filterSectionId = null);
                   },
                 ),
-                ...sections.map(
-                  (s) => Padding(
+                ...focusedChapters.map(
+                  (chapter) => Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: FilterChip(
-                      label: Text(s),
-                      selected: _filterSection == s,
+                      key: ValueKey('hadith-section-${chapter.number}'),
+                      label: Text(chapter.title),
+                      selected: _filterSectionId == chapter.number,
                       onSelected: (_) {
-                        setState(() => _filterSection = s);
+                        setState(() => _filterSectionId = chapter.number);
                       },
                     ),
                   ),
@@ -190,55 +267,40 @@ class _BookScreenState extends State<BookScreen> {
           const Divider(height: 1),
         ],
 
-        // Hadith list expanded
+        // قائمة الأحاديث
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: chapters.length,
-            itemBuilder: (context, i) {
-              final chapter = chapters[i];
-
-              // Filter by section if specified
-              if (_filterSection != null &&
-                  _filterSection!.isNotEmpty &&
-                  chapter.title != _filterSection) {
-                return const SizedBox.shrink();
-              }
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Chapter title
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(
-                      '${chapter.number}. ${chapter.title}',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
+          child: rows.isEmpty
+              ? Center(
+                  child: Text(
+                    isEn
+                        ? 'No hadiths in this section'
+                        : 'لا توجد أحاديث في هذا التصنيف',
                   ),
-                  // Hadith entries in this chapter
-                  ...chapter.hadiths
-                      .map((hadith) {
-                        // Filter by section
-                        if (_filterSection != null &&
-                            _filterSection!.isNotEmpty &&
-                            !hadith.text.contains(_filterSection!)) {
-                          return const SizedBox.shrink();
-                        }
-
-                        return HadithCard(
-                          hadith: hadith,
-                          onFavorite: () {
-                            // TODO: implement favorite toggle
-                            debugPrint('Favorite toggled for ${hadith.id}');
-                          },
-                        );
-                      })
-                      .where((widget) => widget != const SizedBox.shrink()),
-                ],
-              );
-            },
-          ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: rows.length,
+                  itemBuilder: (context, i) {
+                    final row = rows[i];
+                    final hadith = row.hadith;
+                    if (hadith == null) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          '${row.chapter.number}. ${row.chapter.title}',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      );
+                    }
+                    return HadithCard(
+                      hadith: hadith,
+                      onFavorite: () {
+                        // TODO: implement favorite toggle
+                        debugPrint('Favorite toggled for ${hadith.id}');
+                      },
+                    );
+                  },
+                ),
         ),
       ],
     );
