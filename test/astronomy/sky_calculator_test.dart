@@ -92,6 +92,32 @@ void main() {
       expect(times.solarNoon, isNotNull);
     });
 
+    test('أوقات الشمس والقمر تقع داخل اليوم المدني المحلي المطلوب', () {
+      for (var day = 1; day <= 30; day++) {
+        final localDate = DateTime(2026, 6, day);
+        final times = calc.timesForDate(
+          localDate: localDate,
+          latitude: 30.0444,
+          longitude: 31.2357,
+        );
+        final events = <DateTime?>[
+          times.sunrise,
+          times.solarNoon,
+          times.sunset,
+          times.moonrise,
+          times.moonSet,
+        ];
+        for (final event in events) {
+          if (event == null) continue;
+          expect(
+            (event.year, event.month, event.day),
+            (localDate.year, localDate.month, localDate.day),
+            reason: 'كل حدث يجب أن يقع داخل اليوم المحلي $localDate',
+          );
+        }
+      }
+    });
+
     test('التقاربات الزاوية مرتبة تصاعديًا وبلا اختراع أحداث', () {
       final conjunctions = calc.conjunctionsAt(
         atLocal: DateTime.utc(2026, 6, 15, 21),
