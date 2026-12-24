@@ -53,10 +53,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _currentVersion = kFallbackAppVersion;
   int? _lastUpdateCheckAt;
   bool _checkingUpdate = false;
+  final Map<String, bool> _dailyCategories = {
+    for (final key in AppPrefs.dailyNotificationCategories) key: false,
+  };
+  late final TextEditingController _dailyTimeController;
 
   @override
   void initState() {
     super.initState();
+    _dailyTimeController = TextEditingController(text: '07:00');
     _load();
   }
 
@@ -65,6 +70,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     for (final controller in _offsets.values) {
       controller.dispose();
     }
+    _dailyTimeController.dispose();
     super.dispose();
   }
 
@@ -78,6 +84,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final localeCode = await AppPrefs.appLocale();
     final version = await appUpdateService.currentVersion();
     final lastCheck = await AppPrefs.lastUpdateCheckAt();
+    final dailyTime = await AppPrefs.dailyNotificationTime();
+    final dailyEntries = <String, bool>{
+      for (final key in AppPrefs.dailyNotificationCategories)
+        key: await AppPrefs.dailyNotificationEnabled(key),
+    };
     if (!mounted) return;
     setState(() {
       _asrSchool = school;
@@ -91,6 +102,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _localeCode = localeCode;
       _currentVersion = version;
       _lastUpdateCheckAt = lastCheck;
+      _dailyTimeController.text = dailyTime;
+      _dailyCategories
+        ..clear()
+        ..addAll(dailyEntries);
     });
   }
 
@@ -153,6 +168,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(l10n.prayerSettingsSaved)));
+  }
+
+  Future<void> _saveDailyNotificationSettings() async {
+    final normalized = AppPrefs.normalizeDailyNotificationTime(
+      _dailyTimeController.text,
+    );
+    await AppPrefs.setDailyNotificationTime(normalized);
+    for (final entry in _dailyCategories.entries) {
+      await AppPrefs.setDailyNotificationEnabled(entry.key, entry.value);
+    }
+    final result = await dailyNotificationCoordinator.sync(force: true);
+    if (!mounted) return;
+    _dailyTimeController.text = normalized;
+    final message = !result.supported
+        ? (result.message ??
+              'التنبيهات اليومية المحلية غير مدعومة على هذا النظام.')
+        : result.enabledCategories.isEmpty
+        ? 'تم حفظ الإعدادات وإلغاء الإشعار اليومي لعدم وجود فئات مفعّلة.'
+        : result.scheduled
+        ? 'تم حفظ الإعدادات وجدولة الإشعار اليومي الموحد.'
+        : (result.message ??
+              'تم حفظ الإعدادات لكن تعذّرت جدولة الإشعار اليومي.');
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -390,6 +429,65 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Text(l10n.usedSpace((_usedBytes / 1048576).round())),
                   const SizedBox(height: 8),
                   Text(l10n.downloadNote, style: const TextStyle(fontSize: 12)),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 32),
+          const SectionTitle('الإشعار اليومي الموحد'),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'إشعار واحد يوميًا عند الوقت المحلي المحدد، '
+                    'ويضم فقط الفئات المفعّلة. لا يؤثر على إشعارات الأذان.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _dailyTimeController,
+                    decoration: const InputDecoration(
+                      labelText: 'وقت الإشعار المحلي (HH:mm)',
+                      hintText: '07:00',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('ديني'),
+                    value: _dailyCategories['religious'] ?? false,
+                    onChanged: (v) =>
+                        setState(() => _dailyCategories['religious'] = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('فلكي'),
+                    value: _dailyCategories['astronomical'] ?? false,
+                    onChanged: (v) =>
+                        setState(() => _dailyCategories['astronomical'] = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('تاريخي'),
+                    value: _dailyCategories['historical'] ?? false,
+                    onChanged: (v) =>
+                        setState(() => _dailyCategories['historical'] = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('علمي'),
+                    value: _dailyCategories['scientific'] ?? false,
+                    onChanged: (v) =>
+                        setState(() => _dailyCategories['scientific'] = v),
+                  ),
+                  FilledButton(
+                    onPressed: _saveDailyNotificationSettings,
+                    child: const Text('حفظ إعدادات الإشعار اليومي'),
+                  ),
                 ],
               ),
             ),

@@ -13,6 +13,7 @@ import '../astronomy/domain/sky_calculator.dart';
 import '../astronomy/presentation/design/sky_numbers.dart';
 import '../astronomy/services/astronomy_notification_scheduler.dart';
 import '../services/audio_handler.dart';
+import '../services/daily_notification_service.dart';
 import '../services/device_timezone.dart';
 import '../services/download_service.dart';
 import '../services/notification_service.dart';
@@ -59,6 +60,19 @@ final AstronomyRepository astronomyRepository = AstronomyRepository(
 );
 final AstronomyNotificationScheduler astronomyNotificationScheduler =
     AstronomyNotificationScheduler();
+
+/// إشعار يومي موحّد عند 07:00 (أو وقت محلي يختاره المستخدم).
+final DailyNotificationService dailyNotificationService =
+    DailyNotificationService(
+      db: database,
+      astronomyRepository: astronomyRepository,
+      timezoneReader: () => resolveDeviceTimezone(),
+    );
+final DailyNotificationCoordinator dailyNotificationCoordinator =
+    DailyNotificationCoordinator(
+      service: dailyNotificationService,
+      timezoneReader: () => resolveDeviceTimezone(),
+    );
 
 /// يُزاد عند تغيير إعدادات المواقيت كي تعيد شاشة الصلاة التحميل فورًا.
 final ValueNotifier<int> prayerSettingsRevision = ValueNotifier<int>(0);
@@ -107,6 +121,8 @@ Future<void> initServices() async {
   }
   await _safeInit('prayer notifications', _reschedulePrayer);
   prayerNotificationCoordinator.startMonitoring();
+  await _safeInit('daily notifications', dailyNotificationCoordinator.sync);
+  dailyNotificationCoordinator.startMonitoring();
   await _safeInit('astronomy numerals', SkyNumerals.load);
   await _safeInit('downloads', downloadService.init);
   await _safeInit('remote config', RemoteConfigService.instance.start);

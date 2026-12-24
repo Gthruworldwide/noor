@@ -31,6 +31,47 @@ class AppPrefs {
   static const _appLocale = 'app_locale';
   static const _radioDataSaver = 'radio_data_saver';
   static const _lastUpdateCheckAt = 'update_last_check_at';
+  static const _dailyNotifyPrefix = 'daily_notify_';
+  static const _dailyNotifyTime = 'daily_notify_time';
+
+  /// الفئات الأربع للإشعار اليومي الموحّد. الافتراض مغلق احترامًا للخصوصية.
+  static const List<String> dailyNotificationCategories = [
+    'religious',
+    'astronomical',
+    'historical',
+    'scientific',
+  ];
+
+  static Future<bool> dailyNotificationEnabled(String key) async =>
+      (await instance).getBool('$_dailyNotifyPrefix$key') ?? false;
+  static Future<void> setDailyNotificationEnabled(
+    String key,
+    bool value,
+  ) async => (await instance).setBool('$_dailyNotifyPrefix$key', value);
+
+  /// وقت الإشعار اليومي المحلي (HH:mm)، الافتراض 07:00.
+  static Future<String> dailyNotificationTime() async =>
+      (await instance).getString(_dailyNotifyTime) ?? '07:00';
+  static Future<void> setDailyNotificationTime(String value) async {
+    final normalized = normalizeDailyNotificationTime(value);
+    await (await instance).setString(_dailyNotifyTime, normalized);
+  }
+
+  static String normalizeDailyNotificationTime(String value) {
+    final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(value.trim());
+    if (match == null) return '07:00';
+    final hour = int.tryParse(match.group(1)!);
+    final minute = int.tryParse(match.group(2)!);
+    if (hour == null || minute == null) return '07:00';
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return '07:00';
+    return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+  }
+
+  static ({int hour, int minute}) parseDailyNotificationTime(String value) {
+    final normalized = normalizeDailyNotificationTime(value);
+    final parts = normalized.split(':');
+    return (hour: int.parse(parts[0]), minute: int.parse(parts[1]));
+  }
 
   /// إشعارات الفلك اختيارية وافتراضها مغلق؛ لا تُطلب أذونات إشعارات جديدة هنا.
   static const List<String> astroNotificationCategories = [
