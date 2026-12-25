@@ -78,6 +78,62 @@ void main() {
     expect(stack().index, 0);
   });
 
+  testWidgets('navigation switches at the documented responsive widths', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    Future<void> pumpAt(double width) async {
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: AppShell(
+            onToggleTheme: () async {},
+            isDark: false,
+            locale: const Locale('ar'),
+            onSetLocale: (_) async {},
+            tabsForTesting: const [
+              Text('home-tab'),
+              Text('quran-tab'),
+              Text('hadith-tab'),
+              Text('audio-tab'),
+              Text('prayer-tab'),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await pumpAt(799);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+
+    await pumpAt(800);
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
+      isFalse,
+    );
+
+    await pumpAt(1149);
+    expect(
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
+      isFalse,
+    );
+
+    await pumpAt(1150);
+    expect(
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
+      isTrue,
+    );
+  });
+
   testWidgets('the mini player is hidden only on the audio tab', (
     tester,
   ) async {
