@@ -7,6 +7,14 @@ import 'package:noor/astronomy/models/sky_models.dart';
 Matcher inRange(double min, double max) =>
     allOf(greaterThanOrEqualTo(min), lessThanOrEqualTo(max));
 
+bool _isNewYorkDstEnvironment() {
+  final springBefore = DateTime(2026, 3, 8).timeZoneOffset;
+  final springAfter = DateTime(2026, 3, 9).timeZoneOffset;
+  final fallBefore = DateTime(2026, 11, 1).timeZoneOffset;
+  final fallAfter = DateTime(2026, 11, 2).timeZoneOffset;
+  return springBefore != springAfter && fallBefore != fallAfter;
+}
+
 void main() {
   const calc = SkyCalculator();
 
@@ -119,7 +127,9 @@ void main() {
       }
     });
 
-    test('local civil day spans exact UTC duration across DST transitions', () {
+    test(
+      'local civil day spans exact UTC duration across DST transitions',
+      () {
       final springDate = DateTime(2026, 3, 8);
       final springStart = AstroTime.jdAt0hUtcForLocalDate(springDate);
       final springEnd = AstroTime.jdAtNext0hUtcForLocalDate(springDate);
@@ -156,7 +166,9 @@ void main() {
           );
         }
       }
-    });
+    },
+      skip: !_isNewYorkDstEnvironment(),
+    );
 
     test('التقاربات الزاوية مرتبة تصاعديًا وبلا اختراع أحداث', () {
       final conjunctions = calc.conjunctionsAt(
