@@ -138,7 +138,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _selectTab(int index) {
-    if (index < 0 || index >= destinations.length) return;
+    if (index < 0 || index >= 5) return;
     setState(() {
       _tab = index;
       _visitedTabs.add(index);
