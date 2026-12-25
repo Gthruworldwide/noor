@@ -21,7 +21,6 @@ library;
 import 'dart:math' as math;
 
 import 'package:astronomia/interpolation.dart' as interpolation;
-import 'package:astronomia/sunrise.dart' as sunrise;
 
 import 'coordinates.dart' as coordinates;
 import 'moon.dart' as moon;
@@ -226,24 +225,28 @@ typedef DayAltitudeEvents = ({
   double standardAltitudeDeg,
 });
 
-/// Finds rise, transit and set that actually occur in `[jd0, jd0 + 1)`.
+/// Finds rise, transit and set that actually occur in `[jd0, jdEnd)`.
 ///
+/// `jdEnd` is explicit so callers can pass a local civil day whose UTC
+/// duration may be 23, 24 or 25 hours across a daylight-saving transition.
 /// Five-minute sampling brackets each crossing of `h0` and of the hour angle
-/// zero, then 40 bisection steps refine rise, set and transit. This is the
-/// same day-window definition as the Worker's `SearchRiseSet`/
-/// `SearchHourAngle`, and it keeps a moonset just after midnight on the date
-/// when it is actually seen.
+/// zero, then 40 bisection steps refine rise, set and transit.
+
 DayAltitudeEvents _dayEventsByAltitude({
   required SkyBodyId body,
   required double jd0,
+  required double jdEnd,
   required double latitudeDeg,
   required double longitudeEastDeg,
 }) {
+  if (!jd0.isFinite || !jdEnd.isFinite || jdEnd <= jd0) {
+    throw ArgumentError.value((jd0, jdEnd), 'jd0/jdEnd', 'Invalid day window');
+  }
   const step = 5 / 1440;
-  final end = jd0 + 1;
+  final end = jdEnd;
   final parallaxDeg = body == SkyBodyId.moon
       ? moon.moonParallaxDeg(
-          moon.moonPositionAtJde(_jdeAtJd(jd0 + 0.5)).distanceKm,
+          moon.moonPositionAtJde(_jdeAtJd((jd0 + jdEnd) / 2)).distanceKm,
         )
       : 0.0;
   final h0 = standardAltitudeDeg(body, parallaxDeg: parallaxDeg);
@@ -262,34 +265,32 @@ DayAltitudeEvents _dayEventsByAltitude({
     return hourAngle;
   }
 
-  double? previousJd;
-  double? previousDelta;
-  double? previousHourAngle;
+  var previousJd = jd0;
+  var previousDelta = altitudeAt(jd0) - h0;
+  var previousHourAngle = hourAngleAt(jd0);
   double? riseLeft;
   double? riseRight;
   double? setLeft;
   double? setRight;
   double? transitLeft;
   double? transitRight;
-  for (var jd = jd0; jd <= end + 1e-12; jd += step) {
+
+  while (previousJd < end) {
+    final candidateJd = previousJd + step;
+    final jd = candidateJd < end ? candidateJd : end;
     final delta = altitudeAt(jd) - h0;
     final hourAngle = hourAngleAt(jd);
-    if (previousJd != null && previousDelta != null) {
-      if (previousDelta <= 0 && delta > 0 && riseLeft == null) {
-        riseLeft = previousJd;
-        riseRight = jd;
-      }
-      if (previousDelta >= 0 && delta < 0 && setLeft == null) {
-        setLeft = previousJd;
-        setRight = jd;
-      }
-      if (previousHourAngle != null &&
-          previousHourAngle <= 0 &&
-          hourAngle > 0 &&
-          transitLeft == null) {
-        transitLeft = previousJd;
-        transitRight = jd;
-      }
+    if (previousDelta <= 0 && delta > 0 && riseLeft == null) {
+      riseLeft = previousJd;
+      riseRight = jd;
+    }
+    if (previousDelta >= 0 && delta < 0 && setLeft == null) {
+      setLeft = previousJd;
+      setRight = jd;
+    }
+    if (previousHourAngle <= 0 && hourAngle > 0 && transitLeft == null) {
+      transitLeft = previousJd;
+      transitRight = jd;
     }
     previousJd = jd;
     previousDelta = delta;
@@ -350,6 +351,7 @@ RiseSetTimes riseSetTransitForUtcDate({
   final events = _dayEventsByAltitude(
     body: body,
     jd0: time.jdFromUtc(midnight),
+    jdEnd: time.jdFromUtc(midnight.add(const Duration(days: 1))),
     latitudeDeg: latitudeDeg,
     longitudeEastDeg: longitudeEastDeg,
   );
@@ -362,45 +364,46 @@ RiseSetTimes riseSetTransitForUtcDate({
   );
 }
 
-/// Refined solar events as Julian Dates, plus the true altitude at culmination.
+/// Refined solar events within the requested UTC or caller-supplied civil day.
 ///
-/// Delegates to `astronomia/sunrise.dart`, which walks the UT day in
-/// five-minute steps and refines each crossing of the -0°50′ standard
-/// altitude. [jd0] must be the Julian Date at 0h UT of the requested day and
-/// [longitudeEastDeg] is positive east. `null` rise/set means polar day/night,
-/// never a fabricated time.
+/// The same absolute-altitude search is used for the Sun and Moon. `jdEnd`
+/// defaults to 24 hours after `jd0`, but a local civil day may be 23 or
+/// 25 hours when daylight saving changes. Rise/set use the Sun's standard
+/// upper-limb altitude of `-0°50′`.
 typedef SolarDayJdTimes = ({
   double? riseJd,
-  double transitJd,
+  double? transitJd,
   double? setJd,
-  double transitAltitudeDeg,
+  double? transitAltitudeDeg,
 });
 
-/// Solar rise, transit and set for the UT day beginning at [jd0].
 SolarDayJdTimes solarDayJdAt({
   required double jd0,
+  double? jdEnd,
   required double latitudeDeg,
   required double longitudeEastDeg,
 }) {
-  final solar = sunrise.sunriseSunset(
-    jd0,
-    latitudeDeg * _rad,
-    -longitudeEastDeg * _rad,
-  );
-  final noon = sun.sunPositionAtJde(solar.noon);
-  final horizontal = coordinates.equatorialToHorizontal(
-    raDeg: noon.raDeg,
-    decDeg: noon.decDeg,
+  final end = jdEnd ?? jd0 + 1;
+  final events = _dayEventsByAltitude(
+    body: SkyBodyId.sun,
+    jd0: jd0,
+    jdEnd: end,
     latitudeDeg: latitudeDeg,
     longitudeEastDeg: longitudeEastDeg,
-    jd: solar.noon,
-    applyRefraction: false,
   );
+  final transit = events.transitJd;
   return (
-    riseJd: solar.rise,
-    transitJd: solar.noon,
-    setJd: solar.set,
-    transitAltitudeDeg: horizontal.trueAltitudeDeg,
+    riseJd: events.riseJd,
+    transitJd: transit,
+    setJd: events.setJd,
+    transitAltitudeDeg: transit == null
+        ? null
+        : _trueAltitudeAt(
+            body: SkyBodyId.sun,
+            jd: transit,
+            latitudeDeg: latitudeDeg,
+            longitudeEastDeg: longitudeEastDeg,
+          ),
   );
 }
 
@@ -412,21 +415,22 @@ typedef LunarDaySeconds = ({
   double? setSeconds,
 });
 
-/// Lunar rise, transit and set for the UT day beginning at [jd0].
+/// Lunar rise, transit and set within the day window beginning at [jd0].
 ///
 /// Uses the same absolute-day altitude crossing search as
 /// [riseSetTransitForUtcDate], with Meeus eq. 15.4's parallax-dependent
-/// standard altitude. A moonset just after midnight is kept on the date it is
-/// actually seen instead of being wrapped by Meeus's modulo-day seconds.
-/// At polar latitudes, where no solution exists, all components are `null`.
+/// standard altitude. `jdEnd` may describe a 23/24/25-hour local civil day.
+/// Returned seconds are measured from [jd0] and are not wrapped at midnight.
 LunarDaySeconds lunarDaySecondsAt({
   required double jd0,
+  double? jdEnd,
   required double latitudeDeg,
   required double longitudeEastDeg,
 }) {
   final events = _dayEventsByAltitude(
     body: SkyBodyId.moon,
     jd0: jd0,
+    jdEnd: jdEnd ?? jd0 + 1,
     latitudeDeg: latitudeDeg,
     longitudeEastDeg: longitudeEastDeg,
   );

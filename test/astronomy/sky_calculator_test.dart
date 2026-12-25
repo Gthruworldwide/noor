@@ -1,10 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/astronomy/domain/sky_calculator.dart';
+import 'package:noor/astronomy/domain/astro_time.dart';
 import 'package:noor/astronomy/domain/visibility.dart';
 import 'package:noor/astronomy/models/sky_models.dart';
 
 Matcher inRange(double min, double max) =>
     allOf(greaterThanOrEqualTo(min), lessThanOrEqualTo(max));
+
+bool _isNewYorkDstEnvironment() {
+  final springBefore = DateTime(2026, 3, 8).timeZoneOffset;
+  final springAfter = DateTime(2026, 3, 9).timeZoneOffset;
+  final fallBefore = DateTime(2026, 11, 1).timeZoneOffset;
+  final fallAfter = DateTime(2026, 11, 2).timeZoneOffset;
+  return springBefore != springAfter && fallBefore != fallAfter;
+}
 
 void main() {
   const calc = SkyCalculator();
@@ -82,12 +91,84 @@ void main() {
       expect(times.sunrise, isNotNull);
       expect(times.sunset, isNotNull);
       expect(times.sunrise!.isBefore(times.sunset!), isTrue);
+      // This Cairo-specific local-time assertion runs with TZ=Africa/Cairo in CI.
+      // DateTime.toLocal() follows the host timezone; the engine must not add
+      // a hard-coded Cairo offset to results used on other devices.
       expect(times.sunrise!.hour, inRange(3, 8));
       expect(times.sunset!.hour, inRange(17, 21));
       // الأوقات محلية وليست UTC.
       expect(times.sunrise!.isUtc, isFalse);
       expect(times.solarNoon, isNotNull);
     });
+
+    test('أوقات الشمس والقمر تقع داخل اليوم المدني المحلي المطلوب', () {
+      for (var day = 1; day <= 30; day++) {
+        final localDate = DateTime(2026, 6, day);
+        final times = calc.timesForDate(
+          localDate: localDate,
+          latitude: 30.0444,
+          longitude: 31.2357,
+        );
+        final events = <DateTime?>[
+          times.sunrise,
+          times.solarNoon,
+          times.sunset,
+          times.moonrise,
+          times.moonSet,
+        ];
+        for (final event in events) {
+          if (event == null) continue;
+          expect(
+            (event.year, event.month, event.day),
+            (localDate.year, localDate.month, localDate.day),
+            reason: 'كل حدث يجب أن يقع داخل اليوم المحلي $localDate',
+          );
+        }
+      }
+    });
+
+    test(
+      'local civil day spans exact UTC duration across DST transitions',
+      () {
+      final springDate = DateTime(2026, 3, 8);
+      final springStart = AstroTime.jdAt0hUtcForLocalDate(springDate);
+      final springEnd = AstroTime.jdAtNext0hUtcForLocalDate(springDate);
+      expect(
+        (springEnd - springStart) * 86400,
+        closeTo(23 * 3600, 0.02),
+      );
+
+      final fallDate = DateTime(2026, 11, 1);
+      final fallStart = AstroTime.jdAt0hUtcForLocalDate(fallDate);
+      final fallEnd = AstroTime.jdAtNext0hUtcForLocalDate(fallDate);
+      expect(
+        (fallEnd - fallStart) * 86400,
+        closeTo(25 * 3600, 0.02),
+      );
+
+      for (final date in [springDate, fallDate]) {
+        final times = calc.timesForDate(
+          localDate: date,
+          latitude: 40.7128,
+          longitude: -74.0060,
+        );
+        for (final event in <DateTime?>[
+          times.sunrise,
+          times.solarNoon,
+          times.sunset,
+          times.moonrise,
+          times.moonSet,
+        ]) {
+          if (event == null) continue;
+          expect(
+            (event.year, event.month, event.day),
+            (date.year, date.month, date.day),
+          );
+        }
+      }
+    },
+      skip: !_isNewYorkDstEnvironment(),
+    );
 
     test('التقاربات الزاوية مرتبة تصاعديًا وبلا اختراع أحداث', () {
       final conjunctions = calc.conjunctionsAt(

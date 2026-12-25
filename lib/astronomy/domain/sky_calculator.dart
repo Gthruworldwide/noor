@@ -106,13 +106,16 @@ class SkyCalculator {
     required double longitude,
   }) {
     final jd0 = AstroTime.jdAt0hUtcForLocalDate(localDate);
+    final jdEnd = AstroTime.jdAtNext0hUtcForLocalDate(localDate);
     final solar = SkyEngine.solarDayJdAt(
       jd0: jd0,
+      jdEnd: jdEnd,
       latitudeDeg: latitude,
       longitudeEastDeg: longitude,
     );
     final lunar = SkyEngine.lunarDaySecondsAt(
       jd0: jd0,
+      jdEnd: jdEnd,
       latitudeDeg: latitude,
       longitudeEastDeg: longitude,
     );
@@ -124,14 +127,15 @@ class SkyCalculator {
         : AstroTime.utcFromJd(jd0 + seconds / 86400.0).toLocal();
 
     final noSunrise = solar.riseJd == null && solar.setJd == null;
+    final transitAltitude = solar.transitAltitudeDeg;
     return SkyTimes(
       sunrise: toLocalJd(solar.riseJd),
       solarNoon: toLocalJd(solar.transitJd),
       sunset: toLocalJd(solar.setJd),
       moonrise: toLocalSeconds(lunar.riseSeconds),
       moonSet: toLocalSeconds(lunar.setSeconds),
-      polarDay: noSunrise && solar.transitAltitudeDeg > 0,
-      polarNight: noSunrise && solar.transitAltitudeDeg <= 0,
+      polarDay: noSunrise && transitAltitude != null && transitAltitude > 0,
+      polarNight: noSunrise && transitAltitude != null && transitAltitude <= 0,
     );
   }
 

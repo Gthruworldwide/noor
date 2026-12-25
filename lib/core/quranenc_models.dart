@@ -25,11 +25,6 @@ final class QuranEncTranslationInfo {
 
   /// القيمة المطابقة لأصل `assets/data/quran/quranenc_english_saheeh.json`.
   static const String bundledEnglishKey = 'english_saheeh';
-  static const String bundledEnglishTitle =
-      'English Translation - Noor International Center';
-  static const String bundledEnglishVersion = '1.1.2';
-  static const String bundledEnglishTranslator =
-      'Issued by Noor International Center.';
   static const String sourceNameDefault = 'QuranEnc.com';
   static const String sourceUrlDefault = 'https://quranenc.com';
 
@@ -114,6 +109,27 @@ final class QuranEncTranslationInfo {
         sourceName: map['source_name'] as String? ?? '',
         sourceUrl: map['source_url'] as String? ?? '',
       );
+
+  factory QuranEncTranslationInfo.fromMetadataJson(
+    Map<String, dynamic> json,
+  ) {
+    final schemaVersion = (json['schema_version'] as num?)?.toInt();
+    if (schemaVersion != 1) {
+      throw const FormatException('QuranEnc metadata schema_version must be 1');
+    }
+    final ayahCount = (json['ayah_count'] as num?)?.toInt() ?? 0;
+    if (ayahCount != 6236) {
+      throw FormatException('QuranEnc metadata ayah_count must be 6236');
+    }
+    final info = QuranEncTranslationInfo.fromArchiveJson(
+      json,
+      ayahCount: ayahCount,
+    );
+    if (!info.isDocumented) {
+      throw const FormatException('QuranEnc metadata is incomplete');
+    }
+    return info;
+  }
 
   factory QuranEncTranslationInfo.fromArchiveJson(
     Map<String, dynamic> json, {

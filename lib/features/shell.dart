@@ -49,30 +49,30 @@ class _AppShellState extends State<AppShell> {
   final Set<int> _visitedTabs = <int>{0};
   late final NoorLinkBus _bus;
 
-  static const _destinations =
-      <({IconData icon, IconData selected, String label})>[
-        (icon: Icons.home_outlined, selected: Icons.home, label: 'الرئيسية'),
-        (
-          icon: Icons.menu_book_outlined,
-          selected: Icons.menu_book,
-          label: 'القرآن',
-        ),
-        (
-          icon: Icons.library_books_outlined,
-          selected: Icons.library_books,
-          label: 'الحديث والأذكار',
-        ),
-        (
-          icon: Icons.headphones_outlined,
-          selected: Icons.headphones,
-          label: 'الصوتيات',
-        ),
-        (
-          icon: Icons.explore_outlined,
-          selected: Icons.explore,
-          label: 'المواقيت والكون',
-        ),
-      ];
+  static List<({IconData icon, IconData selected, String label})>
+  _destinationsFor(AppLocalizations l10n) => [
+    (icon: Icons.home_outlined, selected: Icons.home, label: l10n.appName),
+    (
+      icon: Icons.menu_book_outlined,
+      selected: Icons.menu_book,
+      label: l10n.quran,
+    ),
+    (
+      icon: Icons.library_books_outlined,
+      selected: Icons.library_books,
+      label: l10n.hadith,
+    ),
+    (
+      icon: Icons.headphones_outlined,
+      selected: Icons.headphones,
+      label: l10n.audio,
+    ),
+    (
+      icon: Icons.explore_outlined,
+      selected: Icons.explore,
+      label: l10n.astronomy,
+    ),
+  ];
 
   @override
   void initState() {
@@ -138,7 +138,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _selectTab(int index) {
-    if (index < 0 || index >= _destinations.length) return;
+    if (index < 0 || index >= 5) return;
     setState(() {
       _tab = index;
       _visitedTabs.add(index);
@@ -200,6 +200,8 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final destinations = _destinationsFor(l10n);
     final width = MediaQuery.sizeOf(context).width;
     final useRail = width >= 800;
     final extendedRail = width >= 1150;
@@ -207,7 +209,7 @@ class _AppShellState extends State<AppShell> {
     final body = IndexedStack(
       index: _tab,
       children: [
-        for (var i = 0; i < _destinations.length; i++)
+        for (var i = 0; i < destinations.length; i++)
           _visitedTabs.contains(i) ? _buildTab(i) : const SizedBox.shrink(),
       ],
     );
@@ -268,7 +270,7 @@ class _AppShellState extends State<AppShell> {
                         ? NavigationRailLabelType.none
                         : NavigationRailLabelType.all,
                     destinations: [
-                      for (final d in _destinations)
+                      for (final d in destinations)
                         NavigationRailDestination(
                           icon: Icon(d.icon),
                           selectedIcon: Icon(d.selected),
@@ -306,7 +308,7 @@ class _AppShellState extends State<AppShell> {
                     ),
                   ),
                   destinations: [
-                    for (final d in _destinations)
+                    for (final d in destinations)
                       NavigationDestination(
                         icon: Icon(d.icon),
                         selectedIcon: Icon(d.selected),

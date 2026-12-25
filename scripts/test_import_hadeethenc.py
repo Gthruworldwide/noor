@@ -206,6 +206,34 @@ class ImportHadeethEncTests(unittest.TestCase):
         # The pre-existing stub remains untouched.
         self.assertEqual(manifest["collections"][0]["verified"], False)
 
+    def test_count_change_requires_explicit_review(self) -> None:
+        ar_archive, _ = import_hadeethenc.build_language_archive(
+            self.ar_db, "ar", snapshot_date="2026-12-23"
+        )
+        en_archive, _ = import_hadeethenc.build_language_archive(
+            self.en_db, "en", snapshot_date="2026-12-23"
+        )
+        manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        manifest["collections"].append(
+            {"id": "hadeethenc", "hadithCount": 3, "enHadithCount": 1}
+        )
+        self.manifest_path.write_text(
+            json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
+        )
+        with self.assertRaises(import_hadeethenc.ImportValidationError):
+            import_hadeethenc._check_source_counts(
+                self.manifest_path,
+                ar_archive,
+                en_archive,
+                allow_count_change=False,
+            )
+        import_hadeethenc._check_source_counts(
+            self.manifest_path,
+            ar_archive,
+            en_archive,
+            allow_count_change=True,
+        )
+
     def test_missing_grade_attribution_and_explanation_stay_null(self) -> None:
         _create_fixture_db(
             self.ar_db,

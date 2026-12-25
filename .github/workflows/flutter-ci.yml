@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - ci/automated-code-review
     types:
       - opened
       - synchronize
@@ -23,7 +24,9 @@ concurrency:
 jobs:
   analyze-and-test:
     name: Analyze and test
-    runs-on: ubuntu-latest
+    # Keep the golden-image host stable; ubuntu-latest moved to 26.04 and
+    # changed system font fallback, producing a 7.11% Arabic-label diff.
+    runs-on: ubuntu-22.04
     timeout-minutes: 30
 
     steps:
@@ -33,12 +36,23 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.1'
           channel: stable
           cache: true
 
-      - name: Prepare excluded external-data directories
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test Python content import tools
+        run: python -m unittest discover -s scripts -p "test_*.py"
+
+      - name: Fetch and validate current licensed content
         run: |
-          mkdir -p assets/data/hadith/ar assets/data/hadith/en assets/data/quran
+          python scripts/fetch_quranenc.py --key english_saheeh --out assets/data/quran/quranenc_english_saheeh.json
+          python scripts/fetch_hadeethenc_sqlite.py --out-dir build/hadeethenc
+          python scripts/import_hadeethenc.py --ar-db build/hadeethenc/ar.sqlite --en-db build/hadeethenc/en.sqlite --project-root . --write --replace-existing
 
       - name: Install dependencies
         run: flutter pub get
@@ -47,4 +61,42 @@ jobs:
         run: flutter analyze --fatal-infos
 
       - name: Run tests
-        run: flutter test --reporter expanded
+        env:
+          # The Cairo sunrise assertions intentionally verify Cairo civil time,
+          # not the UTC clock used by GitHub-hosted Ubuntu runners.
+          TZ: Africa/Cairo
+        # Golden image decoding was intermittently failing only when test files
+        # ran in parallel; serialize the suite to keep image codec work isolated.
+        run: flutter test --reporter expanded --concurrency=1
+
+      - name: Verify daylight-saving civil-day boundaries
+        if: always()
+        env:
+          TZ: America/New_York
+        run: |
+          flutter test test/astronomy/sky_calculator_test.dart --plain-name "local civil day spans exact UTC duration across DST transitions"
+          flutter test test/astronomy/year_events_test.dart --plain-name "year timeline rise/set uses the exact local civil-day calculation"
+
+      - name: Generate review-only calendar wheel golden
+        if: always()
+        run: flutter test test/astronomy/calendar_wheel_golden_test.dart --update-goldens
+
+      - name: Upload calendar wheel golden preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: calendar-wheel-golden-preview
+          path: test/astronomy/goldens/calendar_wheel.png
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Flutter golden failure images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-golden-failure-images
+          path: |
+            test/**/failures/**
+            test/failures/**
+          if-no-files-found: warn
+          retention-days: 7

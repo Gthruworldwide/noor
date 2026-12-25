@@ -1,7 +1,16 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:noor/features/settings/sources_screen.dart';
+
+Map<String, dynamic> _quranEncMetadata() {
+  final raw = File('assets/data/quran/quranenc_english_saheeh.meta.json')
+      .readAsStringSync(encoding: utf8);
+  return jsonDecode(raw) as Map<String, dynamic>;
+}
 
 Widget _app(Widget home) => MaterialApp(
   locale: const Locale('ar'),
@@ -14,6 +23,8 @@ void main() {
   testWidgets('sources screen lists QuranEnc, HadeethEnc and IslamHouse', (
     tester,
   ) async {
+    final metadata = _quranEncMetadata();
+    final version = metadata['version'] as String;
     await tester.pumpWidget(_app(const AppSourcesScreen()));
     await tester.pumpAndSettle();
 
@@ -25,7 +36,7 @@ void main() {
       scrollable: scrollable,
     );
     expect(find.text('QuranEnc.com'), findsOneWidget);
-    expect(find.textContaining('الإصدار 1.1.2'), findsOneWidget);
+    expect(find.textContaining('الإصدار $version'), findsOneWidget);
     expect(find.textContaining('https://quranenc.com'), findsOneWidget);
     expect(find.textContaining('english_saheeh'), findsOneWidget);
     expect(
@@ -77,7 +88,7 @@ void main() {
       200,
       scrollable: scrollable,
     );
-    expect(find.textContaining('admin@islamhouse.com'), findsWidgets);
+    expect(find.textContaining('رسالة الإذن الأصلية'), findsWidgets);
     expect(find.textContaining('QuranEnc'), findsWidgets);
     expect(find.textContaining('THIRD_PARTY_NOTICES.md'), findsOneWidget);
   });

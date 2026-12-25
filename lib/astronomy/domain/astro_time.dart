@@ -24,10 +24,20 @@ class AstroTime {
   static DateTime utcFromJde(double jde, {required DateTime nearUtc}) =>
       utcFromJd(jde - deltaTSeconds(nearUtc) / _secondsPerDay);
 
-  /// JD عند 0h UT لليوم الذي يتوافق مع ظهير المستخدم المحلي.
-  /// اختيار الظهير يمنع انزلاق اليوم عند اختلاف التوقيت المحلي عن UTC.
+  /// JD عند منتصف الليل المحلي الذي يبدأ [localDate]، محولًا إلى UTC.
   static double jdAt0hUtcForLocalDate(DateTime localDate) =>
       SkyEngine.julianDayAt0hForLocalDate(localDate);
+
+  /// JD عند منتصف الليل المحلي لليوم التالي. يحافظ على أيام 23/25 ساعة
+  /// عند الانتقال من/إلى التوقيت الصيفي بدل افتراض أن كل يوم يساوي 24 ساعة.
+  static double jdAtNext0hUtcForLocalDate(DateTime localDate) {
+    final nextLocalMidnight = DateTime(
+      localDate.year,
+      localDate.month,
+      localDate.day + 1,
+    );
+    return SkyEngine.julianDay(nextLocalMidnight.toUtc());
+  }
 
   /// السنة العشرية المستخدمة في خوارزميات أطوار القمر (Meeus، الفصل 49).
   /// تبدأ من 1 يناير، بخلاف صيغة منتصف الشهر المستخدمة داخل المحرك.

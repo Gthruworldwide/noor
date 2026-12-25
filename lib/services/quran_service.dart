@@ -81,6 +81,8 @@ class QuranService {
       'assets/data/quran/surah_info_ar.json';
   static const String quranEncAssetPath =
       'assets/data/quran/quranenc_english_saheeh.json';
+  static const String quranEncMetadataAssetPath =
+      'assets/data/quran/quranenc_english_saheeh.meta.json';
 
   final AppDatabase? database;
   Map<String, dynamic>? _bundleCache;
@@ -90,6 +92,7 @@ class QuranService {
   Map<String, String>? _tafsirCache;
   Map<int, SurahInfo>? _surahInfoCache;
   QuranEncBundle? _quranEncCache;
+  QuranEncTranslationInfo? _quranEncInfoCache;
   bool _quranEncPersisted = false;
 
   Future<Map<String, dynamic>> loadFromBundle() async {
@@ -312,12 +315,21 @@ class QuranService {
     return bundle;
   }
 
+  /// Loads the compact metadata sidecar; it must not parse all 6,236 ayahs
+  /// merely to render the public source/attribution screen.
   Future<QuranEncTranslationInfo?> quranEncInfo({
     String key = QuranEncTranslationInfo.bundledEnglishKey,
   }) async {
+    final cached = _quranEncInfoCache;
+    if (cached != null) {
+      return cached.translationKey == key ? cached : null;
+    }
     try {
-      final bundle = await _loadQuranEnc();
-      return bundle.info.translationKey == key ? bundle.info : null;
+      final raw = await rootBundle.loadString(quranEncMetadataAssetPath);
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final info = QuranEncTranslationInfo.fromMetadataJson(decoded);
+      _quranEncInfoCache = info;
+      return info.translationKey == key ? info : null;
     } catch (_) {
       return null;
     }

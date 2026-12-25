@@ -12,7 +12,6 @@ void main() {
       expect(notices, contains('https://quranenc.com'));
       expect(notices, contains('https://hadeethenc.com'));
       expect(notices, contains('https://islamhouse.com'));
-      expect(notices, contains('1.1.2'));
       expect(notices, contains('english_saheeh'));
       expect(notices, contains('admin@islamhouse.com'));
       expect(notices, contains('https://quranenc.com/en/home#devs_api'));
@@ -35,9 +34,11 @@ void main() {
       expect(notices, contains('حفظ بيانات النسخة'));
       expect(notices, contains('تحديث النسخة'));
       expect(notices, contains('إرسال الملاحظات إلى المصدر'));
+      expect(notices, contains('مجاني'));
+      expect(notices, contains('لا يشمل الإذن تلاوات القرآن'));
       expect(notices, contains('إعلانات'));
       expect(notices, contains('مصدر النص فقط'));
-      expect(notices, contains('راجعت التطبيق أو اعتمدته'));
+      expect(notices, contains('لا يعني أن المصدر راجع Noor أو اعتمده'));
       expect(notices, contains('MIT'));
     });
 
