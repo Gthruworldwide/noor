@@ -1,10 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:noor/astronomy/presentation/design/sky_painters.dart';
 import 'package:noor/astronomy/presentation/design/sky_palette.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    final fontLoader = FontLoader('Tajawal')
+      ..addFont(rootBundle.load('assets/fonts/Tajawal-Regular.ttf'));
+    await fontLoader.load();
+  });
 
   const monthLabels = <String>[
     'توت',
