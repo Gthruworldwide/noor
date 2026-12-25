@@ -68,11 +68,25 @@ jobs:
         run: flutter test --reporter expanded
 
       - name: Verify daylight-saving civil-day boundaries
+        if: always()
         env:
           TZ: America/New_York
         run: |
           flutter test test/astronomy/sky_calculator_test.dart --plain-name "local civil day spans exact UTC duration across DST transitions"
           flutter test test/astronomy/year_events_test.dart --plain-name "year timeline rise/set uses the exact local civil-day calculation"
+
+      - name: Generate review-only calendar wheel golden
+        if: always()
+        run: flutter test test/astronomy/calendar_wheel_golden_test.dart --update-goldens
+
+      - name: Upload calendar wheel golden preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: calendar-wheel-golden-preview
+          path: test/astronomy/goldens/calendar_wheel.png
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload Flutter golden failure images
         if: always()
