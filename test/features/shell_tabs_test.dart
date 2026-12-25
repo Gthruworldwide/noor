@@ -240,28 +240,28 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(
-          size: Size(320, 640),
-          textScaler: TextScaler.linear(1.5),
-        ),
-        child: MaterialApp(
-          locale: const Locale('ar'),
-          supportedLocales: const [Locale('ar')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: AppShell(
-            onToggleTheme: () async {},
-            isDark: false,
-            locale: const Locale('ar'),
-            onSetLocale: (_) async {},
-            tabsForTesting: const [
-              Text('home-tab'),
-              Text('quran-tab'),
-              Text('hadith-tab'),
-              Text('audio-tab'),
-              Text('prayer-tab'),
-            ],
+      MaterialApp(
+        locale: const Locale('ar'),
+        supportedLocales: const [Locale('ar')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.5),
           ),
+          child: child!,
+        ),
+        home: AppShell(
+          onToggleTheme: () async {},
+          isDark: false,
+          locale: const Locale('ar'),
+          onSetLocale: (_) async {},
+          tabsForTesting: const [
+            Text('home-tab'),
+            Text('quran-tab'),
+            Text('hadith-tab'),
+            Text('audio-tab'),
+            Text('prayer-tab'),
+          ],
         ),
       ),
     );
