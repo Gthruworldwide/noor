@@ -127,6 +127,31 @@ class SkyEventCard extends StatelessWidget {
                 skyEventTimeLabel(context, event),
                 style: const TextStyle(color: NoorColors.sand, fontSize: 13),
               ),
+              const SizedBox(height: 2),
+              Text(
+                () {
+                  final isAr =
+                      Localizations.localeOf(context).languageCode == 'ar';
+                  return switch (event.timePrecision) {
+                    SkyEventTimePrecision.exactLocal =>
+                      isAr
+                          ? 'توقيت محسوب محليًا (قد يختلف بدقائق حسب النموذج)'
+                          : 'Computed local timestamp (model accuracy may vary by minutes)',
+                    SkyEventTimePrecision.sourceNight =>
+                      isAr
+                          ? 'نافذة/ليلة ذروة تقريبية حسب المصدر (ليس وقتًا دقيقًا)'
+                          : 'Approximate source night/window (not an exact timestamp)',
+                    SkyEventTimePrecision.sourceDateOnly =>
+                      isAr
+                          ? 'تاريخ مصدر فقط (لا يوجد وقت دقيق منشور هنا)'
+                          : 'Source date only (no exact time published here)',
+                  };
+                }(),
+                style: const TextStyle(
+                  color: SkyPalette.starDust,
+                  fontSize: 11,
+                ),
+              ),
               const SizedBox(height: 6),
               Text(
                 l10n.observationConditions(event.visibilityConditionsAr),

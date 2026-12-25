@@ -17,7 +17,6 @@ import 'celestial_body_model.dart';
 import 'dome_projection.dart';
 import 'orientation_manager.dart';
 import 'planetarium_controller.dart';
-import 'planetarium_geometry.dart';
 import 'planetarium_l10n.dart';
 import 'sky_dome_canvas.dart';
 import 'sky_gradient.dart';
@@ -31,11 +30,17 @@ class PlanetariumScreen extends StatefulWidget {
     required this.latitude,
     required this.longitude,
     this.initialTime,
+    this.locationLabel,
+    this.isDefaultLocation = false,
   });
 
   final double latitude;
   final double longitude;
   final DateTime? initialTime;
+
+  /// اسم موقع الرصد المعروض للمستخدم (للشفافية عند استخدام موقع افتراضي).
+  final String? locationLabel;
+  final bool isDefaultLocation;
 
   @override
   State<PlanetariumScreen> createState() => _PlanetariumScreenState();
@@ -122,7 +127,6 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
   }
 
   void _handleTap(Offset local, Offset translation, double scale) {
-    // إعادة حساب الحجم من السياق via المفتاح العالمي غير ممكن؛ نستخدم البناء الحالي.
     final box = _domeKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
     final size = box.size;
@@ -135,26 +139,20 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
       transform: DomeTransform(translation: translation, scale: scale),
       headingDeg: _controller.liveOrientation ? _controller.heading : null,
     );
-    final domePoint = projection.fromScreen(local);
 
-    CelestialBody? best;
-    var bestDistance = 32.0;
-    for (final body in _controller.bodies) {
-      final o = horizontalToDome(
-        altitudeDeg: body.altitudeDeg,
-        azimuthDeg: body.azimuthDeg,
-        size: size,
-        center: center,
-        radius: radius,
-      )?.offset;
-      if (o == null) continue;
-      final distance = (o - domePoint).distance;
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = body;
-      }
-    }
-    if (best != null) _openInspector(best);
+    final idx = pickNearestBodyIndex(
+      screenPoint: local,
+      projection: projection,
+      bodies: [
+        for (final body in _controller.bodies)
+          (altitudeDeg: body.altitudeDeg, azimuthDeg: body.azimuthDeg),
+      ],
+      size: size,
+      center: center,
+      radius: radius,
+      tolerancePx: 28.0,
+    );
+    if (idx != null) _openInspector(_controller.bodies[idx]);
   }
 
   final GlobalKey _domeKey = GlobalKey();
@@ -326,6 +324,49 @@ class _PlanetariumScreenState extends State<PlanetariumScreen>
                     ),
                   ),
                 ),
+              const SizedBox(height: 10),
+              // موقع الرصد الفعلي (شفافية عند استخدام موقع افتراضي).
+              Row(
+                children: [
+                  Icon(
+                    widget.isDefaultLocation
+                        ? Icons.location_off_outlined
+                        : Icons.location_on_outlined,
+                    size: 14,
+                    color: widget.isDefaultLocation
+                        ? const Color(0xFFE4A79A)
+                        : const Color(0xFFA9C7E8),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      () {
+                        final label =
+                            (widget.locationLabel == null ||
+                                widget.locationLabel!.trim().isEmpty)
+                            ? (l10n.isAr
+                                  ? 'موقع غير محدد'
+                                  : 'Location unavailable')
+                            : widget.locationLabel!.trim();
+                        if (widget.isDefaultLocation) {
+                          return l10n.isAr
+                              ? '$label — إحداثيات افتراضية تُستخدم للحساب حتى يحدد المستخدم موقعه'
+                              : '$label — default coordinates used until you set a location';
+                        }
+                        return l10n.isAr
+                            ? 'موقع الرصد: $label'
+                            : 'Observer location: $label';
+                      }(),
+                      style: TextStyle(
+                        color: widget.isDefaultLocation
+                            ? const Color(0xFFE4A79A)
+                            : const Color(0xFFA9C7E8),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               TimeScrubber(
                 baseTime: _controller.baseTime,

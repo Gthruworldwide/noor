@@ -228,6 +228,10 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen>
                         builder: (_) => PlanetariumScreen(
                           latitude: _domeLatitude,
                           longitude: _domeLongitude,
+                          locationLabel:
+                              _location?.labelAr ??
+                              AstronomyLocation.cairo.labelAr,
+                          isDefaultLocation: _location?.isDefault ?? true,
                         ),
                       ),
                     ),
@@ -367,7 +371,7 @@ class _AstronomyHubScreenState extends State<AstronomyHubScreen>
 
   Widget _statusBar() {
     final now = DateTime.now();
-    final locLabel = _location?.labelAr ?? 'القاهرة';
+    final locLabel = _location?.labelAr ?? AstronomyLocation.cairo.labelAr;
     final moonInfo =
         _snapshot?.moon ??
         MoonPhaseInfo(

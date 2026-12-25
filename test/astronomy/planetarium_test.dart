@@ -3,11 +3,13 @@
 library;
 
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/astronomy/domain/sky_calculator.dart';
 import 'package:noor/astronomy/presentation/planetarium/celestial_body_model.dart';
+import 'package:noor/astronomy/presentation/planetarium/dome_projection.dart';
 import 'package:noor/astronomy/presentation/planetarium/planetarium_controller.dart';
 import 'package:noor/astronomy/presentation/planetarium/planetarium_geometry.dart';
 import 'package:noor/astronomy/presentation/planetarium/planetarium_screen.dart';
@@ -250,6 +252,208 @@ void main() {
           .map((t) => t.data)
           .toList();
       expect(after, isNot(before));
+    });
+  });
+
+  group('دقة اللمس/الإسقاط (hit-test)', () {
+    const size = Size(400, 400);
+    const center = Offset(200, 200);
+    const radius = 168.0;
+    const bodies = <({double altitudeDeg, double azimuthDeg})>[
+      (altitudeDeg: 60.0, azimuthDeg: 0.0), // شمال مرتفع
+      (altitudeDeg: 30.0, azimuthDeg: 90.0), // شرق
+      (altitudeDeg: 45.0, azimuthDeg: 225.0), // جنوب غرب
+    ];
+
+    Offset project({
+      required ({double altitudeDeg, double azimuthDeg}) body,
+      Offset translation = Offset.zero,
+      double scale = 1.0,
+      double? headingDeg,
+      Size s = size,
+      Offset c = center,
+      double r = radius,
+    }) {
+      final dome = horizontalToDome(
+        altitudeDeg: body.altitudeDeg,
+        azimuthDeg: body.azimuthDeg,
+        size: s,
+        center: c,
+        radius: r,
+      )!;
+      final projection = DomeProjection(
+        size: s,
+        center: c,
+        radius: r,
+        transform: DomeTransform(translation: translation, scale: scale),
+        headingDeg: headingDeg,
+      );
+      return projection.toScreen(dome.offset);
+    }
+
+    test('قبل التحويل: النقطة المُسقطة تعيد اختيار نفس الجرم', () {
+      final projection = DomeProjection(
+        size: size,
+        center: center,
+        radius: radius,
+        transform: const DomeTransform(),
+        headingDeg: null,
+      );
+      for (var i = 0; i < bodies.length; i++) {
+        final tap = project(body: bodies[i]);
+        final picked = pickNearestBodyIndex(
+          screenPoint: tap,
+          projection: projection,
+          bodies: bodies,
+          size: size,
+          center: center,
+          radius: radius,
+        );
+        expect(picked, i, reason: 'body $i should round-trip');
+      }
+    });
+
+    test('بعد السحب والتكبير: الاختيار يبقى مطابقًا لنفس الإحداثيات', () {
+      const translation = Offset(48, -22);
+      const scale = 1.8;
+      final projection = DomeProjection(
+        size: size,
+        center: center,
+        radius: radius,
+        transform: const DomeTransform(translation: translation, scale: scale),
+        headingDeg: null,
+      );
+      for (var i = 0; i < bodies.length; i++) {
+        final tap = project(
+          body: bodies[i],
+          translation: translation,
+          scale: scale,
+        );
+        final picked = pickNearestBodyIndex(
+          screenPoint: tap,
+          projection: projection,
+          bodies: bodies,
+          size: size,
+          center: center,
+          radius: radius,
+        );
+        expect(picked, i, reason: 'body $i after pan/zoom');
+      }
+
+      // نقطة بعيدة لا تختار شيئًا.
+      final far = pickNearestBodyIndex(
+        screenPoint: const Offset(10, 10),
+        projection: projection,
+        bodies: bodies,
+        size: size,
+        center: center,
+        radius: radius,
+      );
+      expect(far, isNull);
+    });
+
+    test(
+      'بعد تغيير حجم العارض (resize): الإسقاط/الاختيار يُعاد حسابه بشكل صحيح',
+      () {
+        const smallSize = Size(300, 320);
+        final smallCenter = smallSize.center(Offset.zero);
+        final smallRadius =
+            math.min(smallSize.width, smallSize.height) / 2 - 24;
+        final projection = DomeProjection(
+          size: smallSize,
+          center: smallCenter,
+          radius: smallRadius,
+          transform: const DomeTransform(
+            translation: Offset(10, -5),
+            scale: 1.2,
+          ),
+          headingDeg: null,
+        );
+        for (var i = 0; i < bodies.length; i++) {
+          final dome = horizontalToDome(
+            altitudeDeg: bodies[i].altitudeDeg,
+            azimuthDeg: bodies[i].azimuthDeg,
+            size: smallSize,
+            center: smallCenter,
+            radius: smallRadius,
+          )!;
+          final tap = projection.toScreen(dome.offset);
+          final picked = pickNearestBodyIndex(
+            screenPoint: tap,
+            projection: projection,
+            bodies: bodies,
+            size: smallSize,
+            center: smallCenter,
+            radius: smallRadius,
+          );
+          expect(picked, i, reason: 'body $i after resize');
+        }
+      },
+    );
+
+    test('سماحية اللمس ثابتة بالبكسل على الشاشة عبر التكبير', () {
+      // إزاحة 20px على الشاشة يجب أن تُقبل عند scale=1 وscale=2.
+      const base = (altitudeDeg: 50.0, azimuthDeg: 180.0);
+      for (final scale in [1.0, 2.0, 0.8]) {
+        final projection = DomeProjection(
+          size: size,
+          center: center,
+          radius: radius,
+          transform: DomeTransform(translation: Offset.zero, scale: scale),
+          headingDeg: null,
+        );
+        final tap = project(body: base, scale: scale);
+        final near = pickNearestBodyIndex(
+          screenPoint: tap + const Offset(20, 0),
+          projection: projection,
+          bodies: const [base],
+          size: size,
+          center: center,
+          radius: radius,
+          tolerancePx: 28.0,
+        );
+        final far = pickNearestBodyIndex(
+          screenPoint: tap + const Offset(40, 0),
+          projection: projection,
+          bodies: const [base],
+          size: size,
+          center: center,
+          radius: radius,
+          tolerancePx: 28.0,
+        );
+        expect(near, 0, reason: '20px should hit at scale=$scale');
+        expect(far, isNull, reason: '40px should miss at scale=$scale');
+      }
+    });
+
+    test('التوجيه الحي (heading) يطبق نفس التحويل في الإسقاط والاختيار', () {
+      const heading = 35.0;
+      final projection = DomeProjection(
+        size: size,
+        center: center,
+        radius: radius,
+        transform: const DomeTransform(translation: Offset(12, -8), scale: 1.3),
+        headingDeg: heading,
+      );
+      for (var i = 0; i < bodies.length; i++) {
+        final dome = horizontalToDome(
+          altitudeDeg: bodies[i].altitudeDeg,
+          azimuthDeg: bodies[i].azimuthDeg,
+          size: size,
+          center: center,
+          radius: radius,
+        )!;
+        final tap = projection.toScreen(dome.offset);
+        final picked = pickNearestBodyIndex(
+          screenPoint: tap,
+          projection: projection,
+          bodies: bodies,
+          size: size,
+          center: center,
+          radius: radius,
+        );
+        expect(picked, i, reason: 'body $i with heading');
+      }
     });
   });
 

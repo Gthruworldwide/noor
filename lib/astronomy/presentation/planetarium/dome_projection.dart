@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'planetarium_geometry.dart';
 import 'touch_handler.dart';
 
 class DomeProjection {
@@ -76,4 +77,38 @@ class DomeProjection {
     matrix.multiply(Matrix4.translationValues(-center.dx, -center.dy, 0));
     return matrix;
   }
+}
+
+/// يختار أقرب جرم لنقطة لمس على الشاشة باستخدام نفس تحويل الرسم تمامًا.
+/// tolerancePx ثابت بالبكسل على الشاشة ويُحوَّل تلقائيًا حسب التكبير.
+int? pickNearestBodyIndex({
+  required Offset screenPoint,
+  required DomeProjection projection,
+  required List<({double altitudeDeg, double azimuthDeg})> bodies,
+  required Size size,
+  required Offset center,
+  required double radius,
+  double tolerancePx = 28.0,
+}) {
+  final domePoint = projection.fromScreen(screenPoint);
+  final toleranceDome = tolerancePx / math.max(projection.transform.scale, 0.1);
+  int? bestIndex;
+  var bestDistance = toleranceDome;
+  for (var i = 0; i < bodies.length; i++) {
+    final b = bodies[i];
+    final o = horizontalToDome(
+      altitudeDeg: b.altitudeDeg,
+      azimuthDeg: b.azimuthDeg,
+      size: size,
+      center: center,
+      radius: radius,
+    )?.offset;
+    if (o == null) continue;
+    final distance = (o - domePoint).distance;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestIndex = i;
+    }
+  }
+  return bestIndex;
 }

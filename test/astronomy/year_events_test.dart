@@ -125,5 +125,68 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('يميز بين توقيت محسوب دقيق وتواريخ/نوافذ المصدر التقريبية', () {
+      final events = const YearEventBuilder().buildMonth(
+        year: 2026,
+        month: 8,
+        latitude: 30.0444,
+        longitude: 31.2357,
+      );
+
+      // الأحداث المحسوبة محليًا (أطوار/شروق/غروب/ظواهر/فصول) تحمل وقتًا دقيقًا.
+      final computed = events.where(
+        (e) =>
+            e.category == SkyEventCategory.moonPhase ||
+            e.category == SkyEventCategory.riseSet ||
+            e.category == SkyEventCategory.planetPhenomenon ||
+            e.category == SkyEventCategory.season,
+      );
+      expect(computed, isNotEmpty);
+      for (final event in computed) {
+        expect(
+          event.timePrecision,
+          SkyEventTimePrecision.exactLocal,
+          reason: '${event.category} ${event.id} ${event.nameAr}',
+        );
+        expect(event.isExactComputed, isTrue);
+        expect(event.isApproximateWindow, isFalse);
+      }
+
+      // زخات الشهب من لقطة ناسا: نافذة ليلة/ذروة تقريبية وليست لحظة محسوبة.
+      final meteors = events.where(
+        (e) => e.category == SkyEventCategory.meteorShower,
+      );
+      expect(meteors, isNotEmpty);
+      for (final event in meteors) {
+        expect(event.timePrecision, SkyEventTimePrecision.sourceNight);
+        expect(event.isExactComputed, isFalse);
+        expect(event.isApproximateWindow, isTrue);
+        expect(event.sourceKind, SkyEventSourceKind.nasaCatalog);
+      }
+
+      // كسوف فبراير 2027 من اللقطة: تاريخ/ليلة مصدر بدون وقت دقيق محسوب هنا.
+      final feb = const YearEventBuilder().buildMonth(
+        year: 2027,
+        month: 2,
+        latitude: 30.0444,
+        longitude: 31.2357,
+      );
+      final eclipses = feb.where((e) => e.category == SkyEventCategory.eclipse);
+      expect(eclipses, isNotEmpty);
+      for (final event in eclipses) {
+        expect(
+          event.timePrecision,
+          anyOf(
+            SkyEventTimePrecision.sourceDateOnly,
+            SkyEventTimePrecision.sourceNight,
+          ),
+          reason: '${event.id} must not be presented as exact computed time',
+        );
+        expect(event.isExactComputed, isFalse);
+        expect(event.isApproximateWindow, isTrue);
+        expect(event.sourceKind, SkyEventSourceKind.nasaCatalog);
+      }
+    });
   });
 }

@@ -150,5 +150,95 @@ void main() {
       );
       expect(notices, isEmpty);
     });
+
+    test('تذكير حدث فردي: معرّف حتمي وبدون تعارض مع الأذان/الملخص اليومي', () {
+      const localPlanner = AstronomyNotificationPlanner();
+      final a = localPlanner.adHocIdFor('meteor-perseids-2026');
+      final b = localPlanner.adHocIdFor('meteor-perseids-2026');
+      final c = localPlanner.adHocIdFor('eclipse-2027-02-06');
+
+      expect(a, b); // deterministic for same event
+      expect(
+        a,
+        inInclusiveRange(
+          AstronomyNotificationPlanner.adHocFirstId,
+          AstronomyNotificationPlanner.adHocLastId,
+        ),
+      );
+      expect(
+        c,
+        inInclusiveRange(
+          AstronomyNotificationPlanner.adHocFirstId,
+          AstronomyNotificationPlanner.adHocLastId,
+        ),
+      );
+
+      // Reserved astro ranges must never conflict with prayer (1..5) or daily summary (3000).
+      final reserved = <int>{
+        for (
+          var i = AstronomyNotificationPlanner.syncFirstId;
+          i <= AstronomyNotificationPlanner.syncLastId;
+          i++
+        )
+          i,
+        for (
+          var i = AstronomyNotificationPlanner.adHocFirstId;
+          i <= AstronomyNotificationPlanner.adHocLastId;
+          i++
+        )
+          i,
+      };
+      for (final prayerId in [1, 2, 3, 4, 5]) {
+        expect(reserved.contains(prayerId), isFalse);
+      }
+      expect(reserved.contains(3000), isFalse);
+
+      // Individual reminder IDs are isolated from bulk planner IDs.
+      expect(
+        a >= AstronomyNotificationPlanner.syncFirstId &&
+            a <= AstronomyNotificationPlanner.syncLastId,
+        isFalse,
+      );
+    });
+
+    test(
+      'الجدولة الجماعية تبقى في 2000-2059 ولا تلمس 3000/1-5 ولا تكرر المعرف',
+      () {
+        final notices = planner.plan(
+          now: now,
+          enabledCategories: const {
+            'visible': true,
+            'meteor': true,
+            'eclipse': true,
+            'conjunction': true,
+            'opportunity': true,
+          },
+          events: [
+            for (var i = 0; i < 70; i++)
+              _event(
+                id: 'e$i',
+                category: SkyEventCategory.moonPhase,
+                at: DateTime(2026, 6, 2, 12).add(Duration(hours: i)),
+                precision: SkyEventTimePrecision.exactLocal,
+              ),
+          ],
+          days: 30,
+        );
+        expect(notices, isNotEmpty);
+        for (final n in notices) {
+          expect(
+            n.notificationId,
+            inInclusiveRange(
+              AstronomyNotificationPlanner.syncFirstId,
+              AstronomyNotificationPlanner.syncLastId,
+            ),
+          );
+          expect(n.notificationId, isNot(3000));
+          expect([1, 2, 3, 4, 5].contains(n.notificationId), isFalse);
+        }
+        final ids = notices.map((n) => n.notificationId).toList();
+        expect(ids.toSet().length, ids.length);
+      },
+    );
   });
 }

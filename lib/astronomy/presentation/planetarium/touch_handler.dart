@@ -37,13 +37,20 @@ class DomeGestureZone extends StatefulWidget {
 class _DomeGestureZoneState extends State<DomeGestureZone> {
   Offset _translation = Offset.zero;
   double _scale = 1.0;
+  double _baseScale = 1.0;
 
-  void _onScaleStart(ScaleStartDetails details) {}
+  void _onScaleStart(ScaleStartDetails details) {
+    _baseScale = _scale;
+  }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
     setState(() {
-      _translation += details.focalPointDelta / _scale;
-      _scale = (_scale * details.scale).clamp(widget.minScale, widget.maxScale);
+      // translation is post-scale screen pixels (matches DomeProjection matrix).
+      _translation += details.focalPointDelta;
+      _scale = (_baseScale * details.scale).clamp(
+        widget.minScale,
+        widget.maxScale,
+      );
     });
     widget.onGesture(DomeGesture(translation: _translation, scale: _scale));
   }

@@ -49,6 +49,45 @@ void main() {
       }
     });
 
+    test('إحداثيات الراصد تؤثر على alt/az والتحويل الزمني UTC ثابت', () {
+      final atLocal = DateTime.utc(2026, 6, 15, 12, 0); // noon UTC
+      final cairo = calc.positionsAt(
+        atLocal: atLocal,
+        latitude: 30.0444,
+        longitude: 31.2357,
+      );
+      final sydney = calc.positionsAt(
+        atLocal: atLocal,
+        latitude: -33.8688,
+        longitude: 151.2093,
+      );
+      // نفس اللحظة، راصد مختلف => ارتفاع/سمت مختلفان للشمس.
+      final sunCairo = cairo.firstWhere((p) => p.id == 'sun');
+      final sunSydney = sydney.firstWhere((p) => p.id == 'sun');
+      expect(sunCairo.altitudeDeg, isNotNull);
+      expect(sunSydney.altitudeDeg, isNotNull);
+      expect(
+        (sunCairo.altitudeDeg! - sunSydney.altitudeDeg!).abs(),
+        greaterThan(10),
+      );
+      expect(
+        (sunCairo.azimuthDeg! - sunSydney.azimuthDeg!).abs(),
+        greaterThan(1),
+      );
+
+      // تمرير نفس اللحظة كـ DateTime محلي مكافئ (toLocal) يعطي نفس النتيجة
+      // لأن الحساب يحول إلى UTC داخليًا.
+      final asLocal = atLocal.toLocal();
+      final cairoLocal = calc.positionsAt(
+        atLocal: asLocal,
+        latitude: 30.0444,
+        longitude: 31.2357,
+      );
+      final sunCairoLocal = cairoLocal.firstWhere((p) => p.id == 'sun');
+      expect(sunCairoLocal.altitudeDeg!, closeTo(sunCairo.altitudeDeg!, 1e-6));
+      expect(sunCairoLocal.azimuthDeg!, closeTo(sunCairo.azimuthDeg!, 1e-6));
+    });
+
     test('إضاءة القمر واسم طوره متسقان مع زاوية الطور', () {
       for (final date in [
         DateTime.utc(2026, 1, 3),

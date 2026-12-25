@@ -295,6 +295,14 @@ class SkyEvent {
       (sourceKind == SkyEventSourceKind.localCalculation ||
           sourceUrl.startsWith('https://'));
 
+  /// توقيت محسوب محليًا (محرك/معادلة) — ليس نافذة مصدر تقريبية.
+  bool get isExactComputed => timePrecision == SkyEventTimePrecision.exactLocal;
+
+  /// نافذة/تاريخ مصدر تقريبي (شهب/تاريخ مصدر) بدون لحظة دقيقة محسوبة.
+  bool get isApproximateWindow =>
+      timePrecision == SkyEventTimePrecision.sourceNight ||
+      timePrecision == SkyEventTimePrecision.sourceDateOnly;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'category': category.name,
