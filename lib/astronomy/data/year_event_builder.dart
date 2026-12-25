@@ -33,12 +33,8 @@ class YearEventBuilder {
     final monthStart = DateTime(year, month);
     final monthEnd = DateTime(
       year,
-      month,
-      DateTime(year, month + 1, 0).day,
-      23,
-      59,
-      59,
-    );
+      month + 1,
+    ).subtract(const Duration(microseconds: 1));
 
     final events = <SkyEvent>[
       ..._moonPhases(year, monthStart, monthEnd),
