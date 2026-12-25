@@ -142,7 +142,10 @@ void main() {
         MaterialApp(
           locale: const Locale('ar'),
           supportedLocales: const [Locale('ar')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           home: AppShell(
             onToggleTheme: () async {},
             isDark: false,
@@ -197,7 +200,10 @@ void main() {
       MaterialApp(
         locale: const Locale('ar'),
         supportedLocales: const [Locale('ar')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
         home: AppShell(
           onToggleTheme: () async {},
           isDark: false,
@@ -221,7 +227,7 @@ void main() {
     await tester.pump();
     expect(find.byType(PersistentMiniPlayer), findsNothing);
 
-    await tester.tap(find.text('الرئيسية'));
+    await tester.tap(find.text('نور'));
     await tester.pump();
     expect(find.byType(PersistentMiniPlayer), findsOneWidget);
   });
