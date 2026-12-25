@@ -231,4 +231,44 @@ void main() {
     await tester.pump();
     expect(find.byType(PersistentMiniPlayer), findsOneWidget);
   });
+
+  testWidgets('mobile navigation stays within a narrow viewport at 1.5x text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(320, 640),
+          textScaler: TextScaler.linear(1.5),
+        ),
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: AppShell(
+            onToggleTheme: () async {},
+            isDark: false,
+            locale: const Locale('ar'),
+            onSetLocale: (_) async {},
+            tabsForTesting: const [
+              Text('home-tab'),
+              Text('quran-tab'),
+              Text('hadith-tab'),
+              Text('audio-tab'),
+              Text('prayer-tab'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(tester.takeException(), isNull);
+  });
 }
